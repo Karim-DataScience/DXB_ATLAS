@@ -1,0 +1,16 @@
+# Dubai Atlas - configuration
+crs_metric: "EPSG:32640"        # WGS 84 / UTM 40N (métrique, adapté à Dubaï)
+db_path: "data/dubai_atlas.duckdb"
+
+# Zone active : commencer par le pilote, passer à "dubai" ensuite
+area: "pilot_marina"
+areas:
+  pilot_marina:  {west: 55.125, south: 25.065, east: 55.160, north: 25.100}   # Dubai Marina / JBR
+  pilot_downtown: {west: 55.260, south: 25.185, east: 55.290, north: 25.205}  # Downtown / Burj Khalifa
+  dubai:         {west: 54.900, south: 24.750, east: 55.650, north: 25.400}   # emprise large de l'émirat urbain
+
+media:
+  link_max_distance_m: 120      # distance max photo -> façade
+  link_min_distance_m: 3
+  wikidata_link_radius_m: 60
+  mapillary_tile_deg: 0.01      # taille max d'une requête avant subdivision

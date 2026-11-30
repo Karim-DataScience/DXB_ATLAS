@@ -1,107 +1,80 @@
-"""Étape 2 : fusionne Overture + OSM dans DuckDB, déduplique, classe selon la taxonomie."""
+"""Étape 2 : fusionne Overture + OSM dans DuckDB, déduplique, calcule l'aire, classe par règles."""
 import os
-from common import load_config, connect, path, geom_from_parquet_expr
 
-cfg = load_config()
-area = cfg["area"]
-con = connect(cfg)
+from common import connect, geom_from_parquet_expr, load_config, path, step
+from logic import add_area, classify_buildings
 
-ov_b = path("data", "raw", f"overture_building_{area}.parquet")
-ov_s = path("data", "raw", f"overture_segment_{area}.parquet")
-osm_b = path("data", "raw", f"osm_buildings_{area}.csv")
-osm_r = path("data", "raw", f"osm_roads_{area}.csv")
-osm_t = path("data", "raw", f"osm_trees_{area}.csv")
 
-con.execute("DROP TABLE IF EXISTS buildings; DROP TABLE IF EXISTS roads; DROP TABLE IF EXISTS trees;")
+def main():
+    cfg = load_config()
+    area = cfg["area"]
+    ov_b = path("data", "raw", f"overture_building_{area}.parquet")
+    ov_s = path("data", "raw", f"overture_segment_{area}.parquet")
+    osm_b = path("data", "raw", f"osm_buildings_{area}.csv")
+    osm_r = path("data", "raw", f"osm_roads_{area}.csv")
+    osm_t = path("data", "raw", f"osm_trees_{area}.csv")
 
-# ---- Bâtiments : Overture d'abord (source prioritaire) -------------------------------------
-g = geom_from_parquet_expr(con, ov_b)
-con.execute(f"""
-CREATE TABLE buildings AS
-SELECT id AS id, 'overture' AS source, id AS source_id,
-       class AS raw_class, subtype AS raw_subtype,
-       height, num_floors, names.primary AS name,
-       {g} AS geom
-FROM read_parquet('{ov_b}');
-""")
+    with step("03_build_db") as rec:
+        for f in (ov_b, ov_s):
+            if not os.path.exists(f):
+                raise FileNotFoundError(f"{f} manquant : lance d'abord 01_ingest_overture.py")
+        con = connect(cfg)
+        con.execute("""DROP TABLE IF EXISTS buildings; DROP TABLE IF EXISTS roads;
+                       DROP TABLE IF EXISTS roads_osm; DROP TABLE IF EXISTS trees;""")
 
-# ---- OSM : ajoute seulement les bâtiments absents d'Overture (recouvrement < 50 %) ----------
-if os.path.exists(osm_b):
-    con.execute(f"""
-    CREATE TEMP TABLE osm_b AS
-    SELECT 'osm/' || osm_id AS id, osm_id::VARCHAR AS source_id,
-           ST_GeomFromText(wkt) AS geom,
-           json_extract_string(tags, '$.building') AS raw_class,
-           json_extract_string(tags, '$.name') AS name,
-           TRY_CAST(json_extract_string(tags, '$.height') AS DOUBLE) AS height,
-           TRY_CAST(json_extract_string(tags, '$."building:levels"') AS INTEGER) AS num_floors
-    FROM read_csv('{osm_b}', header=true)
-    WHERE wkt IS NOT NULL;
+        g = geom_from_parquet_expr(con, ov_b)
+        con.execute(f"""
+        CREATE TABLE buildings AS
+        SELECT id AS id, 'overture' AS source, id AS source_id,
+               class AS raw_class, subtype AS raw_subtype, height, num_floors, names.primary AS name,
+               {g} AS geom
+        FROM read_parquet('{ov_b}');""")
+        rec["metrics"]["overture_buildings"] = con.execute("SELECT count(*) FROM buildings").fetchone()[0]
 
-    INSERT INTO buildings
-    SELECT o.id, 'osm', o.source_id, o.raw_class, NULL, o.height, o.num_floors, o.name, o.geom
-    FROM osm_b o
-    WHERE NOT EXISTS (
-        SELECT 1 FROM buildings b
-        WHERE ST_Intersects(b.geom, o.geom)
-          AND ST_Area(ST_Intersection(b.geom, o.geom)) > 0.5 * ST_Area(o.geom)
-    );
-    """)
+        if os.path.exists(osm_b):
+            con.execute(f"""
+            CREATE OR REPLACE TEMP TABLE osm_b AS
+            SELECT 'osm/' || osm_id AS id, osm_id::VARCHAR AS source_id, ST_GeomFromText(wkt) AS geom,
+                   json_extract_string(tags, '$.building') AS raw_class,
+                   json_extract_string(tags, '$.name') AS name,
+                   TRY_CAST(json_extract_string(tags, '$.height') AS DOUBLE) AS height,
+                   TRY_CAST(json_extract_string(tags, '$."building:levels"') AS INTEGER) AS num_floors
+            FROM read_csv('{osm_b}', header=true) WHERE wkt IS NOT NULL;
 
-# ---- Classification initiale (règles) : sera affinée par satellite + photos ------------------
-con.execute("""
-ALTER TABLE buildings ADD COLUMN IF NOT EXISTS class VARCHAR;
-ALTER TABLE buildings ADD COLUMN IF NOT EXISTS confidence DOUBLE;
-UPDATE buildings SET
-  class = CASE
-    WHEN height >= 100 OR num_floors >= 30                                  THEN 'tour'
-    WHEN lower(coalesce(raw_class,'')) IN ('mosque','church','temple','religious','place_of_worship')
-      OR lower(coalesce(raw_subtype,'')) = 'religious'                      THEN 'religieux'
-    WHEN lower(coalesce(raw_class,'')) IN ('house','detached','semidetached_house','villa','bungalow','residential_house')
-                                                                            THEN 'villa_maison'
-    WHEN lower(coalesce(raw_class,'')) IN ('apartments','dormitory')
-      OR (lower(coalesce(raw_subtype,'')) = 'residential' AND coalesce(num_floors,0) >= 5)
-                                                                            THEN 'immeuble_residentiel'
-    WHEN lower(coalesce(raw_class,'')) IN ('commercial','office','retail','hotel','supermarket','mall')
-      OR lower(coalesce(raw_subtype,'')) IN ('commercial','education','medical','civic')
-                                                                            THEN 'commercial_public'
-    WHEN lower(coalesce(raw_class,'')) IN ('industrial','warehouse','factory')
-      OR lower(coalesce(raw_subtype,'')) = 'industrial'                     THEN 'industriel'
-    WHEN lower(coalesce(raw_class,'')) = 'construction'                     THEN 'chantier'
-    ELSE 'inconnu' END,
-  confidence = CASE WHEN raw_class IS NOT NULL OR raw_subtype IS NOT NULL OR height IS NOT NULL
-                    THEN 0.6 ELSE 0.2 END;
-""")
+            INSERT INTO buildings
+            SELECT o.id, 'osm', o.source_id, o.raw_class, NULL, o.height, o.num_floors, o.name, o.geom
+            FROM osm_b o
+            WHERE NOT EXISTS (SELECT 1 FROM buildings b WHERE ST_Intersects(b.geom, o.geom)
+                              AND ST_Area(ST_Intersection(b.geom, o.geom)) > 0.5 * ST_Area(o.geom));""")
+            rec["metrics"]["osm_added"] = con.execute(
+                "SELECT count(*) FROM buildings WHERE source='osm'").fetchone()[0]
+        else:
+            rec["warnings"].append("OSM absent : bâtiments = Overture seul (lance 02_ingest_osm.py)")
 
-# ---- Routes ----------------------------------------------------------------------------------
-gs = geom_from_parquet_expr(con, ov_s)
-con.execute(f"""
-CREATE TABLE roads AS
-SELECT id, 'overture' AS source, subtype, class, {gs} AS geom
-FROM read_parquet('{ov_s}');
-""")
-if os.path.exists(osm_r):
-    con.execute(f"""
-    CREATE TABLE roads_osm AS
-    SELECT 'osm/' || osm_id AS id, 'osm' AS source,
-           json_extract_string(tags,'$.highway') AS class,
-           json_extract_string(tags,'$.bridge') AS bridge,
-           json_extract_string(tags,'$.layer') AS layer,
-           ST_GeomFromText(wkt) AS geom
-    FROM read_csv('{osm_r}', header=true) WHERE wkt IS NOT NULL;
-    """)
+        add_area(con, cfg["crs_metric"])
+        classify_buildings(con)
 
-# ---- Arbres ----------------------------------------------------------------------------------
-if os.path.exists(osm_t):
-    con.execute(f"""
-    CREATE TABLE trees AS
-    SELECT 'osm/' || osm_id AS id, 'osm' AS source, ST_GeomFromText(wkt) AS geom
-    FROM read_csv('{osm_t}', header=true);
-    """)
+        gs = geom_from_parquet_expr(con, ov_s)
+        con.execute(f"""CREATE TABLE roads AS
+                        SELECT id, 'overture' AS source, subtype, class, {gs} AS geom FROM read_parquet('{ov_s}');""")
+        if os.path.exists(osm_r):
+            con.execute(f"""CREATE TABLE roads_osm AS
+                SELECT 'osm/' || osm_id AS id, 'osm' AS source,
+                       json_extract_string(tags,'$.highway') AS class,
+                       json_extract_string(tags,'$.bridge') AS bridge,
+                       json_extract_string(tags,'$.layer') AS layer, ST_GeomFromText(wkt) AS geom
+                FROM read_csv('{osm_r}', header=true) WHERE wkt IS NOT NULL;""")
+        if os.path.exists(osm_t):
+            con.execute(f"""CREATE TABLE trees AS
+                SELECT 'osm/' || osm_id AS id, 'osm' AS source, ST_GeomFromText(wkt) AS geom
+                FROM read_csv('{osm_t}', header=true);""")
 
-for t in ["buildings", "roads", "trees"]:
-    try:
-        print(t, con.execute(f"SELECT count(*) FROM {t}").fetchone()[0])
-    except Exception:
-        pass
-print(con.execute("SELECT class, count(*) n FROM buildings GROUP BY 1 ORDER BY n DESC").fetchall())
+        rec["metrics"]["buildings"] = con.execute("SELECT count(*) FROM buildings").fetchone()[0]
+        rec["metrics"]["roads"] = con.execute("SELECT count(*) FROM roads").fetchone()[0]
+        rec["metrics"]["classes"] = dict(con.execute(
+            "SELECT class, count(*) FROM buildings GROUP BY 1 ORDER BY 2 DESC").fetchall())
+        con.close()
+
+
+if __name__ == "__main__":
+    main()

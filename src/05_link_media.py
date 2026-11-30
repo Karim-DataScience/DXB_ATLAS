@@ -1,67 +1,35 @@
-"""Étape 4 : relie photos et monuments Wikidata aux bâtiments.
+"""Étape 4 : relie photos et monuments Wikidata aux bâtiments (calculs en mètres, EPSG:32640)."""
+from common import connect, load_config, step, table_exists
+from logic import link_landmarks, link_photos
 
-Photo -> bâtiment : on lance un rayon depuis la position de la photo dans la direction de la boussole ;
-la 1re emprise touchée (distance min..max) est considérée comme la façade photographiée.
-Calculs en mètres (EPSG:32640).
-"""
-from common import load_config, connect
 
-cfg = load_config()
-m = cfg["media"]
-crs = cfg["crs_metric"]
-con = connect(cfg)
+def main():
+    cfg = load_config()
+    m, crs = cfg["media"], cfg["crs_metric"]
+    with step("05_link_media") as rec:
+        con = connect(cfg)
+        if not table_exists(con, "buildings"):
+            raise RuntimeError("Table buildings absente : lance 03_build_db.py")
+        if not table_exists(con, "photos"):
+            con.execute("""CREATE TABLE photos (id VARCHAR PRIMARY KEY, source VARCHAR, lon DOUBLE, lat DOUBLE,
+              compass_angle DOUBLE, captured_at VARCHAR, url VARCHAR, is_pano BOOLEAN);""")
+        if not table_exists(con, "landmarks"):
+            con.execute("""CREATE TABLE landmarks (qid VARCHAR PRIMARY KEY, label VARCHAR, lon DOUBLE, lat DOUBLE,
+              height_m DOUBLE, image VARCHAR, type_label VARCHAR);""")
+        rec["metrics"]["photos_total"] = con.execute("SELECT count(*) FROM photos").fetchone()[0]
+        rec["metrics"]["photos_linked"] = link_photos(con, crs, m["link_max_distance_m"], m["link_min_distance_m"])
+        rec["metrics"]["landmarks_total"] = con.execute("SELECT count(*) FROM landmarks").fetchone()[0]
+        rec["metrics"]["landmarks_linked"] = link_landmarks(con, crs, m["wikidata_link_radius_m"])
+        con.execute("""CREATE OR REPLACE VIEW building_coverage AS
+            SELECT b.id, b.name, b.class, b.confidence, b.height, count(pb.photo_id) AS n_photos
+            FROM buildings b LEFT JOIN photo_building pb ON pb.building_id = b.id GROUP BY ALL;""")
+        # File de revue (active learning) : bâtiments peu fiables avec le plus de photos
+        con.execute("""CREATE OR REPLACE VIEW review_queue AS
+            SELECT * FROM building_coverage WHERE confidence < 0.5 ORDER BY n_photos DESC, confidence ASC;""")
+        rec["metrics"]["buildings_with_photo"] = con.execute(
+            "SELECT count(*) FROM building_coverage WHERE n_photos > 0").fetchone()[0]
+        con.close()
 
-con.execute(f"""
-CREATE OR REPLACE TABLE photo_building AS
-WITH p AS (
-  SELECT id AS photo_id, source, compass_angle,
-         ST_Transform(ST_Point(lon, lat), 'EPSG:4326', '{crs}', always_xy := true) AS pt
-  FROM photos WHERE compass_angle IS NOT NULL
-),
-ray AS (
-  SELECT photo_id, source, pt,
-         ST_MakeLine(pt, ST_Point(ST_X(pt) + {m['link_max_distance_m']} * sin(radians(compass_angle)),
-                                  ST_Y(pt) + {m['link_max_distance_m']} * cos(radians(compass_angle)))) AS ray
-  FROM p
-),
-b AS (SELECT id, ST_Transform(geom, 'EPSG:4326', '{crs}', always_xy := true) AS g FROM buildings)
-SELECT photo_id, source, building_id, dist_m FROM (
-  SELECT ray.photo_id, ray.source, b.id AS building_id, ST_Distance(ray.pt, b.g) AS dist_m,
-         row_number() OVER (PARTITION BY ray.photo_id ORDER BY ST_Distance(ray.pt, b.g)) AS rk
-  FROM ray JOIN b ON ST_Intersects(ray.ray, b.g)
-  WHERE ST_Distance(ray.pt, b.g) >= {m['link_min_distance_m']}
-) WHERE rk = 1;
-""")
-print("photos reliées :", con.execute("SELECT count(*) FROM photo_building").fetchone()[0])
 
-# Wikidata : bâtiment le plus proche dans le rayon -> enrichit nom et hauteur
-con.execute(f"""
-CREATE OR REPLACE TABLE landmark_building AS
-WITH l AS (
-  SELECT qid, label, height_m,
-         ST_Transform(ST_Point(lon, lat), 'EPSG:4326', '{crs}', always_xy := true) AS pt FROM landmarks),
-b AS (SELECT id, ST_Transform(geom, 'EPSG:4326', '{crs}', always_xy := true) AS g FROM buildings)
-SELECT qid, building_id, dist_m FROM (
-  SELECT l.qid, b.id AS building_id, ST_Distance(l.pt, b.g) AS dist_m,
-         row_number() OVER (PARTITION BY l.qid ORDER BY ST_Distance(l.pt, b.g)) AS rk
-  FROM l JOIN b ON ST_DWithin(l.pt, b.g, {m['wikidata_link_radius_m']})
-) WHERE rk = 1;
-
-UPDATE buildings SET
-  name   = coalesce(buildings.name, x.label),
-  height = coalesce(x.height_m, buildings.height),
-  confidence = least(1.0, coalesce(buildings.confidence, 0.5) + 0.3)
-FROM (SELECT lb.building_id, l.label, l.height_m
-      FROM landmark_building lb JOIN landmarks l USING (qid)) x
-WHERE buildings.id = x.building_id;
-""")
-print("monuments reliés :", con.execute("SELECT count(*) FROM landmark_building").fetchone()[0])
-
-# Nombre de vues par bâtiment (utile pour prioriser la reconstruction 3D)
-con.execute("""
-CREATE OR REPLACE VIEW building_coverage AS
-SELECT b.id, b.name, b.class, b.height, count(pb.photo_id) AS n_photos
-FROM buildings b LEFT JOIN photo_building pb ON pb.building_id = b.id GROUP BY ALL;
-""")
-print(con.execute("SELECT count(*) FILTER (WHERE n_photos > 0), count(*) FROM building_coverage").fetchone(),
-      "(bâtiments avec photo / total)")
+if __name__ == "__main__":
+    main()

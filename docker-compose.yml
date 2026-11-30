@@ -1,0 +1,6 @@
+services:
+  atlas:
+    build: .
+    env_file: .env
+    volumes: ["./data:/app/data", "./logs:/app/logs", "./reports:/app/reports"]
+    # docker compose run --rm atlas --area pilot_marina

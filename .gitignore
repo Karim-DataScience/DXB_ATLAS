@@ -1,0 +1,17 @@
+# secrets
+.env
+*.key
+# env
+.venv/
+__pycache__/
+*.pyc
+# données et sorties volumineuses (versionnées via DVC, pas Git)
+data/
+logs/
+reports/*.json
+mlruns/
+*.duckdb
+*.parquet
+*.state
+.ruff_cache/
+.pytest_cache/

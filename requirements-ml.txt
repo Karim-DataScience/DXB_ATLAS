@@ -1,0 +1,4 @@
+# Phase MLOps / segmentation satellite (optionnel, installé à part)
+-r requirements.txt
+mlflow>=2.14
+dvc>=3.50

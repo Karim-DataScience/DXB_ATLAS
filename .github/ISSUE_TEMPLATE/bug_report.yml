@@ -1,0 +1,14 @@
+name: Bug
+description: Une étape du pipeline échoue ou produit un résultat faux
+labels: [bug]
+body:
+  - type: input
+    attributes: {label: "Étape", placeholder: "04_harvest_media"}
+    validations: {required: true}
+  - type: input
+    attributes: {label: "run_id", description: "Visible dans logs/pipeline_runs.jsonl ou `run_pipeline.py --status`"}
+  - type: textarea
+    attributes: {label: "Extrait du log (SANS token)", render: shell}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: "Zone / config utilisée"}

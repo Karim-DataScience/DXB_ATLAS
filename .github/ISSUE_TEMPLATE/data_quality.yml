@@ -1,0 +1,10 @@
+name: Qualité des données
+description: Mauvaise classification, bâtiment manquant, photo mal reliée
+labels: [data-quality]
+body:
+  - type: input
+    attributes: {label: "ID du bâtiment / photo"}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: "Constat et classe attendue"}
+    validations: {required: true}

@@ -1,0 +1,73 @@
+"""Tests de la logique SQL sur de petites données synthétiques (pas de réseau, hors installation de l'extension spatial)."""
+import logic
+
+CRS = "EPSG:32640"
+
+
+def square(lon, lat, d=0.0002):
+    return (f"POLYGON(({lon} {lat},{lon + d} {lat},{lon + d} {lat + d},{lon} {lat + d},{lon} {lat}))")
+
+
+def make_buildings(con, rows):
+    con.execute("""CREATE TABLE buildings (id VARCHAR, raw_class VARCHAR, raw_subtype VARCHAR, height DOUBLE,
+                   num_floors INTEGER, name VARCHAR, geom GEOMETRY)""")
+    for r in rows:
+        con.execute("INSERT INTO buildings VALUES (?,?,?,?,?,?, ST_GeomFromText(?))", r)
+
+
+def classes(con):
+    return dict(con.execute("SELECT id, class FROM buildings").fetchall())
+
+
+def test_classification_rules(con):
+    big, small = square(55.14, 25.08, 0.0003), square(55.15, 25.08, 0.00002)
+    make_buildings(con, [
+        ("tower", None, None, 250.0, None, None, big),
+        ("mosque", "mosque", None, 15.0, None, None, big),
+        ("villa", "villa", None, 8.0, None, None, big),
+        ("tower_by_floors", None, None, None, 40, None, big),
+        ("annex", None, None, None, None, None, small),
+        ("unk", None, None, None, None, None, big),
+    ])
+    logic.add_area(con, CRS)
+    logic.classify_buildings(con)
+    c = classes(con)
+    assert c["tower"] == "tour" and c["tower_by_floors"] == "tour"
+    assert c["mosque"] == "religieux"
+    assert c["villa"] == "villa_maison"
+    assert c["annex"] == "annexe"
+    assert c["unk"] == "inconnu"
+
+
+def test_unknown_has_low_confidence_and_method(con):
+    make_buildings(con, [("unk", None, None, None, None, None, square(55.14, 25.08, 0.0003))])
+    logic.add_area(con, CRS)
+    logic.classify_buildings(con)
+    conf, method = con.execute("SELECT confidence, class_method FROM buildings").fetchone()
+    assert conf < 0.5 and method == "none"
+
+
+def test_photo_links_to_first_building_in_view(con):
+    make_buildings(con, [
+        ("near", None, None, 30.0, None, None, square(55.1402, 25.0799)),     # ~20 m à l'est
+        ("far", None, None, 30.0, None, None, square(55.1408, 25.0799)),      # ~80 m à l'est
+    ])
+    con.execute("""CREATE TABLE photos (id VARCHAR, source VARCHAR, lon DOUBLE, lat DOUBLE,
+                   compass_angle DOUBLE, captured_at VARCHAR, url VARCHAR, is_pano BOOLEAN)""")
+    con.execute("INSERT INTO photos VALUES ('east','t',55.14,25.08,90,NULL,NULL,false)")
+    con.execute("INSERT INTO photos VALUES ('west','t',55.14,25.08,270,NULL,NULL,false)")
+    n = logic.link_photos(con, CRS, 120, 3)
+    assert n == 1
+    assert con.execute("SELECT photo_id, building_id FROM photo_building").fetchall() == [("east", "near")]
+
+
+def test_landmark_enriches_name_and_height(con):
+    make_buildings(con, [("b1", None, None, None, None, None, square(55.14, 25.08))])
+    con.execute("""CREATE TABLE landmarks (qid VARCHAR, label VARCHAR, lon DOUBLE, lat DOUBLE,
+                   height_m DOUBLE, image VARCHAR, type_label VARCHAR)""")
+    con.execute("INSERT INTO landmarks VALUES ('Q1','Tour Test',55.1401,25.0801,300.0,NULL,NULL)")
+    logic.add_area(con, CRS)
+    logic.classify_buildings(con)
+    assert logic.link_landmarks(con, CRS, 60) == 1
+    name, h = con.execute("SELECT name, height FROM buildings").fetchone()
+    assert name == "Tour Test" and h == 300.0

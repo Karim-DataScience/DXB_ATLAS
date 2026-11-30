@@ -1,0 +1,17 @@
+[project]
+name = "dxb-atlas"
+version = "0.2.0"
+description = "Base spatiale ouverte de Dubaï : bâtiments, routes, arbres, photos, monuments."
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,17 +1,35 @@
-"""Étape 1a : télécharge bâtiments + routes Overture Maps (dernière release) pour la zone active."""
+"""Étape 1a : bâtiments + routes Overture Maps pour la zone active (idempotent : --force pour retélécharger)."""
+import argparse
+import os
+import shutil
 import subprocess
-import sys
-from common import load_config, bbox, path
 
-cfg = load_config()
-b = bbox(cfg)
-bb = f"{b['west']},{b['south']},{b['east']},{b['north']}"
+from common import bbox, load_config, path, step
 
-for typ in ["building", "segment"]:          # segment = routes (theme transportation)
-    out = path("data", "raw", f"overture_{typ}_{cfg['area']}.parquet")
-    cmd = ["overturemaps", "download", f"--bbox={bb}", "-f", "geoparquet",
-           f"--type={typ}", "-o", out]
-    print(">>", " ".join(cmd))
-    if subprocess.run(cmd).returncode != 0:
-        sys.exit(f"Échec du téléchargement Overture ({typ}). Vérifie `pip install overturemaps`.")
-print("OK")
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--force", action="store_true")
+    args = ap.parse_args()
+    cfg = load_config()
+    b = bbox(cfg)
+    bb = f"{b['west']},{b['south']},{b['east']},{b['north']}"
+    with step("01_ingest_overture") as rec:
+        exe = shutil.which("overturemaps")
+        if not exe:
+            raise RuntimeError("Commande 'overturemaps' introuvable : active le venv (.\\.venv\\Scripts\\Activate.ps1) "
+                               "et fais `pip install -r requirements.txt`.")
+        for typ in ["building", "segment"]:
+            out = path("data", "raw", f"overture_{typ}_{cfg['area']}.parquet")
+            if os.path.exists(out) and not args.force:
+                rec["metrics"][f"{typ}_cached"] = True
+                continue
+            res = subprocess.run([exe, "download", f"--bbox={bb}", "-f", "geoparquet", f"--type={typ}", "-o", out],
+                                 capture_output=True, text=True)
+            if res.returncode != 0:
+                raise RuntimeError(f"overturemaps a échoué ({typ}) : {res.stderr[-400:]}")
+            rec["metrics"][f"{typ}_bytes"] = os.path.getsize(out)
+
+
+if __name__ == "__main__":
+    main()

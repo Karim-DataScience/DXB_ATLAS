@@ -3,6 +3,11 @@ updates:
   - package-ecosystem: pip
     directory: "/"
     schedule: {interval: weekly}
+    versioning-strategy: increase-if-necessary   # ne relève les bornes ">=" que si nécessaire
+    groups:
+      python-deps: {patterns: ["*"]}             # une seule PR groupée au lieu d'une par paquet
   - package-ecosystem: github-actions
     directory: "/"
     schedule: {interval: monthly}
+    groups:
+      actions: {patterns: ["*"]}

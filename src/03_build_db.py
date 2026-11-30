@@ -2,7 +2,7 @@
 import os
 
 from common import connect, geom_from_parquet_expr, load_config, path, step
-from logic import add_area, classify_buildings
+from logic import add_area, classify_buildings, enrich_from_osm
 
 
 def main():
@@ -48,6 +48,7 @@ def main():
                               AND ST_Area(ST_Intersection(b.geom, o.geom)) > 0.5 * ST_Area(o.geom));""")
             rec["metrics"]["osm_added"] = con.execute(
                 "SELECT count(*) FROM buildings WHERE source='osm'").fetchone()[0]
+            rec["metrics"]["osm_enriched"] = enrich_from_osm(con)
         else:
             rec["warnings"].append("OSM absent : bâtiments = Overture seul (lance 02_ingest_osm.py)")
 

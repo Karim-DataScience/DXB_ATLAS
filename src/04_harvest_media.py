@@ -60,6 +60,9 @@ def mapillary(con, cfg, b, rec):
     if not os.environ.get("MAPILLARY_TOKEN"):
         rec["warnings"].append("MAPILLARY_TOKEN absent : Mapillary ignoré (voir .env.example)")
         return 0
+    if "xxxx" in os.environ["MAPILLARY_TOKEN"]:
+        rec["warnings"].append("MAPILLARY_TOKEN est encore la valeur d'exemple de .env.example : Mapillary ignoré")
+        return 0
     stats = {"failed_tiles": 0, "saturated_tiles": 0}
     total = sum(mapillary_tile(con, cfg, t, 0, stats) for t in grid(b, cfg["media"]["mapillary_tile_deg"]))
     rec["metrics"]["mapillary_stats"] = stats

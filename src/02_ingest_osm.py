@@ -38,32 +38,43 @@ def line_wkt(geom):
     return "LINESTRING(" + ",".join(f"{x} {y}" for x, y in pts) + ")" if len(pts) > 1 else None
 
 
+def tags(e):
+    return json.dumps(e.get("tags", {}), ensure_ascii=False)
+
+
 def main():
     cfg = load_config()
     b = bbox(cfg)
     BB = f"{b['south']},{b['west']},{b['north']},{b['east']}"  # ordre Overpass : S,W,N,E
-
-    def dump(rec, name, rows):
-        rows = [r for r in rows if r[1]]
-        out = path("data", "raw", f"osm_{name}_{cfg['area']}.csv")
-        with open(out, "w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow(["osm_id", "wkt", "tags"])
-            w.writerows(rows)
-        rec["metrics"][name] = len(rows)
+    # `out body` (et non `out tags`) : sans lui les nœuds n'ont ni lat ni lon (cause du KeyError 'lon' en v0.2.0)
+    layers = [
+        ("buildings", f'[out:json][timeout:240];way["building"]({BB});out geom tags;',
+         lambda e: (e["id"], poly_wkt(e["geometry"]), tags(e)) if "geometry" in e else None),
+        ("roads", f'[out:json][timeout:240];way["highway"]({BB});out geom tags;',
+         lambda e: (e["id"], line_wkt(e["geometry"]), tags(e)) if "geometry" in e else None),
+        ("trees", f'[out:json][timeout:240];node["natural"="tree"]({BB});out body;',
+         lambda e: (e["id"], f"POINT({e['lon']} {e['lat']})", tags(e)) if "lon" in e and "lat" in e else None),
+    ]
 
     with step("02_ingest_osm") as rec:
-        els = query(f'[out:json][timeout:240];way["building"]({BB});out geom tags;')
-        dump(rec, "buildings", [(e["id"], poly_wkt(e["geometry"]), json.dumps(e.get("tags", {}), ensure_ascii=False))
-                                for e in els if "geometry" in e])
-        time.sleep(2)
-        els = query(f'[out:json][timeout:240];way["highway"]({BB});out geom tags;')
-        dump(rec, "roads", [(e["id"], line_wkt(e["geometry"]), json.dumps(e.get("tags", {}), ensure_ascii=False))
-                            for e in els if "geometry" in e])
-        time.sleep(2)
-        els = query(f'[out:json][timeout:240];node["natural"="tree"]({BB});out tags;')
-        dump(rec, "trees", [(e["id"], f"POINT({e['lon']} {e['lat']})", json.dumps(e.get("tags", {})))
-                            for e in els])
+        ok = 0
+        for name, q, build in layers:       # chaque couche est isolée : l'échec de l'une ne perd pas les autres
+            try:
+                rows = [r for r in map(build, query(q)) if r and r[1]]
+                out = path("data", "raw", f"osm_{name}_{cfg['area']}.csv")
+                with open(out, "w", newline="", encoding="utf-8") as f:
+                    w = csv.writer(f)
+                    w.writerow(["osm_id", "wkt", "tags"])
+                    w.writerows(rows)
+                rec["metrics"][name] = len(rows)
+                ok += 1
+            except Exception as ex:  # noqa: BLE001
+                log.exception("couche OSM %s en échec", name)
+                rec["metrics"][name] = 0
+                rec["warnings"].append(f"OSM {name} en échec : {type(ex).__name__}: {ex}")
+            time.sleep(2)
+        if ok == 0:
+            raise RuntimeError("Aucune couche OSM récupérée")
         if rec["metrics"].get("buildings", 0) == 0:
             rec["warnings"].append("OSM : 0 bâtiment renvoyé (zone vide ou réponse tronquée ?)")
 

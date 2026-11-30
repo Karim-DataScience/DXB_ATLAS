@@ -27,8 +27,10 @@ def classify_buildings(con):
           THEN {'cls':'villa_maison','method':'overture_tag','conf':0.7}
         WHEN lower(coalesce(raw_class,'')) IN ('apartments','dormitory')
           OR (lower(coalesce(raw_subtype,'')) = 'residential' AND coalesce(num_floors,0) >= 5)
+          OR (lower(coalesce(raw_class,'')) = 'residential' AND coalesce(num_floors,0) >= 5)
           THEN {'cls':'immeuble_residentiel','method':'overture_tag','conf':0.7}
-        WHEN lower(coalesce(raw_class,'')) IN ('commercial','office','retail','hotel','supermarket','mall')
+        WHEN lower(coalesce(raw_class,'')) IN ('commercial','office','retail','hotel','supermarket','mall',
+             'school','university','college','hospital','government','public','civic','train_station','kindergarten')
           OR lower(coalesce(raw_subtype,'')) IN ('commercial','education','medical','civic')
           THEN {'cls':'commercial_public','method':'overture_tag','conf':0.7}
         WHEN lower(coalesce(raw_class,'')) IN ('industrial','warehouse','factory')
@@ -36,6 +38,8 @@ def classify_buildings(con):
           THEN {'cls':'industriel','method':'overture_tag','conf':0.7}
         WHEN lower(coalesce(raw_class,'')) = 'construction'
           THEN {'cls':'chantier','method':'overture_tag','conf':0.7}
+        WHEN lower(coalesce(raw_class,'')) IN ('garage','garages','shed','roof','carport','kiosk','hut','service','parking')
+          THEN {'cls':'annexe','method':'overture_tag','conf':0.6}
         WHEN coalesce(area_m2, 1e9) < 25
           THEN {'cls':'annexe','method':'geometry_rule','conf':0.5}
         WHEN height > 12 AND height < 100
@@ -99,3 +103,32 @@ def link_landmarks(con, crs, radius):
     WHERE buildings.id = x.building_id;
     """)
     return con.execute("SELECT count(*) FROM landmark_building").fetchone()[0]
+
+
+def enrich_from_osm(con):
+    """Overture reprend déjà la plupart des emprises OSM : l'apport d'OSM est dans ses TAGS.
+
+    Pour chaque bâtiment Overture, on complète classe brute, nom, hauteur, étages à partir des polygones OSM
+    qui le recouvrent à plus de 50 % (valeurs Overture conservées si présentes ; 'yes' ignoré).
+    Nécessite la table temporaire osm_b (id, raw_class, name, height, num_floors, geom). Retourne le nombre enrichi.
+    """
+    con.execute("""
+    CREATE OR REPLACE TEMP TABLE osm_enrich AS
+    SELECT bid, max(nullif(raw_class, 'yes')) AS raw_class, max(name) AS name,
+           max(height) AS height, max(num_floors) AS num_floors
+    FROM (
+      SELECT b.id AS bid, o.raw_class, o.name, o.height, o.num_floors,
+             ST_Area(ST_Intersection(b.geom, o.geom)) AS inter, ST_Area(o.geom) AS oa,
+             row_number() OVER (PARTITION BY o.id ORDER BY ST_Area(ST_Intersection(b.geom, o.geom)) DESC) AS rk
+      FROM osm_b o JOIN buildings b ON b.source = 'overture' AND ST_Intersects(b.geom, o.geom)
+    ) WHERE rk = 1 AND inter > 0.5 * oa
+    GROUP BY bid;
+
+    UPDATE buildings SET
+      raw_class  = coalesce(buildings.raw_class, m.raw_class),
+      name       = coalesce(buildings.name, m.name),
+      height     = coalesce(buildings.height, m.height),
+      num_floors = coalesce(buildings.num_floors, m.num_floors)
+    FROM osm_enrich m WHERE buildings.id = m.bid;
+    """)
+    return con.execute("SELECT count(*) FROM osm_enrich").fetchone()[0]

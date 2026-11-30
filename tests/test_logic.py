@@ -71,3 +71,23 @@ def test_landmark_enriches_name_and_height(con):
     assert logic.link_landmarks(con, CRS, 60) == 1
     name, h = con.execute("SELECT name, height FROM buildings").fetchone()
     assert name == "Tour Test" and h == 300.0
+
+
+def test_enrich_from_osm_fills_missing_attributes_and_ignores_yes(con):
+    con.execute("""CREATE TABLE buildings (id VARCHAR, source VARCHAR, raw_class VARCHAR, raw_subtype VARCHAR,
+                   height DOUBLE, num_floors INTEGER, name VARCHAR, geom GEOMETRY)""")
+    con.execute("INSERT INTO buildings VALUES ('o1','overture',NULL,NULL,NULL,NULL,NULL, ST_GeomFromText(?))",
+                [square(55.14, 25.08, 0.0003)])
+    con.execute("INSERT INTO buildings VALUES ('o2','overture','house',NULL,6.0,NULL,NULL, ST_GeomFromText(?))",
+                [square(55.15, 25.08, 0.0003)])
+    con.execute("""CREATE TEMP TABLE osm_b (id VARCHAR, raw_class VARCHAR, name VARCHAR, height DOUBLE,
+                   num_floors INTEGER, geom GEOMETRY)""")
+    con.execute("INSERT INTO osm_b VALUES ('w1','apartments','Marina Tower',120.0,35, ST_GeomFromText(?))",
+                [square(55.14, 25.08, 0.0003)])
+    con.execute("INSERT INTO osm_b VALUES ('w2','yes','Ignore',99.0,9, ST_GeomFromText(?))",
+                [square(55.15, 25.08, 0.0003)])
+    assert logic.enrich_from_osm(con) == 2
+    o1 = con.execute("SELECT raw_class, name, height, num_floors FROM buildings WHERE id='o1'").fetchone()
+    assert o1 == ("apartments", "Marina Tower", 120.0, 35)
+    o2 = con.execute("SELECT raw_class, height FROM buildings WHERE id='o2'").fetchone()
+    assert o2 == ("house", 6.0)          # valeurs Overture conservées, 'yes' ignoré

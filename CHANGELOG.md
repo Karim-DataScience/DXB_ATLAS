@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+- Correctif OSM `KeyError: 'lon'` : requête arbres en `out body` ; chaque couche OSM est isolée (statut « dégradé » au lieu d'un échec).
+- Constat sur le pilote Marina : Overture reprend déjà les emprises OSM (0 bâtiment OSM ajouté) ; les tags OSM
+  (classe, nom, hauteur, étages) enrichissent maintenant les bâtiments Overture (`enrich_from_osm`).
+- Classes supplémentaires (annexes OSM, équipements publics), détection du token d'exemple, Dependabot groupé.
+
 ## 0.2.0
 - Correctif Overpass 406 : User-Agent identifiable, miroirs de secours.
 - Correctif Mapillary 500 : retries, tuiles adaptatives, erreurs par tuile, token masqué dans les logs.

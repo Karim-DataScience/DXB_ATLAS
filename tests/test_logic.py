@@ -110,3 +110,16 @@ def test_new_rules_floors_residential_amenity(con):
     assert c["res_any"] == "residentiel_indetermine"
     assert c["resto"] == "commercial_public"
     assert c["low"] == "villa_maison"
+
+
+def test_apply_human_labels_has_priority(con, tmp_path):
+    make_buildings(con, [("a", None, None, 250.0, None, None, square(55.14, 25.08, 0.0003)),
+                         ("b", None, None, None, None, None, square(55.15, 25.08, 0.0003))])
+    logic.add_area(con, CRS)
+    logic.classify_buildings(con)
+    csv = tmp_path / "labels.csv"
+    csv.write_text("building_id,human_class\na,commercial_public\nb,je_ne_sais_pas\nzzz,villa_maison\n", encoding="utf-8")
+    assert logic.apply_human_labels(con, csv.as_posix()) == 1
+    c = classes(con)
+    assert c["a"] == "commercial_public" and c["b"] == "inconnu"
+    assert con.execute("SELECT class_method, confidence FROM buildings WHERE id='a'").fetchone() == ("human", 1.0)

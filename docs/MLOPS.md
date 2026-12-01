@@ -9,6 +9,11 @@
 5. **Boucle de revue** : la vue `review_queue` liste les bâtiments peu fiables avec le plus de photos ; les corrections manuelles alimentent le jeu d'entraînement suivant.
 6. **Surveillance** : à chaque run, comparer la distribution des classes (table `data_quality`) ; une dérive forte déclenche une revue.
 
+## Audit humain (mesure indépendante)
+La validation croisée ne mesure la qualité que sur les bâtiments *tagués*. Les bâtiments sans tag étant différents, on audite
+un échantillon équilibré de prédictions ML sur photo (`09_audit_sample.py`, `audit_score.py`) : exactitude réelle avec intervalle
+de confiance à 95 %, précision par classe prédite. Un modèle n'est utilisé en production que si l'exactitude auditée est jugée suffisante.
+
 ## Exemple d'usage
     from mlops_tracking import experiment
     with experiment("segmentation-sat", {"model": "segformer-b2", "tile_px": 512}) as run:

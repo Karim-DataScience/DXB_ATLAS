@@ -18,3 +18,4 @@ mlruns/
 models/
 reports/quality_latest.md
 reports/ml_metrics.json
+reports/audit_sample.html

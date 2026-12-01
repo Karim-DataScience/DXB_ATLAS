@@ -1,17 +1,30 @@
 """Étape 3 : Mapillary, Panoramax, Wikidata -> tables photos / landmarks.
 
 Chaque source est isolée : une panne n'arrête pas les autres, elle passe l'étape en statut 'degraded'.
-Mapillary : MAPILLARY_TOKEN dans .env (jamais dans le code). KartaView : non intégré.
-Correctif v0.2 : tuiles adaptatives (subdivision sur HTTP 5xx ou saturation), erreurs journalisées sans fuite du token.
+Mapillary : MAPILLARY_TOKEN dans .env. Requêtes en parallèle, tuiles adaptatives, et CACHE des tuiles déjà récupérées
+(table mapillary_tiles) : un nouveau lancement ne refait que ce qui manque. `--refresh` pour tout re-moissonner.
+KartaView : non intégré.
 """
+import argparse
 import math
 import os
-import time
+import threading
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from common import bbox, connect, get_logger, http, load_config, step
+from common import bbox, connect, get_logger, http, load_config, now, step
 
 log = get_logger("04_harvest_media")
-S = http()
+S = http()                      # session du thread principal (Panoramax, Wikidata)
+_local = threading.local()
+MLY_URL = "https://graph.mapillary.com/images"
+
+
+def session():
+    """Une session HTTP par thread de travail."""
+    if not hasattr(_local, "s"):
+        _local.s = http()
+    return _local.s
 
 
 def save_photos(con, rows):
@@ -27,12 +40,22 @@ def grid(b, deg):
             for i in range(nx) for j in range(ny)]
 
 
-# ------------------------------------------------------------------ Mapillary
-def mapillary_tile(con, cfg, tile, depth, stats):
+def children(tile):
     w, s, e, n = tile
-    m = cfg["media"]
-    r = S.get("https://graph.mapillary.com/images", params={
-        "access_token": os.environ["MAPILLARY_TOKEN"], "bbox": f"{w},{s},{e},{n}", "limit": m["mapillary_limit"],
+    mx, my = (w + e) / 2, (s + n) / 2
+    return [(w, s, mx, my), (mx, s, e, my), (w, my, mx, n), (mx, my, e, n)]
+
+
+def key(tile):
+    return ",".join(f"{v:.6f}" for v in tile)
+
+
+# ------------------------------------------------------------------ Mapillary
+def fetch_tile(tile, depth, token, m):
+    """Exécuté dans un thread. Retourne (genre, charge) : rows | rows_saturated | split | fail. Ne touche pas à la base."""
+    w, s, e, n = tile
+    r = session().get(MLY_URL, params={
+        "access_token": token, "bbox": f"{w},{s},{e},{n}", "limit": m["mapillary_limit"],
         "fields": "id,geometry,compass_angle,captured_at,thumb_1024_url,is_pano"}, timeout=60)
     if r.status_code in (401, 403):
         raise RuntimeError(f"Token Mapillary refusé (HTTP {r.status_code}) : régénère-le sur mapillary.com/dashboard")
@@ -40,35 +63,66 @@ def mapillary_tile(con, cfg, tile, depth, stats):
     saturated = data is not None and len(data) >= m["mapillary_limit"]
     if data is None or saturated:
         if depth < m["mapillary_max_split_depth"]:
-            mx, my = (w + e) / 2, (s + n) / 2
-            return sum(mapillary_tile(con, cfg, t, depth + 1, stats)
-                       for t in [(w, s, mx, my), (mx, s, e, my), (w, my, mx, n), (mx, my, e, n)])
+            return "split", [(c, depth + 1) for c in children(tile)]
         if data is None:
-            stats["failed_tiles"] += 1
-            log.warning("tuile abandonnée %s : HTTP %s %s", tile, r.status_code, r.text[:150].replace("\n", " "))
-            return 0
-        stats["saturated_tiles"] += 1
+            return "fail", f"tuile {tile} : HTTP {r.status_code} {r.text[:150]!r}"
     rows = [("mly/" + d["id"], "mapillary", d["geometry"]["coordinates"][0], d["geometry"]["coordinates"][1],
              d.get("compass_angle"), str(d.get("captured_at")), d.get("thumb_1024_url"), bool(d.get("is_pano")))
             for d in data if d.get("geometry")]
-    save_photos(con, rows)
-    time.sleep(0.1)
-    return len(rows)
+    return ("rows_saturated" if saturated else "rows"), rows
 
 
-def mapillary(con, cfg, b, rec):
-    if not os.environ.get("MAPILLARY_TOKEN"):
+def mapillary(con, cfg, b, rec, refresh=False):
+    token = os.environ.get("MAPILLARY_TOKEN")
+    if not token:
         rec["warnings"].append("MAPILLARY_TOKEN absent : Mapillary ignoré (voir .env.example)")
         return 0
-    if "xxxx" in os.environ["MAPILLARY_TOKEN"]:
+    if "xxxx" in token:
         rec["warnings"].append("MAPILLARY_TOKEN est encore la valeur d'exemple de .env.example : Mapillary ignoré")
         return 0
-    stats = {"failed_tiles": 0, "saturated_tiles": 0}
-    total = sum(mapillary_tile(con, cfg, t, 0, stats) for t in grid(b, cfg["media"]["mapillary_tile_deg"]))
-    rec["metrics"]["mapillary_stats"] = stats
+    m = cfg["media"]
+    con.execute("""CREATE TABLE IF NOT EXISTS mapillary_tiles (tile_key VARCHAR PRIMARY KEY, status VARCHAR,
+                   n INTEGER, fetched_at VARCHAR)""")
+    if refresh:
+        con.execute("DELETE FROM mapillary_tiles")
+    known = dict(con.execute("SELECT tile_key, status FROM mapillary_tiles").fetchall())
+    stats, new_rows = Counter(), 0
+    pending = [(t, 0) for t in grid(b, m["mapillary_tile_deg"])]
+    with ThreadPoolExecutor(max_workers=m.get("mapillary_workers", 6)) as ex:
+        while pending:
+            batch, pending = pending, []
+            futs = {}
+            for tile, depth in batch:
+                status = known.get(key(tile))
+                if status == "leaf":
+                    stats["cached_tiles"] += 1
+                elif status == "split":
+                    pending += [(c, depth + 1) for c in children(tile)]
+                else:
+                    futs[ex.submit(fetch_tile, tile, depth, token, m)] = (tile, depth)
+            for f in as_completed(futs):
+                tile, depth = futs[f]
+                kind, payload = f.result()          # une erreur d'authentification remonte et arrête l'étape
+                if kind == "split":
+                    con.execute("INSERT OR REPLACE INTO mapillary_tiles VALUES (?,?,?,?)", [key(tile), "split", 0, now()])
+                    pending += payload
+                elif kind == "fail":
+                    stats["failed_tiles"] += 1       # non mis en cache : sera retenté au prochain lancement
+                    log.warning(payload)
+                else:
+                    if kind == "rows_saturated":
+                        stats["saturated_tiles"] += 1
+                    save_photos(con, payload)
+                    new_rows += len(payload)
+                    con.execute("INSERT OR REPLACE INTO mapillary_tiles VALUES (?,?,?,?)",
+                                [key(tile), "leaf", len(payload), now()])
+                    stats["fetched_tiles"] += 1
+    rec["metrics"]["mapillary_stats"] = dict(stats)
+    rec["metrics"]["mapillary_total"] = con.execute(
+        "SELECT count(*) FROM photos WHERE source = 'mapillary'").fetchone()[0]
     if stats["failed_tiles"]:
-        rec["warnings"].append(f"Mapillary : {stats['failed_tiles']} tuile(s) en échec définitif (couverture partielle)")
-    return total
+        rec["warnings"].append(f"Mapillary : {stats['failed_tiles']} tuile(s) en échec (réessayées au prochain lancement)")
+    return new_rows
 
 
 # ------------------------------------------------------------------ Panoramax
@@ -125,6 +179,9 @@ def wikidata(con, b):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--refresh", action="store_true", help="ignorer le cache de tuiles Mapillary")
+    args, _ = ap.parse_known_args()
     cfg = load_config()
     b = bbox(cfg)
     with step("04_harvest_media") as rec:
@@ -134,7 +191,7 @@ def main():
           compass_angle DOUBLE, captured_at VARCHAR, url VARCHAR, is_pano BOOLEAN);
         CREATE TABLE IF NOT EXISTS landmarks (qid VARCHAR PRIMARY KEY, label VARCHAR, lon DOUBLE, lat DOUBLE,
           height_m DOUBLE, image VARCHAR, type_label VARCHAR);""")
-        for name, fn in [("mapillary", lambda: mapillary(con, cfg, b, rec)),
+        for name, fn in [("mapillary", lambda: mapillary(con, cfg, b, rec, args.refresh)),
                          ("panoramax", lambda: panoramax(con, b, rec)),
                          ("wikidata", lambda: wikidata(con, b))]:
             try:

@@ -1,6 +1,6 @@
 """Étape ML (optionnelle) : prédit la classe des bâtiments restés 'inconnu' à partir de leur géométrie.
 
-- Entraînement : bâtiments dont la classe vient d'un tag fiable (class_method = 'overture_tag'), classes listées dans config.yaml.
+- Entraînement : bâtiments dont la classe vient d'un tag fiable ('overture_tag') ou d'un label humain ('human'), classes listées dans config.yaml.
   Les classes issues de règles de hauteur (tour) ou d'aire (annexe) sont exclues : elles seraient circulaires.
 - Évaluation : validation croisée par blocs spatiaux, comparée à la baseline « classe majoritaire ».
 - Application : seulement si probabilité >= ml.accept_proba ; class_method = 'ml_geometry', confiance < 0.5 (reste en revue).
@@ -42,7 +42,7 @@ def main():
         X = mc.build_features(col(5), col(6), col(7), col(8), col(3), col(4), col(9), col(10))
         cx, cy = np.array(col(9)), np.array(col(10))
 
-        keep = (method == "overture_tag") & np.isin(cls, ml["classes"])
+        keep = np.isin(method, ["overture_tag", "human"]) & np.isin(cls, ml["classes"])
         counts = Counter(cls[keep].tolist())
         ok_classes = [c for c, n in counts.items() if n >= ml["min_samples_per_class"]]
         keep &= np.isin(cls, ok_classes)
@@ -72,6 +72,15 @@ def main():
 
             uid = [ids[i] for i in np.where(unknown)[0]]
             thr = ml["accept_proba"]
+            accepted = proba >= thr
+            dist = Counter(pred[accepted].tolist())
+            rec["metrics"]["proba_quantiles_10_50_90"] = [round(float(np.quantile(proba, q)), 3) for q in (0.1, 0.5, 0.9)]
+            rec["metrics"]["accepted_distribution"] = dict(dist)
+            if accepted.mean() > 0.9:
+                rec["warnings"].append(f"Le modèle accepte {accepted.mean():.0%} des inconnus : biais de sélection probable "
+                                       "(les bâtiments sans tag ne ressemblent pas aux bâtiments tagués). Vérifier par audit.")
+            if dist and max(dist.values()) / max(int(accepted.sum()), 1) > 0.9:
+                rec["warnings"].append(f"Une seule classe domine les prédictions acceptées : {dict(dist)}")
             con.execute("""CREATE OR REPLACE TABLE ml_predictions (run_id VARCHAR, building_id VARCHAR,
                            pred_class VARCHAR, proba DOUBLE, accepted BOOLEAN)""")
             con.executemany("INSERT INTO ml_predictions VALUES (?,?,?,?,?)",

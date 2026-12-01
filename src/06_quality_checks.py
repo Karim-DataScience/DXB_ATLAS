@@ -39,6 +39,9 @@ def main():
                 level(ratio(unk, n), q["unknown_class_warn"], q["unknown_class_fail"]), f"{unk} 'inconnu'")
             hn = con.execute("SELECT count(*) FROM buildings WHERE height IS NULL").fetchone()[0]
             add("height_null_ratio", ratio(hn, n), level(ratio(hn, n), q["height_null_warn"]))
+            ml = con.execute("SELECT count(*) FROM buildings WHERE class_method = 'ml_geometry'").fetchone()[0]
+            add("ml_predicted_ratio", ratio(ml, n), level(ratio(ml, n), q.get("ml_share_warn", 0.30)),
+                f"{ml} classés par ML (confiance < 0.5, à auditer)")
         roads = con.execute("SELECT count(*) FROM roads").fetchone()[0] if table_exists(con, "roads") else 0
         add("roads_count", roads, "fail" if roads == 0 else "ok")
         if table_exists(con, "photos"):
@@ -47,6 +50,9 @@ def main():
             if p and table_exists(con, "photo_building"):
                 linked = con.execute("SELECT count(*) FROM photo_building").fetchone()[0]
                 add("photo_link_ratio", ratio(linked, p), level(ratio(linked, p), q["photo_link_warn"], higher_is_bad=False))
+                cov = con.execute("SELECT count(DISTINCT building_id) FROM photo_building").fetchone()[0]
+                add("building_photo_coverage", ratio(cov, n),
+                    level(ratio(cov, n), q.get("photo_coverage_warn", 0.05), higher_is_bad=False), f"{cov} bâtiments")
         if table_exists(con, "landmarks") and table_exists(con, "landmark_building"):
             lm = con.execute("SELECT count(*) FROM landmarks").fetchone()[0]
             ll = con.execute("SELECT count(*) FROM landmark_building").fetchone()[0]

@@ -142,3 +142,14 @@ def enrich_from_osm(con):
     FROM osm_enrich m WHERE buildings.id = m.bid;
     """)
     return con.execute("SELECT count(*) FROM osm_enrich").fetchone()[0]
+
+
+def apply_human_labels(con, csv_path):
+    """Applique les labels issus de l'audit (CSV : building_id, human_class). Priorité absolue, confiance 1.0."""
+    con.execute(f"""
+    UPDATE buildings SET class = l.human_class, class_method = 'human', confidence = 1.0
+    FROM (SELECT building_id, human_class FROM read_csv('{csv_path}', header=true)
+          WHERE human_class IS NOT NULL AND human_class NOT IN ('', 'je_ne_sais_pas')) l
+    WHERE buildings.id = l.building_id;
+    """)
+    return con.execute("SELECT count(*) FROM buildings WHERE class_method = 'human'").fetchone()[0]

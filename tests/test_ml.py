@@ -35,3 +35,11 @@ def test_fit_predict_returns_probabilities():
     X, y, _ = synthetic()
     _, pred, proba = mc.fit_predict(X, y, X[:10])
     assert len(pred) == 10 and (proba >= 0.5).all()
+
+
+def test_constant_and_all_nan_columns_do_not_crash():
+    X, y, g = synthetic()
+    X = X.copy()
+    X[:, mc.FEATURES.index("floors")] = 7.0       # colonne constante (en plus de height entièrement vide)
+    m = mc.train_eval(X, y, g)
+    assert "per_class" in m and set(m["per_class"]) == {"immeuble_residentiel", "villa_maison"}

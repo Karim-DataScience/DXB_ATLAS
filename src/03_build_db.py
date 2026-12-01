@@ -2,7 +2,7 @@
 import os
 
 from common import connect, geom_from_parquet_expr, load_config, path, step
-from logic import add_area, classify_buildings, enrich_from_osm
+from logic import add_area, apply_human_labels, classify_buildings, enrich_from_osm
 
 
 def main():
@@ -56,6 +56,9 @@ def main():
 
         add_area(con, cfg["crs_metric"])
         classify_buildings(con)
+        labels = path("labels", "human_labels.csv")
+        if os.path.exists(labels):
+            rec["metrics"]["human_labels_applied"] = apply_human_labels(con, labels.replace("\\", "/"))
 
         gs = geom_from_parquet_expr(con, ov_s)
         con.execute(f"""CREATE TABLE roads AS

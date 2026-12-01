@@ -4,6 +4,11 @@ Fonctions pures (numpy / scipy / scikit-learn) pour rester testables hors base d
 """
 import numpy as np
 
+try:
+    from sklearn.base import BaseEstimator, TransformerMixin
+except ImportError:  # scikit-learn absent : seules les fonctions de features restent utilisables
+    BaseEstimator = TransformerMixin = object
+
 FEATURES = ["log_area", "compactness", "aspect", "fill", "height", "floors",
             "n_nb_50", "n_nb_150", "nb_area_mean_50", "area_vs_150"]
 
@@ -40,14 +45,31 @@ def build_features(area, perim, dx, dy, height, floors, cx, cy):
     ])
 
 
+class DropConstant(BaseEstimator, TransformerMixin):
+    """Retire les colonnes sans variation (ex. hauteur 100 % manquante) : scikit-learn >= 1.9 plante sur elles."""
+
+    def fit(self, X, y=None):
+        X = np.asarray(X, dtype=float)
+        self.keep_ = [j for j in range(X.shape[1]) if len(np.unique(X[~np.isnan(X[:, j]), j])) >= 2]
+        return self
+
+    def transform(self, X):
+        return np.asarray(X, dtype=float)[:, self.keep_]
+
+
 def _model():
     from sklearn.ensemble import HistGradientBoostingClassifier
-    return HistGradientBoostingClassifier(max_iter=200, learning_rate=0.08, class_weight="balanced", random_state=0)
+    from sklearn.pipeline import Pipeline
+    return Pipeline([
+        ("drop", DropConstant()),
+        ("clf", HistGradientBoostingClassifier(max_iter=200, learning_rate=0.08, class_weight="balanced",
+                                               random_state=0)),
+    ])
 
 
 def train_eval(X, y, groups, n_splits=5):
     """Validation croisée SPATIALE (blocs entiers tenus à l'écart) : mesure honnête, sans fuite de voisinage."""
-    from sklearn.metrics import accuracy_score, f1_score
+    from sklearn.metrics import accuracy_score, f1_score, precision_recall_fscore_support
     from sklearn.model_selection import GroupKFold, cross_val_predict
     y = np.asarray(y)
     k = min(n_splits, len(set(groups)))
@@ -59,6 +81,10 @@ def train_eval(X, y, groups, n_splits=5):
     pred = cross_val_predict(_model(), X, y, cv=GroupKFold(n_splits=k), groups=groups)
     out["accuracy"] = float(accuracy_score(y, pred))
     out["macro_f1"] = float(f1_score(y, pred, average="macro"))
+    labels = sorted(set(y.tolist()))
+    p, r, f, sup = precision_recall_fscore_support(y, pred, labels=labels, zero_division=0)
+    out["per_class"] = {lab: {"precision": round(float(p[i]), 3), "recall": round(float(r[i]), 3),
+                              "f1": round(float(f[i]), 3), "support": int(sup[i])} for i, lab in enumerate(labels)}
     return out
 
 

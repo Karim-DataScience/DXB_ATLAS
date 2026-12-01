@@ -23,7 +23,15 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 | 05_link_media | photo -> façade, monument -> bâtiment, file de revue | critique |
 | 08_ml_classify | classifieur géométrique pour les « inconnu » (scikit-learn requis) | optionnelle |
 | 06_quality_checks | contrôles qualité à seuils (config.yaml) | échec si seuil « fail » |
+| 09_audit_sample (manuel) | page HTML d'audit : tu vérifies ~60 bâtiments classés par ML sur photo | optionnelle |
 | 07_manifest | traçabilité : hashes des données brutes, versions, commit Git | critique |
+
+## Boucle d'audit (qualité réelle du ML)
+    python src\09_audit_sample.py          # génère reports\audit_sample.html (à ouvrir dans le navigateur)
+    # choisir la vraie classe de chaque bâtiment, cliquer « Exporter » -> audit_labels.csv
+    python src\audit_score.py <chemin>\audit_labels.csv   # exactitude réelle + labels enregistrés dans labels\human_labels.csv
+Les labels humains (`labels/human_labels.csv`, versionné dans Git) sont appliqués en priorité par 03 et servent d'exemples à 08.
+Mapillary : les tuiles déjà récupérées sont mises en cache ; `python src\04_harvest_media.py --refresh` pour tout refaire.
 
 ## Observabilité (DevOps)
 - **Logs** : `logs/atlas.jsonl` (JSON, rotation), un `run_id` commun à toute l'exécution. Tokens et webhooks masqués automatiquement.

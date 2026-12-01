@@ -15,6 +15,7 @@ media:
   mapillary_tile_deg: 0.01      # taille de tuile initiale ; subdivision automatique si saturée ou en erreur
   mapillary_limit: 1000
   mapillary_max_split_depth: 3
+  mapillary_workers: 6          # requêtes en parallèle
 
 # Seuils des contrôles qualité (06_quality_checks.py) : au-delà de *_warn -> dégradé, de *_fail -> échec
 quality:
@@ -25,10 +26,12 @@ quality:
   height_null_warn: 0.70
   wikidata_link_warn: 0.50
   photo_link_warn: 0.05
+  ml_share_warn: 0.30            # part de bâtiments classés par ML
+  photo_coverage_warn: 0.05      # part de bâtiments ayant au moins une photo
 
 # Classification ML sur la géométrie (08_ml_classify.py), pour les bâtiments restés 'inconnu'
 ml:
   classes: [villa_maison, immeuble_residentiel, commercial_public, industriel]
   min_samples_per_class: 25
-  accept_proba: 0.60          # en dessous, le bâtiment reste 'inconnu'
+  accept_proba: 0.80          # en dessous, le bâtiment reste 'inconnu'
   spatial_block_m: 500        # taille des blocs pour la validation croisée spatiale

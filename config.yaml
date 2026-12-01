@@ -25,3 +25,10 @@ quality:
   height_null_warn: 0.70
   wikidata_link_warn: 0.50
   photo_link_warn: 0.05
+
+# Classification ML sur la géométrie (08_ml_classify.py), pour les bâtiments restés 'inconnu'
+ml:
+  classes: [villa_maison, immeuble_residentiel, commercial_public, industriel]
+  min_samples_per_class: 25
+  accept_proba: 0.60          # en dessous, le bâtiment reste 'inconnu'
+  spatial_block_m: 500        # taille des blocs pour la validation croisée spatiale

@@ -33,7 +33,7 @@ def main():
         con = connect(cfg)
         tables = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
                   for t in ["buildings", "roads", "roads_osm", "trees", "photos", "landmarks",
-                            "photo_building", "landmark_building"] if table_exists(con, t)}
+                            "photo_building", "landmark_building", "ml_predictions"] if table_exists(con, t)}
         con.close()
         manifest = {"run_id": RUN_ID, "generated": now(), "code_version": VERSION, "git_commit": git_commit(),
                     "area": cfg["area"], "bbox": cfg["areas"][cfg["area"]], "crs_metric": cfg["crs_metric"],

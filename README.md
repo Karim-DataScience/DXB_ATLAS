@@ -4,6 +4,7 @@ Base spatiale ouverte de Dubaï : bâtiments, routes, arbres, photos de rue et m
 Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés et reliés entre eux.
 
 ## Démarrage (Windows PowerShell)
+    Unblock-File .\run.ps1   # une fois, si PowerShell refuse le script (« non signé »)
     .\run.ps1 setup          # venv + dépendances + .env
     # éditer .env : MAPILLARY_TOKEN, ATLAS_CONTACT
     .\run.ps1 run            # pipeline complet sur la zone de config.yaml
@@ -20,6 +21,7 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 | 03_build_db | fusion, dédoublonnage, aire, classification par règles | critique |
 | 04_harvest_media | Mapillary, Panoramax, Wikidata (sources isolées) | optionnelle |
 | 05_link_media | photo -> façade, monument -> bâtiment, file de revue | critique |
+| 08_ml_classify | classifieur géométrique pour les « inconnu » (scikit-learn requis) | optionnelle |
 | 06_quality_checks | contrôles qualité à seuils (config.yaml) | échec si seuil « fail » |
 | 07_manifest | traçabilité : hashes des données brutes, versions, commit Git | critique |
 

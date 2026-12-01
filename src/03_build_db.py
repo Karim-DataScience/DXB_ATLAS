@@ -35,7 +35,9 @@ def main():
             con.execute(f"""
             CREATE OR REPLACE TEMP TABLE osm_b AS
             SELECT 'osm/' || osm_id AS id, osm_id::VARCHAR AS source_id, ST_GeomFromText(wkt) AS geom,
-                   json_extract_string(tags, '$.building') AS raw_class,
+                   coalesce(nullif(json_extract_string(tags, '$.building'), 'yes'),
+                            json_extract_string(tags, '$.amenity'),
+                            json_extract_string(tags, '$.tourism')) AS raw_class,
                    json_extract_string(tags, '$.name') AS name,
                    TRY_CAST(json_extract_string(tags, '$.height') AS DOUBLE) AS height,
                    TRY_CAST(json_extract_string(tags, '$."building:levels"') AS INTEGER) AS num_floors

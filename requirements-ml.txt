@@ -1,4 +1,5 @@
-# Phase MLOps / segmentation satellite (optionnel, installé à part)
+# Phase ML (optionnel)
 -r requirements.txt
+scikit-learn>=1.4
 mlflow>=2.14
-dvc>=3.50
+# dvc>=3.50   # versionnage des données, à installer séparément

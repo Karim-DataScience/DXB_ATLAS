@@ -30,7 +30,9 @@ def classify_buildings(con):
           OR (lower(coalesce(raw_class,'')) = 'residential' AND coalesce(num_floors,0) >= 5)
           THEN {'cls':'immeuble_residentiel','method':'overture_tag','conf':0.7}
         WHEN lower(coalesce(raw_class,'')) IN ('commercial','office','retail','hotel','supermarket','mall',
-             'school','university','college','hospital','government','public','civic','train_station','kindergarten')
+             'school','university','college','hospital','government','public','civic','train_station','kindergarten',
+             'restaurant','bank','cafe','fast_food','pharmacy','clinic','police','fire_station','library',
+             'cinema','marketplace','hostel','guest_house','theatre','bus_station')
           OR lower(coalesce(raw_subtype,'')) IN ('commercial','education','medical','civic')
           THEN {'cls':'commercial_public','method':'overture_tag','conf':0.7}
         WHEN lower(coalesce(raw_class,'')) IN ('industrial','warehouse','factory')
@@ -42,10 +44,18 @@ def classify_buildings(con):
           THEN {'cls':'annexe','method':'overture_tag','conf':0.6}
         WHEN coalesce(area_m2, 1e9) < 25
           THEN {'cls':'annexe','method':'geometry_rule','conf':0.5}
+        WHEN lower(coalesce(raw_class,'')) = 'residential' AND num_floors BETWEEN 1 AND 3 AND area_m2 < 1500
+          THEN {'cls':'villa_maison','method':'overture_tag','conf':0.5}
+        WHEN lower(coalesce(raw_class,'')) = 'residential'
+          THEN {'cls':'residentiel_indetermine','method':'overture_tag','conf':0.5}
         WHEN height > 12 AND height < 100
           THEN {'cls':'immeuble_indetermine','method':'height_rule','conf':0.4}
+        WHEN num_floors BETWEEN 5 AND 29
+          THEN {'cls':'immeuble_indetermine','method':'floors_rule','conf':0.5}
         WHEN height > 0 AND height <= 12 AND area_m2 BETWEEN 60 AND 1500
           THEN {'cls':'villa_maison','method':'geometry_rule','conf':0.4}
+        WHEN num_floors BETWEEN 1 AND 3 AND area_m2 BETWEEN 60 AND 1500
+          THEN {'cls':'villa_maison','method':'floors_rule','conf':0.4}
         ELSE {'cls':'inconnu','method':'none','conf':0.2}
       END AS r
       FROM buildings

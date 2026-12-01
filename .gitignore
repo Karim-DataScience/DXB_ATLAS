@@ -15,3 +15,6 @@ mlruns/
 *.state
 .ruff_cache/
 .pytest_cache/
+models/
+reports/quality_latest.md
+reports/ml_metrics.json

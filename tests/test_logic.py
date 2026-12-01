@@ -91,3 +91,22 @@ def test_enrich_from_osm_fills_missing_attributes_and_ignores_yes(con):
     assert o1 == ("apartments", "Marina Tower", 120.0, 35)
     o2 = con.execute("SELECT raw_class, height FROM buildings WHERE id='o2'").fetchone()
     assert o2 == ("house", 6.0)          # valeurs Overture conservées, 'yes' ignoré
+
+
+def test_new_rules_floors_residential_amenity(con):
+    big = square(55.14, 25.08, 0.0003)
+    make_buildings(con, [
+        ("mid", None, None, None, 12, None, big),                 # 12 étages -> immeuble indéterminé
+        ("res_low", "residential", None, None, 2, None, big),     # residential, 2 étages -> villa
+        ("res_any", "residential", None, None, None, None, big),  # residential sans étages
+        ("resto", "restaurant", None, None, None, None, big),     # amenity -> commercial/public
+        ("low", None, None, None, 2, None, big),                  # 2 étages, aire normale -> villa (faible confiance)
+    ])
+    logic.add_area(con, CRS)
+    logic.classify_buildings(con)
+    c = classes(con)
+    assert c["mid"] == "immeuble_indetermine"
+    assert c["res_low"] == "villa_maison"
+    assert c["res_any"] == "residentiel_indetermine"
+    assert c["resto"] == "commercial_public"
+    assert c["low"] == "villa_maison"

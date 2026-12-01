@@ -12,11 +12,12 @@ media:
   link_max_distance_m: 120
   link_min_distance_m: 3
   wikidata_link_radius_m: 60
-  mapillary_tile_deg: 0.003     # tuile initiale (~330 m) ; subdivision automatique si saturée ou en erreur
-  verify_tiles: 20              # contrôle d'intégrité Mapillary : nb de petites tuiles re-téléchargées
-  verify_tile_deg: 0.0015
+  mapillary_tile_deg: 0.0015    # tuile initiale (~165 m) : les grosses tuiles donnent des réponses lentes ET partielles
+  mapillary_slow_s: 8           # réponse plus lente que ça = probablement partielle -> on subdivise
+  verify_tiles: 60              # contrôle d'intégrité Mapillary : nb de très petites tuiles re-téléchargées
+  verify_tile_deg: 0.0005       # ~55 m : plus fin que la tuile de moissonnage, donc comparaison indépendante
   mapillary_limit: 1000
-  mapillary_max_split_depth: 3
+  mapillary_max_split_depth: 4
   mapillary_workers: 6          # requêtes en parallèle
 
 # Seuils des contrôles qualité (06_quality_checks.py) : au-delà de *_warn -> dégradé, de *_fail -> échec
@@ -34,8 +35,10 @@ quality:
 
 # Classification ML sur la géométrie (08_ml_classify.py), pour les bâtiments restés 'inconnu'
 ml:
-  classes: [villa_maison, immeuble_residentiel, commercial_public, industriel]
+  classes: [villa_maison, immeuble_residentiel, commercial_public, industriel, tour]   # 'tour' : sans fuite car hauteur/étages ne sont pas des variables
   min_samples_per_class: 25
   accept_proba: 0.80          # en dessous, le bâtiment reste 'inconnu'
   spatial_block_m: 500        # taille des blocs pour la validation croisée spatiale
+  apply_requires_audit: true  # n'écrit les prédictions dans `class` que si l'audit humain les valide
+  min_audited_accuracy: 0.70  # borne basse (IC 95 %) de l'exactitude auditée exigée
   use_height_floors: false    # les inconnus n'ont presque jamais hauteur/étages : ne pas apprendre dessus

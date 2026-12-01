@@ -57,19 +57,23 @@ def fetch_tile(tile, depth, token, m):
     r = session().get(MLY_URL, params={
         "access_token": token, "bbox": f"{w},{s},{e},{n}", "limit": m["mapillary_limit"],
         "fields": "id,geometry,compass_angle,captured_at,thumb_1024_url,is_pano"}, timeout=60)
+    elapsed = r.elapsed.total_seconds() if getattr(r, "elapsed", None) else 0.0
     if r.status_code in (401, 403):
         raise RuntimeError(f"Token Mapillary refusé (HTTP {r.status_code}) : régénère-le sur mapillary.com/dashboard")
     data = r.json().get("data", []) if r.status_code == 200 else None
     saturated = data is not None and len(data) >= m["mapillary_limit"]
-    if data is None or saturated:
+    # Constat sur Marina : les grosses tuiles répondent en dizaines de secondes avec des résultats PARTIELS
+    # (rappel de 32 % au contrôle) sans jamais atteindre `limit`. Une réponse lente est donc suspecte.
+    slow = data is not None and elapsed > m.get("mapillary_slow_s", 8)
+    if data is None or saturated or slow:
         if depth < m["mapillary_max_split_depth"]:
-            return "split", [(c, depth + 1) for c in children(tile)]
+            return "split", [(c, depth + 1) for c in children(tile)], elapsed
         if data is None:
-            return "fail", f"tuile {tile} : HTTP {r.status_code} {r.text[:150]!r}"
+            return "fail", f"tuile {tile} : HTTP {r.status_code} {r.text[:150]!r}", elapsed
     rows = [("mly/" + d["id"], "mapillary", d["geometry"]["coordinates"][0], d["geometry"]["coordinates"][1],
              d.get("compass_angle"), str(d.get("captured_at")), d.get("thumb_1024_url"), bool(d.get("is_pano")))
             for d in data if d.get("geometry")]
-    return ("rows_saturated" if saturated else "rows"), rows
+    return ("rows_saturated" if saturated else "rows_slow" if slow else "rows"), rows, elapsed
 
 
 def mapillary(con, cfg, b, rec, refresh=False):
@@ -86,7 +90,7 @@ def mapillary(con, cfg, b, rec, refresh=False):
     if refresh:
         con.execute("DELETE FROM mapillary_tiles")
     known = dict(con.execute("SELECT tile_key, status FROM mapillary_tiles").fetchall())
-    stats, new_rows = Counter(), 0
+    stats, new_rows, latencies = Counter(), 0, []
     pending = [(t, 0) for t in grid(b, m["mapillary_tile_deg"])]
     with ThreadPoolExecutor(max_workers=m.get("mapillary_workers", 6)) as ex:
         while pending:
@@ -102,7 +106,8 @@ def mapillary(con, cfg, b, rec, refresh=False):
                     futs[ex.submit(fetch_tile, tile, depth, token, m)] = (tile, depth)
             for f in as_completed(futs):
                 tile, depth = futs[f]
-                kind, payload = f.result()          # une erreur d'authentification remonte et arrête l'étape
+                kind, payload, elapsed = f.result()   # une erreur d'authentification remonte et arrête l'étape
+                latencies.append(elapsed)
                 if kind == "split":
                     con.execute("INSERT OR REPLACE INTO mapillary_tiles VALUES (?,?,?,?)", [key(tile), "split", 0, now()])
                     pending += payload
@@ -112,12 +117,18 @@ def mapillary(con, cfg, b, rec, refresh=False):
                 else:
                     if kind == "rows_saturated":
                         stats["saturated_tiles"] += 1
+                    elif kind == "rows_slow":
+                        stats["slow_tiles"] += 1
                     save_photos(con, payload)
                     new_rows += len(payload)
                     con.execute("INSERT OR REPLACE INTO mapillary_tiles VALUES (?,?,?,?)",
                                 [key(tile), "leaf", len(payload), now()])
                     stats["fetched_tiles"] += 1
     rec["metrics"]["mapillary_stats"] = dict(stats)
+    if latencies:
+        lat = sorted(latencies)
+        rec["metrics"]["latency_s"] = {"p50": round(lat[len(lat) // 2], 2),
+                                       "p95": round(lat[int(len(lat) * 0.95)], 2), "max": round(lat[-1], 2)}
     rec["metrics"]["mapillary_total"] = con.execute(
         "SELECT count(*) FROM photos WHERE source = 'mapillary'").fetchone()[0]
     if stats["failed_tiles"]:

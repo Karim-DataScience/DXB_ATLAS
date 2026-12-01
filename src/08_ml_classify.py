@@ -7,6 +7,7 @@
 Limite connue : les bâtiments sans tag ne ressemblent pas forcément aux bâtiments tagués (biais de sélection).
 """
 import json
+import os
 from collections import Counter
 
 import numpy as np
@@ -47,6 +48,9 @@ def main():
         X = X[:, feat_idx]
 
         keep = np.isin(method, ["overture_tag", "human"]) & np.isin(cls, ml["classes"])
+        if not ml.get("use_height_floors") and "tour" in ml["classes"]:
+            # 'tour' vient d'une règle de hauteur : utilisable seulement si la hauteur n'est PAS une variable (sinon fuite)
+            keep |= (method == "height_rule") & (cls == "tour")
         counts = Counter(cls[keep].tolist())
         ok_classes = [c for c, n in counts.items() if n >= ml["min_samples_per_class"]]
         keep &= np.isin(cls, ok_classes)
@@ -89,9 +93,23 @@ def main():
                            pred_class VARCHAR, proba DOUBLE, accepted BOOLEAN)""")
             con.executemany("INSERT INTO ml_predictions VALUES (?,?,?,?,?)",
                             [(RUN_ID, b, str(c), float(p), bool(p >= thr)) for b, c, p in zip(uid, pred, proba)])
-            con.execute("""UPDATE buildings SET class = p.pred_class, class_method = 'ml_geometry',
-                                  confidence = round(p.proba * 0.5, 3)
-                           FROM ml_predictions p WHERE buildings.id = p.building_id AND p.accepted""")
+            gate_ok, why = True, ""
+            if ml.get("apply_requires_audit", True):
+                gate_ok, why = False, "aucun audit humain (lance 09_audit_sample.py puis audit_score.py)"
+                audit_path = path("reports", "audit_metrics.json")
+                if os.path.exists(audit_path):
+                    with open(audit_path, encoding="utf-8") as f:
+                        lo = json.load(f)["accuracy_ci95"][0]
+                    need = ml.get("min_audited_accuracy", 0.70)
+                    gate_ok = lo >= need
+                    why = f"borne basse de l'exactitude auditée = {lo:.2f} < {need:.2f} exigé"
+            rec["metrics"]["applied_to_buildings"] = bool(gate_ok)
+            if gate_ok:
+                con.execute("""UPDATE buildings SET class = p.pred_class, class_method = 'ml_geometry',
+                                      confidence = round(p.proba * 0.5, 3)
+                               FROM ml_predictions p WHERE buildings.id = p.building_id AND p.accepted""")
+            else:
+                rec["warnings"].append(f"Prédictions ML NON appliquées ({why}). Elles restent dans la table ml_predictions.")
             rec["metrics"]["predicted_accepted"] = int((proba >= thr).sum())
             rec["metrics"]["predicted_total"] = int(len(proba))
         con.close()

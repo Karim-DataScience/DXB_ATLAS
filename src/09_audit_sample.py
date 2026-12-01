@@ -1,4 +1,5 @@
-"""Audit humain : génère reports/audit_sample.html, un échantillon équilibré de bâtiments classés par ML, avec leur photo.
+"""Audit humain : génère reports/audit_sample.html, un échantillon équilibré de bâtiments prédits par le ML
+(appliqués ou non), avec leur photo.
 
 Tu choisis la vraie classe de chaque bâtiment, tu cliques sur « Exporter », puis :
     python src/audit_score.py <chemin\\vers\\audit_labels.csv>
@@ -42,12 +43,11 @@ function exportCsv(){const rows=[['building_id','ml_class','human_class']];
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=60)
-    ap.add_argument("--method", default="ml_geometry", help="class_method à auditer")
     args = ap.parse_args()
     cfg = load_config()
     with step("09_audit_sample") as rec:
         con = connect(cfg)
-        for t in ("buildings", "photo_building", "photos"):
+        for t in ("buildings", "photo_building", "photos", "ml_predictions"):
             if not table_exists(con, t):
                 raise RuntimeError(f"Table {t} absente : lance le pipeline complet d'abord")
         rows = con.execute("""
@@ -56,15 +56,15 @@ def main():
                      row_number() OVER (PARTITION BY pb.building_id ORDER BY pb.dist_m) AS rk
               FROM photo_building pb JOIN photos p ON p.id = pb.photo_id WHERE p.url IS NOT NULL),
             cand AS (
-              SELECT b.id, b.class, b.confidence, best.url,
-                     row_number() OVER (PARTITION BY b.class ORDER BY hash(b.id)) AS rn
-              FROM buildings b JOIN best ON best.building_id = b.id AND best.rk = 1
-              WHERE b.class_method = ?)
-            SELECT id, class, confidence, url FROM cand ORDER BY rn, class LIMIT ?""",
-                           [args.method, args.n]).fetchall()
+              SELECT b.id, p.pred_class AS class, p.proba AS confidence, best.url,
+                     row_number() OVER (PARTITION BY p.pred_class ORDER BY hash(b.id)) AS rn
+              FROM ml_predictions p JOIN buildings b ON b.id = p.building_id
+              JOIN best ON best.building_id = b.id AND best.rk = 1
+              WHERE b.class_method IS DISTINCT FROM 'human')
+            SELECT id, class, confidence, url FROM cand ORDER BY rn, class LIMIT ?""", [args.n]).fetchall()
         con.close()
         if not rows:
-            raise RuntimeError(f"Aucun bâtiment '{args.method}' avec photo à auditer")
+            raise RuntimeError("Aucune prédiction ML avec photo à auditer")
         options = '<option value="">- choisir -</option>' + "".join(f'<option value="{c}">{c}</option>' for c in CLASSES)
         cards = "".join(
             f'<div class="card" data-id="{html.escape(i)}" data-ml="{html.escape(c)}">'

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.5
+- Audit humain de 60 bâtiments : exactitude réelle du ML géométrique ~17 % (IC 95 % : 9-28 %), très loin des 86 % de la validation
+  croisée. Cause : parmi les « inconnu », 15 sur 60 sont des tours sans hauteur et 23 sont « autre » ; le modèle ne connaissait ni l'un ni l'autre.
+  Les prédictions ML ne sont donc plus écrites dans `class` tant que l'audit ne les valide pas (`ml.apply_requires_audit`).
+  Elles restent consultables dans `ml_predictions`. `tour` devient une classe du modèle (sans fuite, hauteur non utilisée).
+- Mapillary : le contrôle d'intégrité a mesuré 32 % de rappel (2877/8996 images) même avec des tuiles de 0.003 degré : les grosses
+  tuiles répondent lentement avec des résultats partiels, sans jamais atteindre `limit`. Tuile 0.0015, subdivision aussi sur réponse
+  lente (`mapillary_slow_s`), latences p50/p95 dans les métriques, contrôle sur des tuiles de 0.0005.
+
 ## 0.2.4
 - Correctif `09_audit_sample` : tri aléatoire non supporté dans une fenêtre DuckDB -> tri déterministe par hash.
 - ML : l'exactitude de validation croisée était optimiste (fuite : les étages définissaient les labels ET servaient de variable).

@@ -12,7 +12,9 @@ media:
   link_max_distance_m: 120
   link_min_distance_m: 3
   wikidata_link_radius_m: 60
-  mapillary_tile_deg: 0.01      # taille de tuile initiale ; subdivision automatique si saturée ou en erreur
+  mapillary_tile_deg: 0.003     # tuile initiale (~330 m) ; subdivision automatique si saturée ou en erreur
+  verify_tiles: 20              # contrôle d'intégrité Mapillary : nb de petites tuiles re-téléchargées
+  verify_tile_deg: 0.0015
   mapillary_limit: 1000
   mapillary_max_split_depth: 3
   mapillary_workers: 6          # requêtes en parallèle
@@ -26,6 +28,7 @@ quality:
   height_null_warn: 0.70
   wikidata_link_warn: 0.50
   photo_link_warn: 0.05
+  mapillary_recall_warn: 0.95    # part des images Mapillary d'une tuile de contrôle déjà en base
   ml_share_warn: 0.30            # part de bâtiments classés par ML
   photo_coverage_warn: 0.05      # part de bâtiments ayant au moins une photo
 
@@ -35,3 +38,4 @@ ml:
   min_samples_per_class: 25
   accept_proba: 0.80          # en dessous, le bâtiment reste 'inconnu'
   spatial_block_m: 500        # taille des blocs pour la validation croisée spatiale
+  use_height_floors: false    # les inconnus n'ont presque jamais hauteur/étages : ne pas apprendre dessus

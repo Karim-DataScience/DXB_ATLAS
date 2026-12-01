@@ -123,3 +123,18 @@ def test_apply_human_labels_has_priority(con, tmp_path):
     c = classes(con)
     assert c["a"] == "commercial_public" and c["b"] == "inconnu"
     assert con.execute("SELECT class_method, confidence FROM buildings WHERE id='a'").fetchone() == ("human", 1.0)
+
+
+def test_floors_derived_labels_are_not_training_examples(con):
+    big = square(55.14, 25.08, 0.0003)
+    make_buildings(con, [
+        ("res_low", "residential", None, None, 2, None, big),
+        ("apts", "apartments", None, None, None, None, big),
+        ("res_high", None, "residential", None, 8, None, big),
+        ("house", "house", None, None, None, None, big),
+    ])
+    logic.add_area(con, CRS)
+    logic.classify_buildings(con)
+    m = dict(con.execute("SELECT id, class_method FROM buildings").fetchall())
+    assert m["res_low"] == "floors_rule" and m["res_high"] == "floors_rule"
+    assert m["apts"] == "overture_tag" and m["house"] == "overture_tag"

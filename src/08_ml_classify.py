@@ -41,6 +41,10 @@ def main():
         col = lambda i: [r[i] for r in rows]  # noqa: E731
         X = mc.build_features(col(5), col(6), col(7), col(8), col(3), col(4), col(9), col(10))
         cx, cy = np.array(col(9)), np.array(col(10))
+        # Les bâtiments 'inconnu' n'ont presque jamais hauteur/étages, contrairement aux bâtiments tagués :
+        # apprendre dessus fausserait le modèle (décalage de distribution). Désactivé par défaut.
+        feat_idx = [i for i, f in enumerate(mc.FEATURES) if ml.get("use_height_floors") or f not in ("height", "floors")]
+        X = X[:, feat_idx]
 
         keep = np.isin(method, ["overture_tag", "human"]) & np.isin(cls, ml["classes"])
         counts = Counter(cls[keep].tolist())
@@ -53,7 +57,7 @@ def main():
         blk = ml["spatial_block_m"]
         groups = (np.floor(cx / blk).astype(int) * 100003 + np.floor(cy / blk).astype(int))
 
-        with experiment("building-class-geometry", {"classes": ok_classes, "features": mc.FEATURES, **ml}) as run:
+        with experiment("building-class-geometry", {"classes": ok_classes, "features": [mc.FEATURES[i] for i in feat_idx], **ml}) as run:
             metrics = mc.train_eval(X[keep], cls[keep], groups[keep])
             run.log_metrics({k: v for k, v in metrics.items() if isinstance(v, float)})
             rec["metrics"]["cv"] = metrics

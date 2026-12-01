@@ -2,8 +2,10 @@
 
 Correctif v0.2 : User-Agent identifiable (Overpass renvoyait 406 au client Python par défaut) + miroirs de secours.
 """
+import argparse
 import csv
 import json
+import os
 import time
 
 from common import bbox, get_logger, http, load_config, path, step
@@ -43,6 +45,9 @@ def tags(e):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--force", action="store_true", help="ignorer les CSV OSM déjà téléchargés")
+    args, _ = ap.parse_known_args()
     cfg = load_config()
     b = bbox(cfg)
     BB = f"{b['south']},{b['west']},{b['north']},{b['east']}"  # ordre Overpass : S,W,N,E
@@ -59,9 +64,13 @@ def main():
     with step("02_ingest_osm") as rec:
         ok = 0
         for name, q, build in layers:       # chaque couche est isolée : l'échec de l'une ne perd pas les autres
+            out = path("data", "raw", f"osm_{name}_{cfg['area']}.csv")
+            if os.path.exists(out) and not args.force:
+                rec["metrics"][name] = "cached"
+                ok += 1
+                continue
             try:
                 rows = [r for r in map(build, query(q)) if r and r[1]]
-                out = path("data", "raw", f"osm_{name}_{cfg['area']}.csv")
                 with open(out, "w", newline="", encoding="utf-8") as f:
                     w = csv.writer(f)
                     w.writerow(["osm_id", "wkt", "tags"])

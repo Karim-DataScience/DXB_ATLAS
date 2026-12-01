@@ -26,9 +26,10 @@ def classify_buildings(con):
         WHEN lower(coalesce(raw_class,'')) IN ('house','detached','semidetached_house','villa','bungalow','residential_house')
           THEN {'cls':'villa_maison','method':'overture_tag','conf':0.7}
         WHEN lower(coalesce(raw_class,'')) IN ('apartments','dormitory')
-          OR (lower(coalesce(raw_subtype,'')) = 'residential' AND coalesce(num_floors,0) >= 5)
-          OR (lower(coalesce(raw_class,'')) = 'residential' AND coalesce(num_floors,0) >= 5)
           THEN {'cls':'immeuble_residentiel','method':'overture_tag','conf':0.7}
+        WHEN (lower(coalesce(raw_subtype,'')) = 'residential' AND coalesce(num_floors,0) >= 5)
+          OR (lower(coalesce(raw_class,'')) = 'residential' AND coalesce(num_floors,0) >= 5)
+          THEN {'cls':'immeuble_residentiel','method':'floors_rule','conf':0.6}
         WHEN lower(coalesce(raw_class,'')) IN ('commercial','office','retail','hotel','supermarket','mall',
              'school','university','college','hospital','government','public','civic','train_station','kindergarten',
              'restaurant','bank','cafe','fast_food','pharmacy','clinic','police','fire_station','library',
@@ -45,7 +46,7 @@ def classify_buildings(con):
         WHEN coalesce(area_m2, 1e9) < 25
           THEN {'cls':'annexe','method':'geometry_rule','conf':0.5}
         WHEN lower(coalesce(raw_class,'')) = 'residential' AND num_floors BETWEEN 1 AND 3 AND area_m2 < 1500
-          THEN {'cls':'villa_maison','method':'overture_tag','conf':0.5}
+          THEN {'cls':'villa_maison','method':'floors_rule','conf':0.5}
         WHEN lower(coalesce(raw_class,'')) = 'residential'
           THEN {'cls':'residentiel_indetermine','method':'overture_tag','conf':0.5}
         WHEN height > 12 AND height < 100

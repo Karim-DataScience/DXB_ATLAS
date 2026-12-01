@@ -62,8 +62,8 @@ def _model():
     from sklearn.pipeline import Pipeline
     return Pipeline([
         ("drop", DropConstant()),
-        ("clf", HistGradientBoostingClassifier(max_iter=200, learning_rate=0.08, class_weight="balanced",
-                                               random_state=0)),
+        ("clf", HistGradientBoostingClassifier(max_iter=120, learning_rate=0.05, max_depth=4, min_samples_leaf=15,
+                                               l2_regularization=1.0, class_weight="balanced", random_state=0)),
     ])
 
 
@@ -89,7 +89,10 @@ def train_eval(X, y, groups, n_splits=5):
 
 
 def fit_predict(X, y, X_new):
-    m = _model().fit(X, y)
+    """Ajuste le modèle ; probabilités calibrées (sigmoïde) quand il y a assez d'exemples par classe."""
+    from sklearn.calibration import CalibratedClassifierCV
+    cv = int(min(3, np.unique(y, return_counts=True)[1].min()))
+    m = CalibratedClassifierCV(_model(), method="sigmoid", cv=cv).fit(X, y) if cv >= 2 else _model().fit(X, y)
     proba = m.predict_proba(X_new)
     idx = proba.argmax(axis=1)
     return m, m.classes_[idx], proba.max(axis=1)

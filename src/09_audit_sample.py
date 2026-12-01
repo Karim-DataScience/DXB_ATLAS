@@ -50,7 +50,6 @@ def main():
         for t in ("buildings", "photo_building", "photos"):
             if not table_exists(con, t):
                 raise RuntimeError(f"Table {t} absente : lance le pipeline complet d'abord")
-        con.execute("SELECT setseed(0.42)")
         rows = con.execute("""
             WITH best AS (
               SELECT pb.building_id, p.url,
@@ -58,7 +57,7 @@ def main():
               FROM photo_building pb JOIN photos p ON p.id = pb.photo_id WHERE p.url IS NOT NULL),
             cand AS (
               SELECT b.id, b.class, b.confidence, best.url,
-                     row_number() OVER (PARTITION BY b.class ORDER BY random()) AS rn
+                     row_number() OVER (PARTITION BY b.class ORDER BY hash(b.id)) AS rn
               FROM buildings b JOIN best ON best.building_id = b.id AND best.rk = 1
               WHERE b.class_method = ?)
             SELECT id, class, confidence, url FROM cand ORDER BY rn, class LIMIT ?""",

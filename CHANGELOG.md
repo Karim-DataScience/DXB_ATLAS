@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.4
+- Correctif `09_audit_sample` : tri aléatoire non supporté dans une fenêtre DuckDB -> tri déterministe par hash.
+- ML : l'exactitude de validation croisée était optimiste (fuite : les étages définissaient les labels ET servaient de variable).
+  Les classes dérivées des étages ont maintenant `class_method = floors_rule` et ne servent plus d'exemples.
+  Hauteur/étages retirés des variables par défaut (absents chez les « inconnu »), modèle régularisé, probabilités calibrées
+  (médiane précédente de 1.0 : surconfiance).
+- Nouveau `10_verify_mapillary` : contrôle d'intégrité (rappel sur petites tuiles). Tuile initiale 0.003 degré.
+  Constat : deux moissonnages du pilote ont donné 16 374 puis 20 446 images, avec seulement ~4 700 en commun.
+- OSM : les couches déjà téléchargées sont réutilisées (`--force` pour refaire) : -2 min par lancement.
+
 ## 0.2.3
 - Correctif des 2 tests ML en échec (scikit-learn 1.9 plante sur les colonnes entièrement vides) : `DropConstant` dans le pipeline.
 - Moissonnage Mapillary parallèle (6 requêtes) et reprenable : cache des tuiles (`mapillary_tiles`), `--refresh` pour tout refaire.

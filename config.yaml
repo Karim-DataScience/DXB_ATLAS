@@ -13,6 +13,7 @@ media:
   link_min_distance_m: 3
   wikidata_link_radius_m: 60
   mapillary_tile_deg: 0.0015    # tuile initiale (~165 m) : les grosses tuiles donnent des réponses lentes ET partielles
+  mapillary_mode: bbox          # bbox | vector (tuiles vectorielles z14 : bien plus rapide sur de grandes zones, à tester sur le pilote)
   mapillary_slow_s: 8           # réponse plus lente que ça = probablement partielle -> on subdivise
   verify_tiles: 60              # contrôle d'intégrité Mapillary : nb de très petites tuiles re-téléchargées
   verify_tile_deg: 0.0005       # ~55 m : plus fin que la tuile de moissonnage, donc comparaison indépendante
@@ -32,6 +33,31 @@ quality:
   mapillary_recall_warn: 0.95    # part des images Mapillary d'une tuile de contrôle déjà en base
   ml_share_warn: 0.30            # part de bâtiments classés par ML
   photo_coverage_warn: 0.05      # part de bâtiments ayant au moins une photo
+
+audit:
+  search_dirs: ['D:\Téléchargements']     # en plus de ~/Downloads et ~/Téléchargements
+
+# Classification des façades sur photo par CLIP (11_vision_classify.py) : nécessite torch + transformers (.\run.ps1 vision)
+vision:
+  model: "openai/clip-vit-large-patch14"
+  photos_per_building: 3
+  min_dist_m: 8                # photos trop proches : façade coupée
+  max_dist_m: 80               # trop loin : bâtiment masqué
+  accept_proba: 0.60
+  apply_requires_audit: true   # n'écrit dans `class` que si l'exactitude mesurée sur les labels humains est suffisante
+  min_audited_accuracy: 0.70   # borne basse (IC 95 %) exigée
+  download_workers: 8
+  batch_size: 32
+  prompts:
+    tour: ["a photo of a tall glass skyscraper", "a photo of a high-rise tower seen from the street"]
+    immeuble_residentiel: ["a photo of a mid-rise residential apartment building", "a photo of an apartment block with balconies"]
+    villa_maison: ["a photo of a villa or townhouse", "a photo of a low-rise house with a garden"]
+    commercial_public: ["a photo of a shopping mall, hotel or office building", "a photo of a school or hospital building"]
+    industriel: ["a photo of an industrial warehouse or factory", "a photo of a large metal shed"]
+    chantier: ["a photo of a construction site with cranes", "a photo of a building under construction with scaffolding"]
+    religieux: ["a photo of a mosque", "a photo of a mosque with a minaret"]
+    annexe: ["a photo of a small garage, shed or kiosk", "a photo of a small utility building"]
+    autre: ["a photo of a car park, road or bridge", "a photo of empty land, trees or a fence"]
 
 # Classification ML sur la géométrie (08_ml_classify.py), pour les bâtiments restés 'inconnu'
 ml:

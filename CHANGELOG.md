@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+- `11_vision_classify` : classification zero-shot des façades par CLIP sur les photos Mapillary reliées aux bâtiments
+  (téléchargement parallèle avec cache disque, URL périmées renouvelées, agrégation par bâtiment, évaluation sur les labels humains,
+  écriture dans `class` seulement si la borne basse de l'exactitude mesurée atteint le seuil).
+- `audit_score` retrouve seul le dernier `audit_labels*.csv` (Téléchargements, `audit.search_dirs`).
+- `.\run.ps1 vision` installe les dépendances (PyTorch CUDA 12.8 pour RTX 50xx), `.\run.ps1 gpu` vérifie le GPU.
+
 ## 0.2.5
 - Audit humain de 60 bâtiments : exactitude réelle du ML géométrique ~17 % (IC 95 % : 9-28 %), très loin des 86 % de la validation
   croisée. Cause : parmi les « inconnu », 15 sur 60 sont des tours sans hauteur et 23 sont « autre » ; le modèle ne connaissait ni l'un ni l'autre.

@@ -14,8 +14,8 @@ import sys
 from common import RUN_ID, get_logger, path, step
 
 STEPS = ["01_ingest_overture", "02_ingest_osm", "03_build_db", "04_harvest_media", "10_verify_mapillary",
-         "05_link_media", "08_ml_classify", "06_quality_checks", "07_manifest"]
-OPTIONAL = {"02_ingest_osm", "04_harvest_media", "10_verify_mapillary", "08_ml_classify"}      # leur panne dégrade le résultat sans l'arrêter
+         "05_link_media", "11_vision_classify", "08_ml_classify", "06_quality_checks", "07_manifest"]
+OPTIONAL = {"02_ingest_osm", "04_harvest_media", "10_verify_mapillary", "11_vision_classify", "08_ml_classify"}      # leur panne dégrade le résultat sans l'arrêter
 HERE = os.path.dirname(os.path.abspath(__file__))
 log = get_logger("pipeline")
 

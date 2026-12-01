@@ -1,6 +1,8 @@
 """Calcule l'exactitude réelle du ML à partir de l'audit humain et fusionne les labels dans labels/human_labels.csv.
 
-    python src/audit_score.py C:\\Users\\...\\Downloads\\audit_labels.csv
+    python src/audit_score.py                      # cherche audit_labels*.csv dans Téléchargements (le plus récent)
+    python src/audit_score.py C:\\chemin\\audit_labels.csv
+Dossiers explorés : ~/Downloads, ~/Téléchargements, config.yaml (audit.search_dirs), reports/.
 """
 import argparse
 import csv
@@ -8,8 +10,9 @@ import json
 import math
 import os
 from collections import defaultdict
+from pathlib import Path
 
-from common import RUN_ID, now, path, step
+from common import ROOT, RUN_ID, get_logger, load_config, now, path, step
 
 
 def wilson(k, n, z=1.96):
@@ -23,12 +26,40 @@ def wilson(k, n, z=1.96):
     return ((c - a) / d, (c + a) / d)
 
 
+def search_dirs(cfg):
+    extra = [Path(d) for d in cfg.get("audit", {}).get("search_dirs", [])]
+    return [Path.home() / "Downloads", Path.home() / "Téléchargements", *extra, Path(ROOT) / "reports"]
+
+
+def find_audit_csv(dirs):
+    """Tous les audit_labels*.csv trouvés, du plus récent au plus ancien."""
+    found = []
+    for d in dirs:
+        try:
+            found += [p for p in Path(d).glob("audit_labels*.csv") if p.is_file()]
+        except OSError:
+            continue
+    return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("csv")
+    ap.add_argument("csv", nargs="?", help="chemin du CSV exporté ; sinon recherche automatique")
     args = ap.parse_args()
+    log = get_logger("audit_score")
     with step("audit_score") as rec:
-        with open(args.csv, encoding="utf-8-sig", newline="") as f:
+        if args.csv:
+            src = Path(args.csv)
+        else:
+            dirs = search_dirs(load_config())
+            found = find_audit_csv(dirs)
+            if not found:
+                raise FileNotFoundError("Aucun audit_labels*.csv trouvé dans : " + " ; ".join(str(d) for d in dirs))
+            src = found[0]
+            log.info("fichier retenu (le plus récent) : %s", src)
+            if len(found) > 1:
+                rec["warnings"].append(f"{len(found)} fichiers audit_labels trouvés, le plus récent est utilisé : {src}")
+        with open(src, encoding="utf-8-sig", newline="") as f:
             rows = list(csv.DictReader(f))
         done = [r for r in rows if r.get("human_class")]
         labeled = [r for r in done if r["human_class"] != "je_ne_sais_pas"]

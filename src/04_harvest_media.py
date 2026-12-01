@@ -12,6 +12,7 @@ import threading
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+import mvt
 from common import bbox, connect, get_logger, http, load_config, now, step
 
 log = get_logger("04_harvest_media")
@@ -27,9 +28,11 @@ def session():
     return _local.s
 
 
-def save_photos(con, rows):
+def save_photos(con, rows, keep_existing=False):
+    """keep_existing : ne pas écraser une ligne déjà présente (ex. celle qui a une URL de miniature)."""
     if rows:
-        con.executemany("INSERT OR REPLACE INTO photos VALUES (?,?,?,?,?,?,?,?)", rows)
+        verb = "INSERT OR IGNORE" if keep_existing else "INSERT OR REPLACE"
+        con.executemany(f"{verb} INTO photos VALUES (?,?,?,?,?,?,?,?)", rows)
 
 
 def grid(b, deg):
@@ -136,6 +139,71 @@ def mapillary(con, cfg, b, rec, refresh=False):
     return new_rows
 
 
+# ------------------------------------------------------------------ Mapillary : tuiles vectorielles z14
+VT_URL = "https://tiles.mapillary.com/maps/vtp/mly1_public/2/{z}/{x}/{y}"
+
+
+def fetch_vector_tile(z, x, y, token):
+    """Exécuté dans un thread. (genre, charge, durée) ; contrôle de cohérence : les points doivent tomber dans la tuile."""
+    r = session().get(VT_URL.format(z=z, x=x, y=y), params={"access_token": token}, timeout=120)
+    elapsed = r.elapsed.total_seconds() if getattr(r, "elapsed", None) else 0.0
+    if r.status_code in (401, 403):
+        raise RuntimeError(f"Token Mapillary refusé (HTTP {r.status_code}) : régénère-le sur mapillary.com/dashboard")
+    if r.status_code != 200:
+        return "fail", f"tuile {z}/{x}/{y} : HTTP {r.status_code}", elapsed
+    pts = mvt.decode_points(r.content, "image", z, x, y)
+    w, s, e, n = mvt.tile_bounds(z, x, y)
+    mx, my = (e - w) * 0.05, (n - s) * 0.05            # tolérance : marge de tampon de la tuile
+    outside = sum(not (w - mx <= p["lon"] <= e + mx and s - my <= p["lat"] <= n + my) for p in pts)
+    if pts and outside / len(pts) > 0.05:
+        return "fail", f"tuile {z}/{x}/{y} : {outside}/{len(pts)} points hors tuile (décodage suspect)", elapsed
+    rows = [("mly/" + str(int(p["id"])), "mapillary", p["lon"], p["lat"], p.get("compass_angle"),
+             str(p.get("captured_at")), None, bool(p.get("is_pano"))) for p in pts if p.get("id") is not None]
+    return "rows", rows, elapsed
+
+
+def mapillary_vector(con, cfg, b, rec, refresh=False):
+    token = os.environ.get("MAPILLARY_TOKEN")
+    if not token or "xxxx" in token:
+        rec["warnings"].append("MAPILLARY_TOKEN absent ou factice : Mapillary ignoré (voir .env.example)")
+        return 0
+    z = 14                                               # seul zoom où la couche « image » existe
+    con.execute("""CREATE TABLE IF NOT EXISTS mapillary_tiles (tile_key VARCHAR PRIMARY KEY, status VARCHAR,
+                   n INTEGER, fetched_at VARCHAR)""")
+    if refresh:
+        con.execute("DELETE FROM mapillary_tiles WHERE tile_key LIKE 'mvt/%'")
+    known = dict(con.execute("SELECT tile_key, status FROM mapillary_tiles WHERE tile_key LIKE 'mvt/%'").fetchall())
+    todo = [(x, y) for x, y in mvt.tiles_for_bbox(b, z) if known.get(f"mvt/{z}/{x}/{y}") != "leaf"]
+    stats, new_rows, latencies = Counter(cached_tiles=len(mvt.tiles_for_bbox(b, z)) - len(todo)), 0, []
+    with ThreadPoolExecutor(max_workers=m_workers(cfg)) as ex:
+        futs = {ex.submit(fetch_vector_tile, z, x, y, token): (x, y) for x, y in todo}
+        for f in as_completed(futs):
+            x, y = futs[f]
+            kind, payload, elapsed = f.result()
+            latencies.append(elapsed)
+            if kind == "fail":
+                stats["failed_tiles"] += 1
+                log.warning(payload)
+                continue
+            save_photos(con, payload, keep_existing=True)
+            new_rows += len(payload)
+            con.execute("INSERT OR REPLACE INTO mapillary_tiles VALUES (?,?,?,?)",
+                        [f"mvt/{z}/{x}/{y}", "leaf", len(payload), now()])
+            stats["fetched_tiles"] += 1
+    rec["metrics"]["mapillary_stats"] = dict(stats)
+    if latencies:
+        lat = sorted(latencies)
+        rec["metrics"]["latency_s"] = {"p50": round(lat[len(lat) // 2], 2), "max": round(lat[-1], 2)}
+    rec["metrics"]["mapillary_total"] = con.execute("SELECT count(*) FROM photos WHERE source = 'mapillary'").fetchone()[0]
+    if stats["failed_tiles"]:
+        rec["warnings"].append(f"Mapillary (tuiles vectorielles) : {stats['failed_tiles']} tuile(s) en échec")
+    return new_rows
+
+
+def m_workers(cfg):
+    return cfg["media"].get("mapillary_workers", 6)
+
+
 # ------------------------------------------------------------------ Panoramax
 def panoramax(con, b, rec):
     url = "https://api.panoramax.xyz/api/search"
@@ -192,6 +260,7 @@ def wikidata(con, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--refresh", action="store_true", help="ignorer le cache de tuiles Mapillary")
+    ap.add_argument("--mode", choices=["bbox", "vector"], help="bbox : requêtes par boîtes ; vector : tuiles vectorielles z14")
     args, _ = ap.parse_known_args()
     cfg = load_config()
     b = bbox(cfg)
@@ -202,7 +271,10 @@ def main():
           compass_angle DOUBLE, captured_at VARCHAR, url VARCHAR, is_pano BOOLEAN);
         CREATE TABLE IF NOT EXISTS landmarks (qid VARCHAR PRIMARY KEY, label VARCHAR, lon DOUBLE, lat DOUBLE,
           height_m DOUBLE, image VARCHAR, type_label VARCHAR);""")
-        for name, fn in [("mapillary", lambda: mapillary(con, cfg, b, rec, args.refresh)),
+        mode = args.mode or cfg["media"].get("mapillary_mode", "bbox")
+        rec["metrics"]["mapillary_mode"] = mode
+        mly = mapillary_vector if mode == "vector" else mapillary
+        for name, fn in [("mapillary", lambda: mly(con, cfg, b, rec, args.refresh)),
                          ("panoramax", lambda: panoramax(con, b, rec)),
                          ("wikidata", lambda: wikidata(con, b))]:
             try:

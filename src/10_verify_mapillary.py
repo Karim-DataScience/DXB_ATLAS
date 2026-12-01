@@ -64,7 +64,7 @@ def main():
         con.close()
         if status == "warn":
             rec["warnings"].append(f"Mapillary : seulement {recall:.0%} des images des tuiles de contrôle sont en base "
-                                   f"({found_total}/{fetched_total}). Relancer 04 avec --refresh et une tuile plus fine.")
+                                   f"({found_total}/{fetched_total}). Relancer 04 (--refresh) avec mapillary_slow_s plus bas, ou essayer --mode vector.")
 
 
 if __name__ == "__main__":

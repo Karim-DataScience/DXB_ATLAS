@@ -26,6 +26,18 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 | 09_audit_sample (manuel) | page HTML d'audit : tu vérifies ~60 bâtiments classés par ML sur photo | optionnelle |
 | 07_manifest | traçabilité : hashes des données brutes, versions, commit Git | critique |
 
+## Classification sur photo (GPU)
+    .\run.ps1 vision     # installe transformers + PyTorch (CUDA 12.8, requis pour les RTX 50xx)
+    .\run.ps1 gpu        # vérifie que le GPU est vu
+    python src\11_vision_classify.py --limit 50     # essai rapide
+Zero-shot CLIP sur les façades : qualité mesurée sur `labels/human_labels.csv`, appliquée à `class` seulement si la borne basse
+de l'exactitude atteint `vision.min_audited_accuracy`. Le modèle (~1,7 Go) est téléchargé au premier lancement.
+
+## Passer à tout Dubaï
+Moissonnage Mapillary par boîtes : ~97 min pour le pilote (3,5 km de côté), donc inenvisageable à l'échelle de la ville.
+`python src\04_harvest_media.py --mode vector` utilise les tuiles vectorielles z14 (une requête ~ 2 km). À valider sur le pilote
+(le contrôle `10_verify_mapillary` mesure le rappel) avant de passer `media.mapillary_mode: vector` et la zone `dubai`.
+
 ## Boucle d'audit (qualité réelle du ML)
     python src\09_audit_sample.py          # génère reports\audit_sample.html (à ouvrir dans le navigateur)
     # choisir la vraie classe de chaque bâtiment, cliquer « Exporter » -> audit_labels.csv

@@ -1,0 +1,4 @@
+# Classification d'images (optionnel). PyTorch s'installe via `.\run.ps1 vision` (build CUDA adapté aux RTX 50xx).
+-r requirements.txt
+transformers>=4.45
+pillow>=10

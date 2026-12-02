@@ -28,3 +28,21 @@ def test_evaluate_accuracy_confusion_and_unsure_ignored():
     assert m["confusion_human_to_pred"] == {"tour": {"tour": 2, "autre": 1}}
     assert m["accuracy_when_confident"] == 1.0 and m["coverage_when_confident"] == pytest.approx(0.667, abs=1e-3)
     assert vc.evaluate({}, {"a": "tour"}) == {"n": 0}
+
+
+def test_mean_embedding_is_unit_norm():
+    v = vc.mean_embedding([np.array([1.0, 0.0]), np.array([0.0, 1.0])])
+    assert np.linalg.norm(v) == pytest.approx(1.0)
+
+
+def test_linear_probe_learns_separable_embeddings():
+    pytest.importorskip("sklearn")
+    rng = np.random.default_rng(0)
+    centers = {"tour": rng.normal(size=16), "villa_maison": rng.normal(size=16), "autre": rng.normal(size=16)}
+    X = np.stack([c + 0.15 * rng.normal(size=16) for c in centers.values() for _ in range(20)])
+    y = np.array([k for k in centers for _ in range(20)])
+    pred, proba = vc.probe_cv(X, y, C=0.1, n_splits=5)
+    assert (pred == y).mean() > 0.9 and ((proba >= 0) & (proba <= 1)).all()
+    cls, p = vc.probe_fit_predict(X, y, X[:5], C=0.1)
+    assert list(cls) == ["autre"] * 5 or set(cls) <= set(centers)
+    assert vc.probe_cv(X[:3], np.array(["a", "b", "c"])) is None          # classes trop rares : pas de validation croisée

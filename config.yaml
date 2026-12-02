@@ -13,7 +13,7 @@ media:
   link_min_distance_m: 3
   wikidata_link_radius_m: 60
   mapillary_tile_deg: 0.0015    # tuile initiale (~165 m) : les grosses tuiles donnent des réponses lentes ET partielles
-  mapillary_mode: bbox          # bbox | vector (tuiles vectorielles z14 : bien plus rapide sur de grandes zones, à tester sur le pilote)
+  mapillary_mode: vector        # vector (tuiles z14, validé sur le pilote : rappel 100 %) | bbox
   mapillary_slow_s: 8           # réponse plus lente que ça = probablement partielle -> on subdivise
   verify_tiles: 60              # contrôle d'intégrité Mapillary : nb de très petites tuiles re-téléchargées
   verify_tile_deg: 0.0005       # ~55 m : plus fin que la tuile de moissonnage, donc comparaison indépendante
@@ -46,6 +46,9 @@ vision:
   accept_proba: 0.60
   apply_requires_audit: true   # n'écrit dans `class` que si l'exactitude mesurée sur les labels humains est suffisante
   min_audited_accuracy: 0.70   # borne basse (IC 95 %) exigée
+  probe_C: 0.1                 # régularisation de la sonde linéaire (entraînée sur tes labels)
+  probe_min_labels: 20         # nombre minimal de labels pour entraîner la sonde
+  probe_min_samples: 3         # exemples minimum par classe pour la sonde
   download_workers: 8
   batch_size: 32
   prompts:

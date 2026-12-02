@@ -71,12 +71,15 @@ def main():
         for r in labeled:
             per[r["ml_class"]][1] += 1
             per[r["ml_class"]][0] += r["human_class"] == r["ml_class"]
-        metrics = {"run_id": RUN_ID, "ts": now(), "n_rows": len(rows), "n_labeled": len(labeled),
+        source = (labeled[0].get("source") or "ml") if labeled else "ml"
+        metrics = {"run_id": RUN_ID, "ts": now(), "source": source, "n_rows": len(rows), "n_labeled": len(labeled),
                    "n_unsure": len(done) - len(labeled), "accuracy": round(ok / len(labeled), 3),
                    "accuracy_ci95": [round(lo, 3), round(hi, 3)],
                    "precision_by_predicted_class": {c: {"n": n, "precision": round(k / n, 3)} for c, (k, n) in per.items()}}
-        with open(path("reports", "audit_metrics.json"), "w", encoding="utf-8") as f:
-            json.dump(metrics, f, indent=2, ensure_ascii=False)
+        names = [f"audit_metrics_{source}.json"] + (["audit_metrics.json"] if source == "ml" else [])
+        for name in names:                      # audit_metrics.json (ancien nom) = porte d'application du ML géométrique
+            with open(path("reports", name), "w", encoding="utf-8") as f:
+                json.dump(metrics, f, indent=2, ensure_ascii=False)
         if len(labeled) < 30:
             rec["warnings"].append(f"Seulement {len(labeled)} labels : intervalle large, conclusions fragiles")
 

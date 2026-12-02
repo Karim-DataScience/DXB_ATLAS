@@ -75,3 +75,20 @@ def test_children_partition_the_tile():
     kids = mod.children(t)
     assert len(kids) == 4 and sum((e - w) * (n - s) for w, s, e, n in kids) == pytest.approx(4.0)
     assert len({mod.key(k) for k in kids}) == 4
+
+
+def test_save_photos_bulk_insert_ignore_and_replace(con):
+    pytest.importorskip("pyarrow")
+    con.execute("""CREATE TABLE photos (id VARCHAR PRIMARY KEY, source VARCHAR, lon DOUBLE, lat DOUBLE,
+                   compass_angle DOUBLE, captured_at VARCHAR, url VARCHAR, is_pano BOOLEAN)""")
+    first = [("mly/1", "mapillary", 55.1, 25.1, 90.0, "1", "http://x", False),
+             ("mly/2", "mapillary", 55.2, 25.2, None, "2", None, True),
+             ("mly/2", "mapillary", 55.2, 25.2, None, "2", None, True)]            # doublon dans le lot
+    mod.save_photos(con, first)
+    assert con.execute("SELECT count(*) FROM photos").fetchone()[0] == 2
+    mod.save_photos(con, [("mly/1", "mapillary", 55.1, 25.1, 90.0, "1", None, False),
+                          ("mly/3", "mapillary", 55.3, 25.3, 10.0, "3", None, False)], keep_existing=True)
+    assert con.execute("SELECT url FROM photos WHERE id = 'mly/1'").fetchone()[0] == "http://x"   # non écrasé
+    assert con.execute("SELECT count(*) FROM photos").fetchone()[0] == 3
+    mod.save_photos(con, [("mly/1", "mapillary", 55.1, 25.1, 90.0, "1", "http://y", False)])
+    assert con.execute("SELECT url FROM photos WHERE id = 'mly/1'").fetchone()[0] == "http://y"    # remplacé

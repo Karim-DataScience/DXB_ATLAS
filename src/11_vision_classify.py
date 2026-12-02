@@ -1,20 +1,25 @@
-"""Classification des façades par CLIP (zero-shot) à partir des photos Mapillary reliées aux bâtiments.
+"""Classification des façades par CLIP à partir des photos Mapillary reliées aux bâtiments.
 
-Cible : bâtiments encore indéterminés + bâtiments ayant un label humain (pour mesurer la qualité). `--all` : tous ceux qui ont une photo.
-La qualité est MESURÉE sur labels/human_labels.csv ; les prédictions ne sont écrites dans `class` que si la borne basse
-de l'exactitude (IC 95 %) atteint vision.min_audited_accuracy. Sinon elles restent dans la table vision_predictions.
-Attention : avec peu de labels (60), les réglages de prompts faits sur ces mêmes labels rendent la mesure optimiste.
+Deux méthodes, comparées sur tes labels humains (labels/human_labels.csv) :
+  - zero_shot : texte seul (prompts de config.yaml), aucun label nécessaire ;
+  - probe     : régression logistique sur les embeddings d'images, entraînée sur tes labels (validation croisée stratifiée).
+La meilleure (borne basse de l'IC 95 %) est retenue ; ses prédictions ne sont écrites dans `class` que si cette borne atteint
+vision.min_audited_accuracy. Sinon elles restent dans vision_predictions. Les embeddings sont mis en cache (data/media/emb_*.npz).
+Attention : choisir la méthode et les réglages sur les mêmes labels rend la mesure optimiste ; un échantillon neuf la corrige.
 """
 import argparse
 import csv
 import json
 import os
+import re
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
+
 from common import RUN_ID, connect, get_logger, http, load_config, now, path, step, table_exists
-from vision_clip import aggregate, class_logits, evaluate, softmax
+from vision_clip import (aggregate, class_logits, evaluate, mean_embedding, probe_cv, probe_fit_predict, softmax)
 
 log = get_logger("11_vision_classify")
 _local = threading.local()
@@ -28,7 +33,7 @@ def session():
 
 
 def fetch_image(photo_id, url, token, dest):
-    """Télécharge la miniature ; si le lien signé a expiré, en redemande un à l'API Mapillary."""
+    """Télécharge la miniature ; si le lien signé a expiré (ou est absent), en redemande un à l'API Mapillary."""
     if os.path.exists(dest) and os.path.getsize(dest) > 1000:
         return True
     try:
@@ -57,6 +62,18 @@ def read_labels():
         return {}
     with open(p, encoding="utf-8", newline="") as f:
         return {r["building_id"]: r["human_class"] for r in csv.DictReader(f) if r.get("human_class")}
+
+
+def load_cache(p):
+    if not os.path.exists(p):
+        return {}
+    z = np.load(p, allow_pickle=False)
+    return dict(zip(z["ids"].tolist(), z["emb"]))
+
+
+def save_cache(p, cache):
+    ids = np.array(list(cache))
+    np.savez(p, ids=ids, emb=np.stack([cache[i] for i in ids]).astype(np.float16))
 
 
 def main():
@@ -113,7 +130,7 @@ def main():
         rows = [r for r, ok in zip(rows, okflags) if ok]
         rec["metrics"]["photos_downloaded"] = len(rows)
         if not rows:
-            raise RuntimeError("Aucune image téléchargeable (liens expirés ? relancer 04_harvest_media.py --refresh)")
+            raise RuntimeError("Aucune image téléchargeable (jeton Mapillary absent/invalide ?)")
 
         # ---- modèle
         names = list(v["prompts"])
@@ -130,62 +147,121 @@ def main():
             device, dtype = "cpu", torch.float32
             model = model.float().to("cpu")
         rec["metrics"]["device"] = device
-        log.info("modèle %s sur %s, %d photos", v["model"], device, len(rows))
 
-        per_building = defaultdict(list)
+        # ---- embeddings d'images (cache) : on ne calcule que les photos nouvelles
+        cpath = path("data", "media", "emb_" + re.sub(r"[^A-Za-z0-9]+", "_", v["model"]) + ".npz")
+        cache = load_cache(cpath)
+        need = [r for r in rows if r[1] not in cache]
+        rec["metrics"]["embeddings_cached"] = len(rows) - len(need)
         bs = v["batch_size"]
         with torch.no_grad():
-            for i in range(0, len(rows), bs):
-                batch, imgs, owners_b = rows[i:i + bs], [], []
+            for i in range(0, len(need), bs):
+                batch, imgs, pids = need[i:i + bs], [], []
                 for r in batch:
                     try:
                         imgs.append(Image.open(dests[r[1]]).convert("RGB"))
-                        owners_b.append(r[0])
+                        pids.append(r[1])
                     except Exception:  # noqa: BLE001  (image corrompue)
                         continue
                 if not imgs:
                     continue
                 inp = proc(text=flat, images=imgs, return_tensors="pt", padding=True).to(device)
                 inp["pixel_values"] = inp["pixel_values"].to(dtype)
-                logits = model(**inp).logits_per_image.float().cpu().numpy()
-                probs = softmax(class_logits(logits, owner, len(names)))
-                for b, p in zip(owners_b, probs):
-                    per_building[b].append(p)
+                emb = model(**inp).image_embeds.float().cpu().numpy()
+                for pid, e in zip(pids, emb):
+                    cache[pid] = e.astype(np.float16)
+            if need:
+                save_cache(cpath, cache)
+            # embeddings des prompts (via un passage avec une image neutre : API stable entre versions)
+            inp = proc(text=flat, images=[Image.new("RGB", (224, 224))], return_tensors="pt", padding=True).to(device)
+            inp["pixel_values"] = inp["pixel_values"].to(dtype)
+            T = model(**inp).text_embeds.float().cpu().numpy()
+            scale = float(model.logit_scale.exp())
+        log.info("modèle %s sur %s : %d photos, %d embeddings nouveaux", v["model"], device, len(rows), len(need))
 
-        pred = {}
-        for b, plist in per_building.items():
+        # ---- zero-shot par photo puis par bâtiment ; embedding moyen par bâtiment
+        per_b_probs, per_b_embs, per_b_photos = defaultdict(list), defaultdict(list), defaultdict(list)
+        for b, pid, _u in rows:
+            if pid not in cache:
+                continue
+            e = cache[pid].astype(np.float32)
+            per_b_probs[b].append(softmax(class_logits((scale * e @ T.T)[None, :], owner, len(names)))[0])
+            per_b_embs[b].append(e)
+            per_b_photos[b].append(pid)
+        zs, bemb = {}, {}
+        for b, plist in per_b_probs.items():
             cls, proba, P = aggregate(plist, names)
-            pred[b] = (cls, proba, len(plist), P)
-        con.execute("""CREATE OR REPLACE TABLE vision_predictions (run_id VARCHAR, building_id VARCHAR, pred_class VARCHAR,
-                       proba DOUBLE, n_photos INTEGER, model VARCHAR, probs VARCHAR)""")
-        con.executemany("INSERT INTO vision_predictions VALUES (?,?,?,?,?,?,?)", [
-            (RUN_ID, b, c, p, n, v["model"], json.dumps({k: round(float(x), 3) for k, x in zip(names, P)}))
-            for b, (c, p, n, P) in pred.items()])
-        rec["metrics"]["buildings_predicted"] = len(pred)
+            zs[b] = (cls, proba, len(plist), P)
+            bemb[b] = mean_embedding(per_b_embs[b])
+        con.execute("CREATE OR REPLACE TABLE vision_photos (building_id VARCHAR, photo_id VARCHAR)")
+        con.executemany("INSERT INTO vision_photos VALUES (?,?)", [(b, p) for b, ps in per_b_photos.items() for p in ps])
 
-        # ---- évaluation sur les labels humains + porte d'application
-        metrics = evaluate({b: (c, p) for b, (c, p, _, _) in pred.items()}, labels, accept=v["accept_proba"])
-        metrics.update({"run_id": RUN_ID, "ts": now(), "model": v["model"]})
+        # ---- évaluation des deux méthodes sur les labels humains
+        accept = v["accept_proba"]
+        results = {"zero_shot": ({b: (c, p) for b, (c, p, _n, _P) in zs.items()},
+                                 evaluate({b: (c, p) for b, (c, p, _n, _P) in zs.items()}, labels, accept))}
+        lab_ids = [b for b in labels if b in bemb and labels[b] not in ("", "je_ne_sais_pas")]
+        probe_msg = ""
+        if len(lab_ids) < v.get("probe_min_labels", 20):
+            probe_msg = f"sonde non entraînée : {len(lab_ids)} labels < {v.get('probe_min_labels', 20)} (audite davantage)"
+        else:
+            try:
+                ys = np.array([labels[b] for b in lab_ids])
+                ok_cls = [c for c, n in zip(*np.unique(ys, return_counts=True)) if n >= v.get("probe_min_samples", 3)]
+                sel = [i for i, y in enumerate(ys) if y in ok_cls]
+                ids_t, y_t = [lab_ids[i] for i in sel], ys[sel]
+                X_t = np.stack([bemb[b] for b in ids_t])
+                cv = probe_cv(X_t, y_t, C=v["probe_C"])
+                if cv is None:
+                    probe_msg = "sonde : classes trop rares pour une validation croisée"
+                else:
+                    cv_pred = {b: (str(c), float(p)) for b, c, p in zip(ids_t, *cv)}
+                    all_ids = list(bemb)
+                    cls_all, p_all = probe_fit_predict(X_t, y_t, np.stack([bemb[b] for b in all_ids]), C=v["probe_C"])
+                    final = {b: (str(c), float(p)) for b, c, p in zip(all_ids, cls_all, p_all)}
+                    # évaluation honnête : prédictions de validation croisée pour les bâtiments étiquetés
+                    results["probe"] = ({**final, **cv_pred},
+                                        evaluate(cv_pred, {b: labels[b] for b in ids_t}, accept))
+            except ImportError:
+                probe_msg = "scikit-learn absent : sonde ignorée"
+        if probe_msg:
+            rec["warnings"].append(probe_msg)
+
+        # ---- choix de la méthode et porte d'application
+        scored = {m: r[1] for m, r in results.items() if r[1].get("n", 0) > 0}
+        best = max(scored, key=lambda m: scored[m]["accuracy_ci95"][0]) if scored else "zero_shot"
+        pred = results[best][0]
+        metrics = {"run_id": RUN_ID, "ts": now(), "model": v["model"], "chosen": best,
+                   **{m: r[1] for m, r in results.items()}}
         with open(path("reports", "vision_metrics.json"), "w", encoding="utf-8") as f:
             json.dump(metrics, f, indent=2, ensure_ascii=False)
-        rec["metrics"]["eval"] = {k: metrics.get(k) for k in ("n", "accuracy", "accuracy_ci95", "accuracy_when_confident")}
-        gate_ok, why = not v.get("apply_requires_audit", True), ""
-        if not gate_ok:
-            pass
-        elif metrics.get("n", 0) == 0:
+        rec["metrics"]["eval"] = {m: {k: r[1].get(k) for k in ("n", "accuracy", "accuracy_ci95", "accuracy_when_confident")}
+                                  for m, r in results.items()}
+        rec["metrics"]["chosen"] = best
+        gate_ok, why = False, ""
+        if not v.get("apply_requires_audit", True):
+            gate_ok = True
+        elif best not in scored:
             why = "aucun label humain pour mesurer la qualité (lance audit_score.py)"
         else:
-            lo, need = metrics["accuracy_ci95"][0], v["min_audited_accuracy"]
-            gate_ok = lo >= need
-            why = f"borne basse de l'exactitude mesurée = {lo:.2f} < {need:.2f} exigé (n={metrics['n']})"
+            lo, need_lo = scored[best]["accuracy_ci95"][0], v["min_audited_accuracy"]
+            gate_ok = lo >= need_lo
+            why = f"méthode {best} : borne basse de l'exactitude mesurée = {lo:.2f} < {need_lo:.2f} exigé (n={scored[best]['n']})"
         rec["metrics"]["applied_to_buildings"] = bool(gate_ok)
+
+        con.execute("""CREATE OR REPLACE TABLE vision_predictions (run_id VARCHAR, building_id VARCHAR, pred_class VARCHAR,
+                       proba DOUBLE, n_photos INTEGER, model VARCHAR, method VARCHAR, probs VARCHAR)""")
+        con.executemany("INSERT INTO vision_predictions VALUES (?,?,?,?,?,?,?,?)", [
+            (RUN_ID, b, c, p, zs[b][2], v["model"], best, json.dumps({k: round(float(x), 3) for k, x in zip(names, zs[b][3])}))
+            for b, (c, p) in pred.items() if b in zs])
+        rec["metrics"]["buildings_predicted"] = len(pred)
         if gate_ok:
             ph = ",".join("?" * len(UNDETERMINED))
             con.execute(f"""UPDATE buildings SET class = p.pred_class, class_method = 'vision_clip',
                                    confidence = round(p.proba * 0.6, 3)
                             FROM vision_predictions p
                             WHERE buildings.id = p.building_id AND p.proba >= ? AND buildings.class IN ({ph})
-                              AND buildings.class_method IS DISTINCT FROM 'human'""", [v["accept_proba"], *UNDETERMINED])
+                              AND buildings.class_method IS DISTINCT FROM 'human'""", [accept, *UNDETERMINED])
         else:
             rec["warnings"].append(f"Prédictions vision NON appliquées ({why}). Table vision_predictions disponible.")
         con.close()

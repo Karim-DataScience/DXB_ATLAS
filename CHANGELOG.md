@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1
+- **Performance** : les insertions de photos se faisaient ligne par ligne (`executemany`, ~4 ms/ligne) : c'est ça, et non Mapillary,
+  qui coûtait ~90 % des 97 min de moissonnage (et 28 min pour 9 tuiles vectorielles). Insertion en masse via Arrow ; le décodeur
+  de tuiles vectorielles traite 50 000 points en 0,5 s.
+- **Bug** : la porte d'application de `11_vision_classify` ne s'ouvrait jamais, même avec une exactitude suffisante (message « () » vide).
+- Mode `vector` validé sur le pilote (rappel 100 % au contrôle) : devient le mode par défaut.
+- Vision : embeddings CLIP mis en cache ; **sonde linéaire** entraînée sur tes labels, comparée au zero-shot sur les mêmes labels
+  (le zero-shot seul : ~57 % d'exactitude, IC 95 % 43-70 %). La méthode à la meilleure borne basse est retenue.
+- Audit : `09_audit_sample` utilise les photos locales (plus de liens périmés), 3 photos par bâtiment, raccourcis clavier, progression
+  conservée, tirage `mixed` (moitié incertains, moitié aléatoire stratifié) ; `audit_score` sépare les mesures par source (vision/ml).
+
 ## 0.3.0
 - `11_vision_classify` : classification zero-shot des façades par CLIP sur les photos Mapillary reliées aux bâtiments
   (téléchargement parallèle avec cache disque, URL périmées renouvelées, agrégation par bâtiment, évaluation sur les labels humains,

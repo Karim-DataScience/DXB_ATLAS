@@ -8,6 +8,7 @@ switch ($cmd) {
   "ml"     { .\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt }
   "test"   { .\.venv\Scripts\python.exe -m ruff check .; .\.venv\Scripts\python.exe -m pytest -q }
   "run"    { .\.venv\Scripts\python.exe src\run_pipeline.py }
+  "statut" { .\.venv\Scripts\python.exe src\run_pipeline.py --status }
   "status" { .\.venv\Scripts\python.exe src\run_pipeline.py --status }
   "pilot"  { .\.venv\Scripts\python.exe src\run_pipeline.py --area pilot_downtown }
   default  { Write-Host "Commandes : setup | ml | test | run | status | pilot" }

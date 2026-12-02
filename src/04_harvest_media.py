@@ -29,10 +29,24 @@ def session():
 
 
 def save_photos(con, rows, keep_existing=False):
-    """keep_existing : ne pas écraser une ligne déjà présente (ex. celle qui a une URL de miniature)."""
-    if rows:
+    """Insertion EN MASSE (Arrow). `executemany` ligne par ligne coûtait ~4 ms/ligne : 97 min pour 290 000 photos.
+
+    keep_existing : ne pas écraser une ligne déjà présente (ex. celle qui a une URL de miniature).
+    """
+    if not rows:
+        return
+    import pyarrow as pa
+    rows = list({r[0]: r for r in rows}.values())            # dédoublonnage par id
+    cols = list(zip(*rows))
+    schema = pa.schema([("id", pa.string()), ("source", pa.string()), ("lon", pa.float64()), ("lat", pa.float64()),
+                        ("compass_angle", pa.float64()), ("captured_at", pa.string()), ("url", pa.string()),
+                        ("is_pano", pa.bool_())])
+    con.register("_photos_batch", pa.table(dict(zip(schema.names, cols)), schema=schema))
+    try:
         verb = "INSERT OR IGNORE" if keep_existing else "INSERT OR REPLACE"
-        con.executemany(f"{verb} INTO photos VALUES (?,?,?,?,?,?,?,?)", rows)
+        con.execute(f"{verb} INTO photos SELECT * FROM _photos_batch")
+    finally:
+        con.unregister("_photos_batch")
 
 
 def grid(b, deg):

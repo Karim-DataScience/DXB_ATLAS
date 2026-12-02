@@ -96,7 +96,9 @@ def main():
             gate_ok, why = True, ""
             if ml.get("apply_requires_audit", True):
                 gate_ok, why = False, "aucun audit humain (lance 09_audit_sample.py puis audit_score.py)"
-                audit_path = path("reports", "audit_metrics.json")
+                audit_path = path("reports", "audit_metrics_ml.json")
+                if not os.path.exists(audit_path):
+                    audit_path = path("reports", "audit_metrics.json")
                 if os.path.exists(audit_path):
                     with open(audit_path, encoding="utf-8") as f:
                         lo = json.load(f)["accuracy_ci95"][0]

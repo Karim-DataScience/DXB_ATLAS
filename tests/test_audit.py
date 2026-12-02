@@ -33,3 +33,16 @@ def test_find_audit_csv_returns_newest_first_and_ignores_missing_dirs(tmp_path):
     found = audit.find_audit_csv([a, b, tmp_path / "inexistant"])
     assert found == [new, old]
     assert audit.find_audit_csv([tmp_path / "inexistant"]) == []
+
+
+def test_audit_sample_pick_strategies():
+    sample = importlib.import_module("09_audit_sample")
+    cands = [(f"b{i}", "villa_maison" if i % 3 else "tour", i / 100, i * 7919 % 1000) for i in range(60)]
+    unc = sample.pick(cands, 10, "uncertain")
+    assert [c[0] for c in unc] == [f"b{i}" for i in range(10)]          # les moins sûrs d'abord
+    mixed = sample.pick(cands, 10, "mixed")
+    assert len(mixed) == 10 and len({c[0] for c in mixed}) == 10
+    rnd = sample.pick(cands, 10, "random")
+    assert {"villa_maison", "tour"} <= {c[1] for c in rnd}              # tirage stratifié par classe
+    assert len(sample.pick(cands[:3], 10, "mixed")) == 3                 # moins de candidats que demandé
+    assert sample.quoted(["a'b"]) == "'a''b'"

@@ -1,6 +1,6 @@
 [project]
 name = "dxb-atlas"
-version = "0.3.1"
+version = "0.3.2"
 description = "Base spatiale ouverte de Dubaï : bâtiments, routes, arbres, photos, monuments."
 requires-python = ">=3.10"
 

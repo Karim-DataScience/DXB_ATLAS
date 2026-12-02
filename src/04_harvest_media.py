@@ -41,12 +41,14 @@ def save_photos(con, rows, keep_existing=False):
     schema = pa.schema([("id", pa.string()), ("source", pa.string()), ("lon", pa.float64()), ("lat", pa.float64()),
                         ("compass_angle", pa.float64()), ("captured_at", pa.string()), ("url", pa.string()),
                         ("is_pano", pa.bool_())])
-    con.register("_photos_batch", pa.table(dict(zip(schema.names, cols)), schema=schema))
+    cur = con.cursor()          # connexion dédiée : un résultat non consommé sur `con` (ex. fetchone) bloquerait register()
+    cur.register("_photos_batch", pa.table(dict(zip(schema.names, cols)), schema=schema))
     try:
         verb = "INSERT OR IGNORE" if keep_existing else "INSERT OR REPLACE"
-        con.execute(f"{verb} INTO photos SELECT * FROM _photos_batch")
+        cur.execute(f"{verb} INTO photos SELECT * FROM _photos_batch")
     finally:
-        con.unregister("_photos_batch")
+        cur.unregister("_photos_batch")
+        cur.close()
 
 
 def grid(b, deg):

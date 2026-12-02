@@ -76,3 +76,69 @@ def probe_fit_predict(X, y, X_new, C=0.1):
     m = _probe(C).fit(np.asarray(X), np.asarray(y))
     P = m.predict_proba(np.asarray(X_new))
     return m.classes_[P.argmax(axis=1)], P.max(axis=1)
+
+
+def photo_weights(prob_list, nv):
+    """Poids de chaque photo = probabilité que le bâtiment SOIT visible (1 - p(classe « non visible »))."""
+    P = np.stack([np.asarray(p, dtype=float) for p in prob_list])
+    return np.maximum(1.0 - P[:, nv], 0.02)
+
+
+def aggregate_visible(prob_list, classes, nv):
+    """Agrégation qui ignore les photos où le bâtiment n'est pas visible (arbres, route, véhicule...).
+
+    nv : indice de la classe « non visible ». Une seule photo où le bâtiment est visible suffit ; il n'est déclaré
+    « non visible » que si TOUTES les photos le cachent (visibilité maximale < 0.5).
+    Retourne (classe, probabilité, vecteur complet).
+    """
+    P = np.stack([np.asarray(p, dtype=float) for p in prob_list])
+    w = photo_weights(P, nv)
+    vis = float(1.0 - P[:, nv].min())            # visibilité de la meilleure photo
+    others = [i for i in range(len(classes)) if i != nv]
+    Q = (w[:, None] * P[:, others]).sum(axis=0)
+    Q = Q / max(Q.sum(), 1e-12)
+    vec = np.zeros(len(classes))
+    vec[others] = Q * vis
+    vec[nv] = 1.0 - vis
+    if vis < 0.5:
+        return classes[nv], float(1.0 - vis), vec
+    j = int(Q.argmax())
+    return classes[others[j]], float(Q[j] * vis), vec
+
+
+def weighted_mean_embedding(embs, weights):
+    E = np.stack([np.asarray(e, dtype=float) for e in embs])
+    v = (np.asarray(weights, dtype=float)[:, None] * E).sum(axis=0)
+    return v / (np.linalg.norm(v) + 1e-9)
+
+
+def _kfold(y, n_splits, seed):
+    from sklearn.model_selection import StratifiedKFold
+    k = int(min(n_splits, np.unique(y, return_counts=True)[1].min()))
+    return None if k < 2 else StratifiedKFold(n_splits=k, shuffle=True, random_state=seed)
+
+
+def stack_cv(X, y, extra, C1=0.1, C2=1.0, n_splits=5):
+    """Empilement : (1) sonde sur embeddings -> probabilités hors-échantillon ; (2) régression sur [ces probabilités, extra
+    (zero-shot + géométrie)]. Prédictions par validation croisée sur chaque niveau."""
+    from sklearn.model_selection import cross_val_predict
+    y = np.asarray(y)
+    cv1, cv2 = _kfold(y, n_splits, 0), _kfold(y, n_splits, 1)
+    if cv1 is None:
+        return None
+    P1 = cross_val_predict(_probe(C1), np.asarray(X), y, cv=cv1, method="predict_proba")
+    F = np.hstack([P1, np.asarray(extra, dtype=float)])
+    P2 = cross_val_predict(_probe(C2), F, y, cv=cv2, method="predict_proba")
+    return np.unique(y)[P2.argmax(axis=1)], P2.max(axis=1)
+
+
+def stack_fit_predict(X, y, extra, X_new, extra_new, C1=0.1, C2=1.0, n_splits=5):
+    from sklearn.model_selection import cross_val_predict
+    y = np.asarray(y)
+    X = np.asarray(X)
+    cv1 = _kfold(y, n_splits, 0)
+    P1_oof = cross_val_predict(_probe(C1), X, y, cv=cv1, method="predict_proba")
+    P1_new = _probe(C1).fit(X, y).predict_proba(np.asarray(X_new))
+    m2 = _probe(C2).fit(np.hstack([P1_oof, np.asarray(extra, dtype=float)]), y)
+    P2 = m2.predict_proba(np.hstack([P1_new, np.asarray(extra_new, dtype=float)]))
+    return m2.classes_[P2.argmax(axis=1)], P2.max(axis=1)

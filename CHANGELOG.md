@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2
+- **Test en échec corrigé** (`save_photos` : DuckDB 2.0 refuse `register()` si un résultat de la connexion n'est pas consommé) : curseur dédié. C'était aussi la cause du CI rouge.
+- Lecture de `vision_metrics.json` (49 bâtiments) : le zero-shot reconnaît les 20 bâtiments « autre » mais seulement 2 tours sur 13 ;
+  la sonde reconnaît 10 tours sur 13 mais moins bien « autre » et « commercial ». Les deux méthodes sont complémentaires.
+  Hypothèse : à 8-80 m on ne voit que le pied d'une tour, et « autre » = souvent « le bâtiment n'est pas visible sur la photo ».
+- Photos réparties sur les distances (proche / moyen / loin, 6 par bâtiment, jusqu'à 250 m) au lieu des 3 plus proches.
+- Quatre méthodes comparées : zero-shot, zero-shot pondéré par la visibilité, sonde (embeddings pondérés), empilement
+  (sonde + zero-shot + géométrie). Retenue : meilleure borne basse de l'IC 95 %. Avec 49 labels, les intervalles se chevauchent encore.
+
 ## 0.3.1
 - **Performance** : les insertions de photos se faisaient ligne par ligne (`executemany`, ~4 ms/ligne) : c'est ça, et non Mapillary,
   qui coûtait ~90 % des 97 min de moissonnage (et 28 min pour 9 tuiles vectorielles). Insertion en masse via Arrow ; le décodeur

@@ -46,3 +46,33 @@ def test_linear_probe_learns_separable_embeddings():
     cls, p = vc.probe_fit_predict(X, y, X[:5], C=0.1)
     assert list(cls) == ["autre"] * 5 or set(cls) <= set(centers)
     assert vc.probe_cv(X[:3], np.array(["a", "b", "c"])) is None          # classes trop rares : pas de validation croisée
+
+
+def test_aggregate_visible_ignores_photos_where_building_is_hidden():
+    classes = ["tour", "villa_maison", "autre"]               # « autre » = bâtiment non visible
+    hidden = np.array([0.02, 0.02, 0.96])
+    tower = np.array([0.80, 0.10, 0.10])
+    cls, proba, vec = vc.aggregate_visible([hidden, hidden, tower], classes, nv=2)
+    assert cls == "tour" and vec.sum() == pytest.approx(1.0) and proba < 0.9      # la moyenne simple dirait « autre »
+    assert vc.aggregate([hidden, hidden, tower], classes)[0] == "autre"
+    cls2, p2, _ = vc.aggregate_visible([hidden, hidden], classes, nv=2)
+    assert cls2 == "autre" and p2 == pytest.approx(0.96)
+
+
+def test_photo_weights_and_weighted_embedding():
+    w = vc.photo_weights([np.array([0.0, 1.0]), np.array([1.0, 0.0])], nv=1)
+    assert w[0] == pytest.approx(0.02) and w[1] == pytest.approx(1.0)
+    v = vc.weighted_mean_embedding([np.array([1.0, 0.0]), np.array([0.0, 1.0])], [0.02, 1.0])
+    assert np.linalg.norm(v) == pytest.approx(1.0) and v[1] > v[0]
+
+
+def test_stack_uses_extra_features_to_fix_a_weak_embedding_signal():
+    pytest.importorskip("sklearn")
+    rng = np.random.default_rng(1)
+    y = np.array(["tour"] * 25 + ["villa_maison"] * 25)
+    X = rng.normal(size=(50, 16))                              # embeddings sans information
+    extra = np.where(y[:, None] == "tour", 3.0, -3.0) + 0.3 * rng.normal(size=(50, 2))   # ex. géométrie informative
+    pred, proba = vc.stack_cv(X, y, extra, C1=0.1, C2=1.0)
+    assert (pred == y).mean() > 0.9 and ((proba >= 0) & (proba <= 1)).all()
+    cls, p = vc.stack_fit_predict(X, y, extra, X[:4], extra[:4])
+    assert list(cls) == ["tour"] * 4 and len(p) == 4

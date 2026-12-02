@@ -96,3 +96,15 @@ def fit_predict(X, y, X_new):
     proba = m.predict_proba(X_new)
     idx = proba.argmax(axis=1)
     return m, m.classes_[idx], proba.max(axis=1)
+
+
+def load_geometry(con, crs):
+    """(ids, X) : variables géométriques/voisinage (sans hauteur ni étages) de tous les bâtiments."""
+    rows = con.execute(f"""
+        WITH g AS (SELECT id, area_m2, ST_Transform(geom, 'EPSG:4326', '{crs}', always_xy := true) AS g FROM buildings)
+        SELECT id, area_m2, ST_Perimeter(g), ST_XMax(g) - ST_XMin(g), ST_YMax(g) - ST_YMin(g),
+               ST_X(ST_Centroid(g)), ST_Y(ST_Centroid(g)) FROM g""").fetchall()
+    col = [[r[i] for r in rows] for i in range(7)]
+    X = build_features(col[1], col[2], col[3], col[4], [None] * len(rows), [None] * len(rows), col[5], col[6])
+    keep = [i for i, f in enumerate(FEATURES) if f not in ("height", "floors")]
+    return col[0], X[:, keep]

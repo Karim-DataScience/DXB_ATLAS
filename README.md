@@ -39,6 +39,7 @@ Moissonnage Mapillary par boîtes : ~97 min pour le pilote (3,5 km de côté), d
 (le contrôle `10_verify_mapillary` mesure le rappel) avant de passer `media.mapillary_mode: vector` et la zone `dubai`.
 
 ## Boucle d'audit (qualité réelle du ML)
+Cible : ~300 labels. Chaque nouvel audit améliore la sonde et l'empilement ; garde un échantillon `--strategy random` neuf pour le test final.
     python src\09_audit_sample.py          # génère reports\audit_sample.html (à ouvrir dans le navigateur)
     # choisir la vraie classe de chaque bâtiment, cliquer « Exporter » -> audit_labels.csv
     python src\audit_score.py <chemin>\audit_labels.csv   # exactitude réelle + labels enregistrés dans labels\human_labels.csv

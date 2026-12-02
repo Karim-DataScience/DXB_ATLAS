@@ -9,7 +9,7 @@ areas:
   dubai:          {west: 54.900, south: 24.750, east: 55.650, north: 25.400}   # emprise large
 
 media:
-  link_max_distance_m: 120
+  link_max_distance_m: 250     # les tours se voient de loin ; plus grand = plus de fausses liaisons (arbres, voitures)
   link_min_distance_m: 3
   wikidata_link_radius_m: 60
   mapillary_tile_deg: 0.0015    # tuile initiale (~165 m) : les grosses tuiles donnent des réponses lentes ET partielles
@@ -40,12 +40,14 @@ audit:
 # Classification des façades sur photo par CLIP (11_vision_classify.py) : nécessite torch + transformers (.\run.ps1 vision)
 vision:
   model: "openai/clip-vit-large-patch14"
-  photos_per_building: 3
+  photos_per_building: 6       # réparties sur les distances (proche, moyen, loin), pas les 6 plus proches
   min_dist_m: 8                # photos trop proches : façade coupée
-  max_dist_m: 80               # trop loin : bâtiment masqué
+  max_dist_m: 250              # trop loin : bâtiment masqué
   accept_proba: 0.60
   apply_requires_audit: true   # n'écrit dans `class` que si l'exactitude mesurée sur les labels humains est suffisante
   min_audited_accuracy: 0.70   # borne basse (IC 95 %) exigée
+  not_visible_class: autre     # classe signifiant « le bâtiment n'est pas visible sur la photo » (pondération)
+  stack_C2: 1.0                # 2e niveau de l'empilement (sonde + zero-shot + géométrie)
   probe_C: 0.1                 # régularisation de la sonde linéaire (entraînée sur tes labels)
   probe_min_labels: 20         # nombre minimal de labels pour entraîner la sonde
   probe_min_samples: 3         # exemples minimum par classe pour la sonde

@@ -46,3 +46,11 @@ def test_audit_sample_pick_strategies():
     assert {"villa_maison", "tour"} <= {c[1] for c in rnd}              # tirage stratifié par classe
     assert len(sample.pick(cands[:3], 10, "mixed")) == 3                 # moins de candidats que demandé
     assert sample.quoted(["a'b"]) == "'a''b'"
+
+
+def test_count_new_detects_reimported_file():
+    existing = {"a": {"human_class": "tour"}, "b": {"human_class": "autre"}}
+    same = [{"building_id": "a", "human_class": "tour"}, {"building_id": "b", "human_class": "autre"}]
+    assert audit.count_new(same, existing) == 0
+    more = same + [{"building_id": "c", "human_class": "villa_maison"}, {"building_id": "a", "human_class": "immeuble_residentiel"}]
+    assert audit.count_new(more, existing) == 3 - 1                    # c nouveau, a modifié (le doublon « a » inchangé compte 0)

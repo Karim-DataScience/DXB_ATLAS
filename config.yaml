@@ -40,9 +40,14 @@ audit:
 # Classification des façades sur photo par CLIP (11_vision_classify.py) : nécessite torch + transformers (.\run.ps1 vision)
 vision:
   model: "openai/clip-vit-large-patch14"
-  photos_per_building: 6       # réparties sur les distances (proche, moyen, loin), pas les 6 plus proches
-  min_dist_m: 8                # photos trop proches : façade coupée
-  max_dist_m: 250              # trop loin : bâtiment masqué
+  fov_deg: 75                  # champ horizontal supposé des caméras Mapillary (recadrage sur le bâtiment visé)
+  methods: [zero_shot, probe]  # options : zero_shot_vis (pondération par visibilité : a fait baisser la qualité), stack
+  # Banc d'essai : chaque variante de choix de photos est évaluée sur les MÊMES bâtiments étiquetés
+  variants:
+    - {name: near3_80,         mode: nearest, k: 3, min_dist_m: 8, max_dist_m: 80,  crop: false}   # référence (v0.3.1)
+    - {name: near3_80_crop,    mode: nearest, k: 3, min_dist_m: 8, max_dist_m: 80,  crop: true}
+    - {name: spread6_250,      mode: spread,  k: 6, min_dist_m: 8, max_dist_m: 250, crop: false}
+    - {name: spread6_250_crop, mode: spread,  k: 6, min_dist_m: 8, max_dist_m: 250, crop: true}
   accept_proba: 0.60
   apply_requires_audit: true   # n'écrit dans `class` que si l'exactitude mesurée sur les labels humains est suffisante
   min_audited_accuracy: 0.70   # borne basse (IC 95 %) exigée

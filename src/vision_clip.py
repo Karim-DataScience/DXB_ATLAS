@@ -1,7 +1,12 @@
 """Fonctions pures de la classification par photo (testables sans torch)."""
+import math
+import re
+
 import numpy as np
 
 from audit_score import wilson
+
+_NUM = re.compile(r"-?\d+(?:\.\d+)?")
 
 
 def class_logits(logits_per_prompt, owner, n_classes):
@@ -142,3 +147,41 @@ def stack_fit_predict(X, y, extra, X_new, extra_new, C1=0.1, C2=1.0, n_splits=5)
     m2 = _probe(C2).fit(np.hstack([P1_oof, np.asarray(extra, dtype=float)]), y)
     P2 = m2.predict_proba(np.hstack([P1_new, np.asarray(extra_new, dtype=float)]))
     return m2.classes_[P2.argmax(axis=1)], P2.max(axis=1)
+
+
+def polygon_points(wkt):
+    """Sommets (lon, lat) d'un WKT POLYGON / MULTIPOLYGON (les trous sont traités comme des sommets : sans effet sur l'étendue)."""
+    nums = [float(x) for x in _NUM.findall(wkt)]
+    return list(zip(nums[0::2], nums[1::2]))
+
+
+def crop_box(cam_lon, cam_lat, heading, pts, fov=75.0, margin=0.2, min_width=0.25):
+    """Fenêtre horizontale (x0, x1) de l'image, en fractions [0, 1], où se projette l'empreinte du bâtiment visé.
+
+    Projection sténopé : x = 0.5 + tan(angle relatif au cap) / (2 tan(fov/2)). `fov` : champ horizontal supposé de la caméra
+    (inconnu pour Mapillary : à régler). Retourne None si le bâtiment est hors champ. La hauteur n'est pas recadrée (les tours).
+    """
+    kx, ky = 111320.0 * math.cos(math.radians(cam_lat)), 110574.0
+    t = 2.0 * math.tan(math.radians(fov / 2.0))
+    xs = []
+    for lon, lat in pts:
+        dx, dy = (lon - cam_lon) * kx, (lat - cam_lat) * ky
+        if dx == 0 and dy == 0:
+            continue
+        rel = (math.degrees(math.atan2(dx, dy)) - heading + 180.0) % 360.0 - 180.0
+        if abs(rel) > 100.0:                      # sommet derrière la caméra
+            continue
+        rel = max(-89.0, min(89.0, rel))
+        xs.append(0.5 + math.tan(math.radians(rel)) / t)
+    if not xs:
+        return None
+    x0, x1 = min(xs), max(xs)
+    if x1 <= 0.0 or x0 >= 1.0:
+        return None
+    x0, x1 = max(x0, 0.0), min(x1, 1.0)
+    pad = margin * (x1 - x0)
+    x0, x1 = x0 - pad, x1 + pad
+    if x1 - x0 < min_width:
+        c = (x0 + x1) / 2.0
+        x0, x1 = c - min_width / 2.0, c + min_width / 2.0
+    return round(max(x0, 0.0), 3), round(min(x1, 1.0), 3)

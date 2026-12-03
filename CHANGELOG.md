@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.3
+- Mesure v0.3.2 sur les mêmes 57 bâtiments : zero-shot 42 %, pondération par visibilité 25 %, sonde 55 %, empilement 40 %
+  (zero-shot v0.3.1 avec les 3 photos les plus proches : 59 %). Des photos lointaines montrent d'AUTRES bâtiments : la pondération par
+  visibilité prenait n'importe quelle tour pour la cible (15 « autre » sur 21 prédits tour ou commercial).
+- **Recadrage sur le bâtiment visé** : la fenêtre horizontale de l'image où se projette l'empreinte du bâtiment (cap + position de la
+  caméra + champ supposé `fov_deg`), complétée en carré. Une photo où le bâtiment est hors champ est écartée (mauvaise liaison).
+- **Banc d'essai apparié** : 4 variantes de choix de photos (proches / réparties, entière / recadrée) x méthodes, évaluées sur les mêmes
+  bâtiments étiquetés. `vision_metrics.json` : une cellule par `variante/méthode`.
+- `audit_score` prévient quand le fichier n'apporte aucun nouveau label (cas où l'ancien CSV est relu).
+
 ## 0.3.2
 - **Test en échec corrigé** (`save_photos` : DuckDB 2.0 refuse `register()` si un résultat de la connexion n'est pas consommé) : curseur dédié. C'était aussi la cause du CI rouge.
 - Lecture de `vision_metrics.json` (49 bâtiments) : le zero-shot reconnaît les 20 bâtiments « autre » mais seulement 2 tours sur 13 ;

@@ -26,6 +26,12 @@ def wilson(k, n, z=1.96):
     return ((c - a) / d, (c + a) / d)
 
 
+def count_new(labeled, existing):
+    """Nombre de labels du fichier absents du magasin, ou dont la classe a changé."""
+    return sum(1 for r in labeled if r["building_id"] not in existing
+               or existing[r["building_id"]].get("human_class") != r["human_class"])
+
+
 def search_dirs(cfg):
     extra = [Path(d) for d in cfg.get("audit", {}).get("search_dirs", [])]
     return [Path.home() / "Downloads", Path.home() / "Téléchargements", *extra, Path(ROOT) / "reports"]
@@ -88,6 +94,12 @@ def main():
         if os.path.exists(store):
             with open(store, encoding="utf-8", newline="") as f:
                 merged = {r["building_id"]: r for r in csv.DictReader(f)}
+        n_new = count_new(labeled, merged)
+        rec["metrics"]["n_new_labels"] = n_new
+        if n_new == 0:
+            rec["warnings"].append(
+                "AUCUN nouveau label : ce fichier a déjà été importé. Ouvre reports/audit_sample.html, étiquette les bâtiments, "
+                "clique sur « Exporter », PUIS relance audit_score.")
         for r in labeled:
             merged[r["building_id"]] = {"building_id": r["building_id"], "human_class": r["human_class"],
                                         "ml_class": r["ml_class"], "audited_at": now()}

@@ -33,6 +33,9 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 Zero-shot CLIP sur les façades : qualité mesurée sur `labels/human_labels.csv`, appliquée à `class` seulement si la borne basse
 de l'exactitude atteint `vision.min_audited_accuracy`. Le modèle (~1,7 Go) est téléchargé au premier lancement.
 
+Le banc d'essai (`vision.variants` x `vision.methods`) compare les façons de choisir et recadrer les photos sur les mêmes bâtiments
+étiquetés : lis `reports/vision_metrics.json` (une cellule `variante/méthode`, intervalle de confiance à 95 %).
+
 ## Passer à tout Dubaï
 Moissonnage Mapillary par boîtes : ~97 min pour le pilote (3,5 km de côté), donc inenvisageable à l'échelle de la ville.
 `python src\04_harvest_media.py --mode vector` utilise les tuiles vectorielles z14 (une requête ~ 2 km). À valider sur le pilote

@@ -76,3 +76,32 @@ def test_stack_uses_extra_features_to_fix_a_weak_embedding_signal():
     assert (pred == y).mean() > 0.9 and ((proba >= 0) & (proba <= 1)).all()
     cls, p = vc.stack_fit_predict(X, y, extra, X[:4], extra[:4])
     assert list(cls) == ["tour"] * 4 and len(p) == 4
+
+
+def _pts_ahead(dist_m, half_width_m, lat0=25.0, lon0=55.0, heading_east=False):
+    kx, ky = 111320.0 * np.cos(np.radians(lat0)), 110574.0
+    if heading_east:
+        return [(lon0 + dist_m / kx, lat0 + s * half_width_m / ky) for s in (-1, 1)]
+    return [(lon0 + s * half_width_m / kx, lat0 + dist_m / ky) for s in (-1, 1)]
+
+
+def test_crop_box_building_straight_ahead_is_centered_and_narrower_when_farther():
+    near = vc.crop_box(55.0, 25.0, 0.0, _pts_ahead(30, 10))
+    far = vc.crop_box(55.0, 25.0, 0.0, _pts_ahead(150, 10))
+    assert near[0] < 0.5 < near[1] and far[0] < 0.5 < far[1]
+    assert (near[0] + near[1]) / 2 == pytest.approx(0.5, abs=0.01)
+    assert (far[1] - far[0]) < (near[1] - near[0])
+    assert (far[1] - far[0]) >= 0.25 - 1e-9                      # largeur minimale
+
+
+def test_crop_box_respects_heading_and_rejects_buildings_behind_or_aside():
+    east = _pts_ahead(60, 10, heading_east=True)
+    assert vc.crop_box(55.0, 25.0, 90.0, east) is not None                 # cap est : le bâtiment est devant
+    assert vc.crop_box(55.0, 25.0, 270.0, east) is None                    # cap ouest : il est derrière
+    assert vc.crop_box(55.0, 25.0, 0.0, east) is None                      # cap nord : il est à 90 degrés, hors champ
+
+
+def test_polygon_points_parses_wkt():
+    pts = vc.polygon_points("POLYGON((55.1 25.0, 55.2 25.0, 55.2 25.1, 55.1 25.0))")
+    assert pts[0] == (55.1, 25.0) and len(pts) == 4
+    assert len(vc.polygon_points("MULTIPOLYGON(((1 2, 3 4, 5 6, 1 2)))")) == 4

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4
+- Rapport de vision : exactitude d'une réponse constante (baseline majoritaire), probabilité d'obtenir mieux que la baseline par hasard,
+  rappel par classe, et **tests de McNemar appariés** de chaque cellule contre la référence (`tests_vs_baseline`).
+- Lecture de la v0.3.3 (48 bâtiments, 42 % de « autre ») : aucun écart entre cellules n'est significatif ; sur les 28 vrais bâtiments
+  le zero-shot ne trouve que 32 % (tours : 2 sur 13) contre 46-54 % pour la sonde (tours : 10-11 sur 13).
+
 ## 0.3.3
 - Mesure v0.3.2 sur les mêmes 57 bâtiments : zero-shot 42 %, pondération par visibilité 25 %, sonde 55 %, empilement 40 %
   (zero-shot v0.3.1 avec les 3 photos les plus proches : 59 %). Des photos lointaines montrent d'AUTRES bâtiments : la pondération par

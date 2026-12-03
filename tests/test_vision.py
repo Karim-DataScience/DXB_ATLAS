@@ -105,3 +105,23 @@ def test_polygon_points_parses_wkt():
     pts = vc.polygon_points("POLYGON((55.1 25.0, 55.2 25.0, 55.2 25.1, 55.1 25.0))")
     assert pts[0] == (55.1, 25.0) and len(pts) == 4
     assert len(vc.polygon_points("MULTIPOLYGON(((1 2, 3 4, 5 6, 1 2)))")) == 4
+
+
+def test_mcnemar_exact_and_binomial_tail():
+    p, a, b = vc.mcnemar_exact([True] * 10 + [False] * 2, [False] * 10 + [True] * 2)
+    assert (a, b) == (10, 2) and 0.03 < p < 0.04                      # 10 contre 2 : exact bilatéral = 0.0386
+    assert vc.mcnemar_exact([True, False], [True, False]) == (1.0, 0, 0)
+    assert vc.mcnemar_exact([True] * 5, [False] * 5)[0] == pytest.approx(0.0625)
+    assert vc.binom_ge(29, 48, 20 / 48) == pytest.approx(0.0069, abs=5e-4)
+    assert vc.binom_ge(0, 10, 0.3) == pytest.approx(1.0)
+
+
+def test_evaluate_reports_majority_baseline_and_recall_by_class():
+    labels = {f"a{i}": "autre" for i in range(6)} | {f"t{i}": "tour" for i in range(4)}
+    pred = {b: ("autre", 0.9) for b in labels}
+    pred["t0"] = ("tour", 0.9)
+    m = vc.evaluate(pred, labels)
+    assert m["majority_baseline"] == pytest.approx(0.6) and m["accuracy"] == pytest.approx(0.7)
+    assert m["recall_by_class"]["autre"] == {"n": 6, "recall": 1.0}
+    assert m["recall_by_class"]["tour"] == {"n": 4, "recall": 0.25}
+    assert 0 <= m["p_vs_majority"] <= 1

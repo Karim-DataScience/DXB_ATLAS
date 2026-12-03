@@ -21,8 +21,8 @@ import numpy as np
 
 from common import RUN_ID, connect, get_logger, http, load_config, now, path, step, table_exists
 from ml_classify import load_geometry
-from vision_clip import (aggregate, aggregate_visible, class_logits, crop_box, evaluate, mean_embedding, photo_weights,
-                         polygon_points, probe_cv, probe_fit_predict, softmax, stack_cv, stack_fit_predict,
+from vision_clip import (aggregate, aggregate_visible, class_logits, crop_box, evaluate, mcnemar_exact, mean_embedding,
+                         photo_weights, polygon_points, probe_cv, probe_fit_predict, softmax, stack_cv, stack_fit_predict,
                          weighted_mean_embedding)
 
 log = get_logger("11_vision_classify")
@@ -315,7 +315,21 @@ def main():
             metrics_cells[name] = evaluate(c["eval"], lab, accept)
         scored = {n: m for n, m in metrics_cells.items() if m.get("n", 0) > 0}
         best = max(scored, key=lambda n: scored[n]["accuracy_ci95"][0]) if scored else next(iter(cells), None)
+        # tests de McNemar (appariés) de chaque cellule contre la référence : seul moyen de savoir si un écart est réel
+        tests, base_key = {}, v.get("baseline_cell") or ("near3_80/zero_shot" if "near3_80/zero_shot" in cells else next(iter(cells), None))
+        if paired and base_key in cells:
+            ids = sorted(common)
+
+            def correct(name):
+                return [cells[name]["eval"][b][0] == labels[b] for b in ids]
+            ref = correct(base_key)
+            for name in cells:
+                if name != base_key:
+                    p, only_cell, only_ref = mcnemar_exact(correct(name), ref)
+                    tests[name] = {"p": round(p, 4), "only_cell_correct": only_cell, "only_baseline_correct": only_ref}
         report = {"run_id": RUN_ID, "ts": now(), "model": v["model"], "chosen": best, "paired_n": len(common) if paired else None,
+                  "tests_vs_baseline": {"baseline": base_key, "n": len(common) if paired else None, "cells": tests,
+                                        "note": "McNemar exact, bilatéral ; plusieurs comparaisons : corriger (Holm) avant de conclure"},
                   "cells": metrics_cells}
         with open(path("reports", "vision_metrics.json"), "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2, ensure_ascii=False)

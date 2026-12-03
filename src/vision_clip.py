@@ -29,6 +29,26 @@ def aggregate(prob_list, classes):
     return classes[i], float(P[i]), P
 
 
+def binom_ge(k, n, p):
+    """P(X >= k) pour X ~ Binomiale(n, p) (exact)."""
+    return float(sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1)))
+
+
+def mcnemar_exact(correct_a, correct_b):
+    """Test de McNemar exact (bilatéral) pour deux méthodes évaluées sur les MÊMES bâtiments.
+
+    Seuls comptent les bâtiments où une seule des deux méthodes a juste. Retourne (p, seulement_A, seulement_B).
+    """
+    only_a = sum(1 for a, b in zip(correct_a, correct_b) if a and not b)
+    only_b = sum(1 for a, b in zip(correct_a, correct_b) if b and not a)
+    n = only_a + only_b
+    if n == 0:
+        return 1.0, only_a, only_b
+    k = min(only_a, only_b)
+    p = min(1.0, 2.0 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
+    return float(p), only_a, only_b
+
+
 def evaluate(pred, labels, accept=0.0):
     """pred : {id: (classe, proba)} ; labels : {id: classe humaine}. Exactitude + IC 95 % + confusion."""
     ids = [i for i in labels if i in pred and labels[i] not in ("", "je_ne_sais_pas")]
@@ -42,7 +62,11 @@ def evaluate(pred, labels, accept=0.0):
         conf.setdefault(labels[i], {}).setdefault(pred[i][0], 0)
         conf[labels[i]][pred[i][0]] += 1
     acc_ids = [i for i in ids if pred[i][1] >= accept]
+    sizes = {c: sum(row.values()) for c, row in conf.items()}
+    maj = max(sizes.values()) / n                       # exactitude d'un modèle qui répond toujours la classe majoritaire
     out = {"n": n, "accuracy": round(ok / n, 3), "accuracy_ci95": [round(lo, 3), round(hi, 3)],
+           "majority_baseline": round(maj, 3), "p_vs_majority": round(binom_ge(ok, n, maj), 4),
+           "recall_by_class": {c: {"n": sizes[c], "recall": round(conf[c].get(c, 0) / sizes[c], 3)} for c in sorted(conf)},
            "confusion_human_to_pred": conf}
     if acc_ids:
         k = sum(pred[i][0] == labels[i] for i in acc_ids)

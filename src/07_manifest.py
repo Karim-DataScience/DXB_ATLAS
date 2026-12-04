@@ -16,6 +16,21 @@ def sha256(p):
     return h.hexdigest()
 
 
+def raw_files(raw_dir):
+    """Fichiers (et seulement eux : data/raw contient aussi des dossiers, ex. gba/) avec taille et empreinte."""
+    return {fn: {"bytes": os.path.getsize(os.path.join(raw_dir, fn)), "sha256": sha256(os.path.join(raw_dir, fn))}
+            for fn in sorted(os.listdir(raw_dir))
+            if not fn.endswith(".state") and os.path.isfile(os.path.join(raw_dir, fn))}
+
+
+def tree_sizes(root):
+    """Taille de chaque fichier d'un dossier volumineux (sans empreinte : plusieurs Go)."""
+    if not os.path.isdir(root):
+        return {}
+    return {os.path.relpath(os.path.join(r, f), root).replace("\\", "/"): os.path.getsize(os.path.join(r, f))
+            for r, _, fs in os.walk(root) for f in fs}
+
+
 def pkg(name):
     try:
         return metadata.version(name)
@@ -28,8 +43,7 @@ def main():
     with step("07_manifest") as rec:
         raw = path("data", "raw", "x")
         raw_dir = os.path.dirname(raw)
-        files = {fn: {"bytes": os.path.getsize(os.path.join(raw_dir, fn)), "sha256": sha256(os.path.join(raw_dir, fn))}
-                 for fn in sorted(os.listdir(raw_dir)) if not fn.endswith(".state")}
+        files = raw_files(raw_dir)
         con = connect(cfg)
         tables = {t: con.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
                   for t in ["buildings", "roads", "roads_osm", "trees", "photos", "landmarks",
@@ -39,7 +53,7 @@ def main():
                     "area": cfg["area"], "bbox": cfg["areas"][cfg["area"]], "crs_metric": cfg["crs_metric"],
                     "python": platform.python_version(),
                     "packages": {p: pkg(p) for p in ["duckdb", "overturemaps", "requests", "pyyaml"]},
-                    "raw_files": files, "tables": tables,
+                    "raw_files": files, "gba_files_bytes": tree_sizes(os.path.join(raw_dir, "gba")), "tables": tables,
                     "sources_licences": "voir DATA_LICENSES.md"}
         with open(path("data", "manifest.json"), "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2, ensure_ascii=False)

@@ -68,3 +68,22 @@ def test_gba_derived_towers_are_marked_as_less_reliable(con):
     logic.classify_buildings(con)
     m = {r[0]: r[1:] for r in con.execute("SELECT id, class, class_method, confidence FROM buildings").fetchall()}
     assert m["g"] == ("tour", "gba_height_rule", 0.6) and m["o"] == ("tour", "height_rule", 0.8)
+
+
+def test_degrees_are_detected_and_not_reprojected():
+    deg = {"type": "Polygon", "coordinates": [[[55.14, 25.08], [55.141, 25.08], [55.141, 25.081], [55.14, 25.08]]]}
+    assert gba.looks_like_degrees(55.14, 25.08) and not gba.looks_like_degrees(*gba.lonlat_to_merc(55.14, 25.08))
+    assert gba.geometry_to_wkt(deg).startswith("POLYGON((55.1400000 25.0800000")
+
+
+def test_raw_files_ignores_directories_and_state_files(tmp_path):
+    import importlib
+    manifest = importlib.import_module("07_manifest")
+    (tmp_path / "a.parquet").write_bytes(b"abc")
+    (tmp_path / "a.parquet.state").write_bytes(b"x")
+    (tmp_path / "gba").mkdir()
+    (tmp_path / "gba" / "big.geojson").write_bytes(b"0123456789")
+    files = manifest.raw_files(str(tmp_path))
+    assert list(files) == ["a.parquet"] and files["a.parquet"]["bytes"] == 3
+    assert manifest.tree_sizes(str(tmp_path / "gba")) == {"big.geojson": 10}
+    assert manifest.tree_sizes(str(tmp_path / "absent")) == {}

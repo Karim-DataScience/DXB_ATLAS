@@ -6,6 +6,7 @@ fournit une hauteur modélisée (imagerie PlanetScope 3 m) pour presque tous les
 hauteurs connues (OSM/Overture) : lis `vs_known_bias`, `vs_known_mae`, `vs_known_rmse` dans `.\run.ps1 status`.
 
 ## Étapes
+    .\run.ps1 heights                       # installe fiona (requis par le script officiel produce_lod1.py)
     python src\fetch_gba.py --dry-run     # liste les fichiers de la tuile e055_n30_e060_n25 et leur taille
     python src\fetch_gba.py               # télécharge (plusieurs Go, ~1 Go par fichier) et lance produce_lod1.py
     .\run.ps1 run                         # 12_ingest_heights complète `height`, reclasse, réapplique tes labels
@@ -23,6 +24,8 @@ La tuile est cherchée par son nom (heights.tile dans config.yaml : ouest, nord,
 | Symptôme | Action |
 |---|---|
 | « Aucun fichier pour la tuile » | vérifier `heights.tile` ; relancer avec `--dry-run` |
+| `No module named 'fiona'` | `.\run.ps1 heights`, puis relancer `fetch_gba.py` (les fichiers sont conservés) |
+| `UnicodeEncodeError ... cp1252` | corrigé en v0.4.1 (UTF-8 forcé) |
 | `produce_lod1.py a échoué` | lire la fin du message ; essayer `python produce_lod1.py --help` dans `data\raw\gba` ; installer ses dépendances |
 | « Aucune entité GBA dans la zone » | la zone (`area`) n'est pas dans la tuile téléchargée |
 | RMSE élevée contre les hauteurs connues | n'utiliser GBA que pour trier (bas / moyen / haut), pas pour des mètres exacts |

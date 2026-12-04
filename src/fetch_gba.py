@@ -67,8 +67,16 @@ def main():
             shutil.copyfile(hf_hub_download(REPO_LOD1, "produce_lod1.py", repo_type="dataset"), script)
         if args.skip_merge:
             return
-        log.info("fusion des emprises et des hauteurs avec produce_lod1.py (long : fichiers de ~1 Go)")
-        res = subprocess.run([sys.executable, "produce_lod1.py"], cwd=base, capture_output=True, text=True)
+        try:
+            import fiona  # noqa: F401
+        except ImportError:
+            raise RuntimeError("produce_lod1.py a besoin de `fiona` : lance `.\\run.ps1 heights` (ou pip install fiona), puis relance "
+                               "cette commande (les fichiers déjà téléchargés sont conservés)")
+        log.info("fusion des emprises et des hauteurs avec produce_lod1.py")
+        # le script officiel imprime des emoji : sans UTF-8 forcé, la console Windows (cp1252) le fait planter
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        res = subprocess.run([sys.executable, "produce_lod1.py"], cwd=base, capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", env=env)
         if res.returncode != 0:
             raise RuntimeError("produce_lod1.py a échoué : " + (res.stderr or res.stdout)[-800:] +
                                "\n(essaie `python produce_lod1.py --help` dans " + base + ")")

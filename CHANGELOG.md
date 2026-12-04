@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+- **Bug bloquant** : `07_manifest` plantait (`PermissionError`) dès que `data/raw/gba/` existait : il hachait aussi les dossiers. Il ne lit
+  plus que les fichiers et résume le contenu de `gba/` par tailles (sans empreinte).
+- `fetch_gba` : `produce_lod1.py` plantait sous Windows (emoji dans un `print`, console cp1252) : UTF-8 forcé ; `fiona` manquant détecté
+  avant de lancer le script (`.\run.ps1 heights`). Les fichiers déjà téléchargés (650 Mo) sont conservés.
+- Coordonnées GBA déjà en degrés détectées automatiquement (certains fichiers ODbL).
+
 ## 0.4.0
 - **Hauteurs** (83 % manquantes) : `fetch_gba.py` télécharge GlobalBuildingAtlas (TU Munich, hauteurs LoD1 modélisées sur imagerie
   PlanetScope, CC BY-NC 4.0 : usage non commercial) pour la tuile de Dubaï et lance le script officiel `produce_lod1.py` ;

@@ -1,0 +1,3 @@
+# Hauteurs GlobalBuildingAtlas : dépendance du script officiel produce_lod1.py
+-r requirements.txt
+fiona>=1.10

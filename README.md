@@ -27,6 +27,11 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 | 09_audit_sample (manuel) | page HTML d'audit : tu vérifies ~60 bâtiments classés par ML sur photo | optionnelle |
 | 07_manifest | traçabilité : hashes des données brutes, versions, commit Git | critique |
 
+## Couche 3D DEWA (SLPK)
+    python src\inspect_slpk.py                 # structure et champs de Dubai_3D.slpk -> reports\slpk_inspect.json
+    python src\slpk_fetch_attributes.py --list # champs disponibles (le téléchargement initial n'a pris que f_0)
+Voir [docs/SLPK.md](docs/SLPK.md).
+
 ## Classification sur photo (GPU)
     .\run.ps1 vision     # installe transformers + PyTorch (CUDA 12.8, requis pour les RTX 50xx)
     .\run.ps1 gpu        # vérifie que le GPU est vu

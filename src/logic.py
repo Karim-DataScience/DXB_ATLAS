@@ -9,7 +9,10 @@ def add_area(con, crs):
 
 
 def classify_buildings(con):
-    """Classification par règles. class_method trace l'origine (audit + file de revue pour le ML)."""
+    """Classification par règles. class_method trace l'origine (audit + file de revue pour le ML).
+
+    Les hauteurs estimées par GBA (height_source = 'gba') sont IGNORÉES : sur Dubaï elles sous-estiment de ~50 m les hauteurs connues.
+    """
     con.execute("""
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS class VARCHAR;
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS class_method VARCHAR;
@@ -20,9 +23,7 @@ def classify_buildings(con):
       confidence = struct_extract(c.r, 'conf')
     FROM (
       SELECT id, CASE
-        WHEN coalesce(height,0) >= 100 AND height_source = 'gba' AND coalesce(num_floors,0) < 30
-          THEN {'cls':'tour','method':'gba_height_rule','conf':0.6}
-        WHEN coalesce(height,0) >= 100 OR coalesce(num_floors,0) >= 30
+        WHEN coalesce(h,0) >= 100 OR coalesce(num_floors,0) >= 30
           THEN {'cls':'tour','method':'height_rule','conf':0.8}
         WHEN lower(coalesce(raw_class,'')) IN ('mosque','church','temple','religious','place_of_worship')
           OR lower(coalesce(raw_subtype,'')) = 'religious'
@@ -53,17 +54,17 @@ def classify_buildings(con):
           THEN {'cls':'villa_maison','method':'floors_rule','conf':0.5}
         WHEN lower(coalesce(raw_class,'')) = 'residential'
           THEN {'cls':'residentiel_indetermine','method':'overture_tag','conf':0.5}
-        WHEN height > 12 AND height < 100
+        WHEN h > 12 AND h < 100
           THEN {'cls':'immeuble_indetermine','method':'height_rule','conf':0.4}
         WHEN num_floors BETWEEN 5 AND 29
           THEN {'cls':'immeuble_indetermine','method':'floors_rule','conf':0.5}
-        WHEN height > 0 AND height <= 12 AND area_m2 BETWEEN 60 AND 1500
+        WHEN h > 0 AND h <= 12 AND area_m2 BETWEEN 60 AND 1500
           THEN {'cls':'villa_maison','method':'geometry_rule','conf':0.4}
         WHEN num_floors BETWEEN 1 AND 3 AND area_m2 BETWEEN 60 AND 1500
           THEN {'cls':'villa_maison','method':'floors_rule','conf':0.4}
         ELSE {'cls':'inconnu','method':'none','conf':0.2}
       END AS r
-      FROM buildings
+      FROM (SELECT *, CASE WHEN height_source = 'gba' THEN NULL ELSE height END AS h FROM buildings) b0
     ) c
     WHERE buildings.id = c.id;
     """)
@@ -183,6 +184,10 @@ def fill_heights_from_gba(con, min_overlap=0.5):
     n_known, mae, rmse, bias = con.execute("""
         SELECT count(*), avg(abs(height_gba - height)), sqrt(avg(power(height_gba - height, 2))), avg(height_gba - height)
         FROM buildings WHERE height IS NOT NULL AND height_gba IS NOT NULL AND height_source = 'osm_overture'""").fetchone()
+    bins = {r[0]: {"n": r[1], "bias": round(r[2], 1), "mae": round(r[3], 1)} for r in con.execute("""
+        SELECT CASE WHEN height <= 12 THEN '0-12' WHEN height <= 50 THEN '12-50' WHEN height <= 100 THEN '50-100' ELSE '100+' END,
+               count(*), avg(height_gba - height), avg(abs(height_gba - height))
+        FROM buildings WHERE height IS NOT NULL AND height_gba IS NOT NULL AND height_source = 'osm_overture' GROUP BY 1""").fetchall()}
     before = con.execute("SELECT count(*) FROM buildings WHERE height IS NULL").fetchone()[0]
     con.execute("UPDATE buildings SET height = height_gba, height_source = 'gba' WHERE height IS NULL AND height_gba IS NOT NULL")
     after = con.execute("SELECT count(*) FROM buildings WHERE height IS NULL").fetchone()[0]
@@ -190,4 +195,4 @@ def fill_heights_from_gba(con, min_overlap=0.5):
             "height_null_after": after, "vs_known_n": int(n_known or 0),
             "vs_known_mae": round(mae, 2) if mae is not None else None,
             "vs_known_rmse": round(rmse, 2) if rmse is not None else None,
-            "vs_known_bias": round(bias, 2) if bias is not None else None}
+            "vs_known_bias": round(bias, 2) if bias is not None else None, "vs_known_by_bin": bins}

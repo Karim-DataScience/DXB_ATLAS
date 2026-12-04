@@ -85,7 +85,8 @@ def main():
             apply_human_labels(con, labels.replace("\\", "/"))
         rec["metrics"]["classes"] = dict(con.execute("SELECT class, count(*) FROM buildings GROUP BY 1 ORDER BY 2 DESC").fetchall())
         if stats.get("vs_known_n", 0) >= 30 and stats.get("vs_known_rmse", 0) > 8.9:
-            rec["warnings"].append(f"Hauteurs GBA peu fiables ici : RMSE {stats['vs_known_rmse']:.1f} m vs hauteurs connues")
+            rec["warnings"].append(f"Hauteurs GBA peu fiables ici : RMSE {stats['vs_known_rmse']:.1f} m, biais {stats['vs_known_bias']:+.1f} m "
+                                   f"vs hauteurs connues (par tranche : {stats.get('vs_known_by_bin')}). Non utilisées pour classer.")
         con.close()
 
 

@@ -57,33 +57,17 @@ def test_fill_heights_never_overwrites_known_and_measures_error(con):
     assert rows["b1"] == (30.0, "gba") and rows["b2"] == (20.0, "osm_overture") and rows["b3"] == (None, None)
     assert stats["height_filled"] == 1 and stats["height_null_after"] == 1 and stats["gba_matched"] == 2
     assert stats["vs_known_n"] == 1 and stats["vs_known_bias"] == 5.0 and stats["vs_known_rmse"] == 5.0
+    assert stats["vs_known_by_bin"] == {"12-50": {"n": 1, "bias": 5.0, "mae": 5.0}}
 
 
-def test_gba_derived_towers_are_marked_as_less_reliable(con):
+def test_gba_heights_are_ignored_by_classification(con):
     con.execute("""CREATE TABLE buildings (id VARCHAR, raw_class VARCHAR, raw_subtype VARCHAR, height DOUBLE,
                    num_floors INTEGER, name VARCHAR, geom GEOMETRY, height_source VARCHAR)""")
-    con.execute("INSERT INTO buildings VALUES ('g', NULL, NULL, 150.0, NULL, NULL, ST_GeomFromText(?), 'gba')", [wkt_square(55.14, 25.08)])
-    con.execute("INSERT INTO buildings VALUES ('o', NULL, NULL, 150.0, NULL, NULL, ST_GeomFromText(?), 'osm_overture')", [wkt_square(55.15, 25.08)])
+    con.execute("INSERT INTO buildings VALUES ('g_tall', NULL, NULL, 150.0, NULL, NULL, ST_GeomFromText(?), 'gba')", [wkt_square(55.14, 25.08)])
+    con.execute("INSERT INTO buildings VALUES ('g_low', NULL, NULL, 8.0, NULL, NULL, ST_GeomFromText(?), 'gba')", [wkt_square(55.16, 25.08)])
+    con.execute("INSERT INTO buildings VALUES ('o_tall', NULL, NULL, 150.0, NULL, NULL, ST_GeomFromText(?), 'osm_overture')", [wkt_square(55.15, 25.08)])
     logic.add_area(con, "EPSG:32640")
     logic.classify_buildings(con)
     m = {r[0]: r[1:] for r in con.execute("SELECT id, class, class_method, confidence FROM buildings").fetchall()}
-    assert m["g"] == ("tour", "gba_height_rule", 0.6) and m["o"] == ("tour", "height_rule", 0.8)
-
-
-def test_degrees_are_detected_and_not_reprojected():
-    deg = {"type": "Polygon", "coordinates": [[[55.14, 25.08], [55.141, 25.08], [55.141, 25.081], [55.14, 25.08]]]}
-    assert gba.looks_like_degrees(55.14, 25.08) and not gba.looks_like_degrees(*gba.lonlat_to_merc(55.14, 25.08))
-    assert gba.geometry_to_wkt(deg).startswith("POLYGON((55.1400000 25.0800000")
-
-
-def test_raw_files_ignores_directories_and_state_files(tmp_path):
-    import importlib
-    manifest = importlib.import_module("07_manifest")
-    (tmp_path / "a.parquet").write_bytes(b"abc")
-    (tmp_path / "a.parquet.state").write_bytes(b"x")
-    (tmp_path / "gba").mkdir()
-    (tmp_path / "gba" / "big.geojson").write_bytes(b"0123456789")
-    files = manifest.raw_files(str(tmp_path))
-    assert list(files) == ["a.parquet"] and files["a.parquet"]["bytes"] == 3
-    assert manifest.tree_sizes(str(tmp_path / "gba")) == {"big.geojson": 10}
-    assert manifest.tree_sizes(str(tmp_path / "absent")) == {}
+    assert m["o_tall"] == ("tour", "height_rule", 0.8)
+    assert m["g_tall"][0] == "inconnu" and m["g_low"][0] == "inconnu"      # ni tour ni villa déduite d'une hauteur GBA

@@ -75,6 +75,11 @@ heights:
   tile: e055_n30_e060_n25        # tuile de 5 degrés couvrant Dubaï (ouest_nord_est_sud)
   min_overlap: 0.5               # part de l'emprise du bâtiment recouverte par le polygone GBA pour l'apparier
 
+# Couche 3D DEWA (Building Scene Layer) téléchargée en SLPK : python src/inspect_slpk.py
+slpk:
+  path: 'D:\plan\Dubai_3D.slpk'
+  base_url: https://tiles.arcgis.com/tiles/hUPR9iC6qnMcwWsa/arcgis/rest/services/DEWA_Solar_Calculator_7_Building_Scene_Layer/SceneServer/layers/0
+
 # Classification ML sur la géométrie (08_ml_classify.py), pour les bâtiments restés 'inconnu'
 ml:
   classes: [villa_maison, immeuble_residentiel, commercial_public, industriel, tour]   # 'tour' : sans fuite car hauteur/étages ne sont pas des variables

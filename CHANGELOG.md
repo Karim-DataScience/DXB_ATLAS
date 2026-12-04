@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.2
+- **Hauteurs GBA mesurées sur Dubaï** (338 bâtiments ayant aussi une hauteur connue) : biais -49,8 m, MAE 53 m, RMSE 76 m : GBA
+  sous-estime fortement. Effet pervers constaté : « villa_maison » passait de 319 à 1 357 (hauteurs GBA faibles = règle « bâtiment bas »).
+  Les hauteurs GBA sont désormais **ignorées par la classification** (elles servent à l'extrusion 3D, avec `height_source = 'gba'`) ;
+  l'étape 12 publie l'erreur par tranche de hauteur connue (`vs_known_by_bin`).
+- **SLPK DEWA** : `slpk.py` (lecture I3S : JSON, tampons d'attributs), `inspect_slpk.py` (rapport `reports/slpk_inspect.json`),
+  `slpk_fetch_attributes.py` (le script de téléchargement initial ne récupérait que l'attribut `f_0`).
+
 ## 0.4.1
 - **Bug bloquant** : `07_manifest` plantait (`PermissionError`) dès que `data/raw/gba/` existait : il hachait aussi les dossiers. Il ne lit
   plus que les fichiers et résume le contenu de `gba/` par tailles (sans empreinte).

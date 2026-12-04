@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+- **Hauteurs** (83 % manquantes) : `fetch_gba.py` télécharge GlobalBuildingAtlas (TU Munich, hauteurs LoD1 modélisées sur imagerie
+  PlanetScope, CC BY-NC 4.0 : usage non commercial) pour la tuile de Dubaï et lance le script officiel `produce_lod1.py` ;
+  `12_ingest_heights` lit le résultat en flux, apparie chaque bâtiment (recouvrement >= 50 %), complète `height` sans jamais
+  remplacer une hauteur connue (`height_source = 'gba'`), puis reclasse et réapplique les labels humains.
+- Qualité mesurée sur Dubaï : biais, MAE et RMSE de GBA contre les hauteurs connues (métriques de l'étape).
+- Les tours déduites d'une hauteur GBA ont `class_method = 'gba_height_rule'` (confiance 0.6, exclues de l'entraînement du ML).
+
 ## 0.3.4
 - Rapport de vision : exactitude d'une réponse constante (baseline majoritaire), probabilité d'obtenir mieux que la baseline par hasard,
   rappel par classe, et **tests de McNemar appariés** de chaque cellule contre la référence (`tests_vs_baseline`).

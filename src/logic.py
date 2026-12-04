@@ -14,10 +14,14 @@ def classify_buildings(con):
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS class VARCHAR;
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS class_method VARCHAR;
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS confidence DOUBLE;
+    ALTER TABLE buildings ADD COLUMN IF NOT EXISTS height_source VARCHAR;
+    UPDATE buildings SET height_source = 'osm_overture' WHERE height IS NOT NULL AND height_source IS NULL;
     UPDATE buildings SET class = struct_extract(c.r, 'cls'), class_method = struct_extract(c.r, 'method'),
       confidence = struct_extract(c.r, 'conf')
     FROM (
       SELECT id, CASE
+        WHEN coalesce(height,0) >= 100 AND height_source = 'gba' AND coalesce(num_floors,0) < 30
+          THEN {'cls':'tour','method':'gba_height_rule','conf':0.6}
         WHEN coalesce(height,0) >= 100 OR coalesce(num_floors,0) >= 30
           THEN {'cls':'tour','method':'height_rule','conf':0.8}
         WHEN lower(coalesce(raw_class,'')) IN ('mosque','church','temple','religious','place_of_worship')
@@ -154,3 +158,36 @@ def apply_human_labels(con, csv_path):
     WHERE buildings.id = l.building_id;
     """)
     return con.execute("SELECT count(*) FROM buildings WHERE class_method = 'human'").fetchone()[0]
+
+
+def fill_heights_from_gba(con, min_overlap=0.5):
+    """Complète `height` avec la table gba_heights (geom EPSG:4326, height, var). Ne remplace jamais une hauteur connue.
+
+    Retourne des statistiques, dont l'écart GBA - hauteurs connues sur les bâtiments qui ont les deux (qualité réelle sur la zone).
+    """
+    con.execute(f"""
+    CREATE OR REPLACE TEMP TABLE gba_match AS
+    SELECT bid, height, var FROM (
+      SELECT b.id AS bid, g.height, g.var,
+             ST_Area(ST_Intersection(b.geom, g.geom)) / NULLIF(ST_Area(b.geom), 0) AS ov,
+             row_number() OVER (PARTITION BY b.id ORDER BY ST_Area(ST_Intersection(b.geom, g.geom)) DESC) AS rk
+      FROM buildings b JOIN gba_heights g ON ST_Intersects(b.geom, g.geom)
+      WHERE g.height IS NOT NULL AND g.height > 0)
+    WHERE rk = 1 AND ov >= {float(min_overlap)};
+    ALTER TABLE buildings ADD COLUMN IF NOT EXISTS height_source VARCHAR;
+    ALTER TABLE buildings ADD COLUMN IF NOT EXISTS height_gba DOUBLE;
+    ALTER TABLE buildings ADD COLUMN IF NOT EXISTS height_gba_var DOUBLE;
+    UPDATE buildings SET height_source = 'osm_overture' WHERE height IS NOT NULL AND height_source IS NULL;
+    UPDATE buildings SET height_gba = m.height, height_gba_var = m.var FROM gba_match m WHERE buildings.id = m.bid;
+    """)
+    n_known, mae, rmse, bias = con.execute("""
+        SELECT count(*), avg(abs(height_gba - height)), sqrt(avg(power(height_gba - height, 2))), avg(height_gba - height)
+        FROM buildings WHERE height IS NOT NULL AND height_gba IS NOT NULL AND height_source = 'osm_overture'""").fetchone()
+    before = con.execute("SELECT count(*) FROM buildings WHERE height IS NULL").fetchone()[0]
+    con.execute("UPDATE buildings SET height = height_gba, height_source = 'gba' WHERE height IS NULL AND height_gba IS NOT NULL")
+    after = con.execute("SELECT count(*) FROM buildings WHERE height IS NULL").fetchone()[0]
+    return {"gba_matched": con.execute("SELECT count(*) FROM gba_match").fetchone()[0], "height_filled": before - after,
+            "height_null_after": after, "vs_known_n": int(n_known or 0),
+            "vs_known_mae": round(mae, 2) if mae is not None else None,
+            "vs_known_rmse": round(rmse, 2) if rmse is not None else None,
+            "vs_known_bias": round(bias, 2) if bias is not None else None}

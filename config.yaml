@@ -69,6 +69,12 @@ vision:
     annexe: ["a photo of a small garage, shed or kiosk", "a photo of a small utility building"]
     autre: ["a photo of a car park, road or bridge", "a photo of empty land, trees or a fence"]
 
+# Hauteurs GlobalBuildingAtlas (12_ingest_heights.py ; téléchargement : python src/fetch_gba.py)
+heights:
+  gba_dir: data/raw/gba          # contient LoD1_GeoJSON/*.geojson
+  tile: e055_n30_e060_n25        # tuile de 5 degrés couvrant Dubaï (ouest_nord_est_sud)
+  min_overlap: 0.5               # part de l'emprise du bâtiment recouverte par le polygone GBA pour l'apparier
+
 # Classification ML sur la géométrie (08_ml_classify.py), pour les bâtiments restés 'inconnu'
 ml:
   classes: [villa_maison, immeuble_residentiel, commercial_public, industriel, tour]   # 'tour' : sans fuite car hauteur/étages ne sont pas des variables

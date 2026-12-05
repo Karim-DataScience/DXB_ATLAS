@@ -1,0 +1,115 @@
+# PASSATION — dxb-atlas (version 0.5.1, 5 décembre 2026)
+
+## A. Message à coller au début de la nouvelle conversation
+```
+Tu reprends un projet en cours : dxb-atlas, un atlas spatial open data de Dubaï (bâtiments, routes, arbres, photos de rue, monuments,
+hauteurs), classifié et relié entre sources. Je te joins l'archive du projet (code, config, docs, labels humains) et mes derniers
+résultats. LIS D'ABORD docs/HANDOFF.md, README.md, CHANGELOG.md et docs/*.md : tout le contexte, les décisions et les pièges y sont.
+
+Règles de travail :
+- Réponds en français, de façon directe et chiffrée. Je suis sous Windows 11, PowerShell 5.1, venv Python 3.13 (.venv), GPU RTX 5070 Ti
+  portable (12 Go VRAM), 32 Go de RAM. Projet : D:\DXB_ATLAS ; dépôt GitHub Karim-DataScience/DXB_ATLAS.
+- Tu es le chef d'orchestre : quand je dis « Continuer », tu choisis l'étape la plus utile et tu la livres. Je ne veux pas de questions
+  inutiles ; une seule question quand une décision m'appartient (licence, priorité).
+- Tu ne peux ni exécuter DuckDB ni accéder à mon réseau : tout ce que tu écris est NON TESTÉ tant que je n'ai pas lancé
+  `.\run.ps1 test` puis `.\run.ps1 run`. Ne prétends jamais le contraire. Teste hors ligne ce qui est testable (fonctions pures).
+- Chaque livraison = une archive zip du projet (sans data/logs/reports/labels), un numéro de version, un CHANGELOG, et les commandes
+  PowerShell exactes : test, run, status, puis git add / commit / push / tag.
+- Je te renvoie mes logs et rapports (pipeline_runs.jsonl, reports/*.json|csv). Lis-les avant d'agir ; ne devine pas ce qu'ils contiennent.
+- Sois honnête sur l'incertitude (intervalles de confiance, baseline, effectifs). Pas d'optimisme sur 48 labels.
+- Jamais de secret dans le code, les logs ou la conversation. Mon jeton Mapillary a été collé dans une ancienne conversation : il doit être régénéré.
+
+Première action : lis la passation, dis-moi en 10 lignes ce que tu as compris de l'état du projet et de la priorité n°1, puis
+fais-la.
+```
+
+## B. Contexte détaillé
+
+### Objectif
+Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous les bâtiments, classes (tour, villa, immeuble, commercial…),
+routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
+(confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
+
+### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.1 à pousser)
+| Étape | Rôle | Statut sur le pilote |
+|---|---|---|
+| 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
+| 02_ingest_osm | OSM via Overpass (bâtiments, routes, arbres) | ok, en cache ; Overpass exige un User-Agent |
+| 03_build_db | fusion Overture+OSM, aire, classes par règles, labels humains | ok |
+| 12_ingest_heights | hauteurs GlobalBuildingAtlas (GBA) | ok, voir mesures |
+| 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK) | extrait, étalonnage insuffisant |
+| 04_harvest_media | Mapillary (mode `vector` : tuiles z14), Panoramax, Wikidata | ok : 415 533 photos |
+| 10_verify_mapillary | contrôle d'intégrité (rappel sur petites tuiles) | 100 % |
+| 05_link_media | photo -> façade (rayon cap+position), monument -> bâtiment | 171 836 photos liées, 1 642 bâtiments avec photo |
+| 11_vision_classify | CLIP ViT-L/14, 4 variantes de photos x zero-shot/sonde, comparaison appariée | ~60 % sur 48 labels, non appliqué |
+| 08_ml_classify | classifieur sur la géométrie | non appliqué (audit 17 %) |
+| 06_quality_checks / 07_manifest | contrôles + traçabilité | ok |
+Outils manuels : `run_pipeline.py --status|--steps|--area`, `09_audit_sample.py`, `audit_score.py`, `fetch_gba.py`, `inspect_slpk.py`.
+Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.py` (logs JSON, secrets masqués, `step()`), `src/logic.py`
+(SQL testable : classification, liaisons, hauteurs), `labels/human_labels.csv` (**données précieuses, versionnées**).
+
+### Résultats à connaître
+- **Classes** : 60 % des bâtiments restent `inconnu` (1 592 / 2 658).
+- **ML géométrique** : 86 % en validation croisée mais **17 % (IC 9-28 %)** à l'audit humain (60 bâtiments) : biais de sélection.
+- **Vision** (48 bâtiments étiquetés appariés) : meilleure cellule 60 % (zero-shot, 3 photos proches) contre 41,7 % pour « toujours autre » ;
+  **aucun écart entre variantes n'est significatif**. Sur les 28 vrais bâtiments : zero-shot 32 %, sonde 46-54 % (tours 10-11/13). Le
+  recadrage sur le bâtiment visé et la pondération par visibilité n'ont pas aidé (la pondération a nui).
+- **Labels humains** : 60 (23 « autre », 15 tours, 9 immeubles, 6 villas, 5 commerces, 2 chantiers). Signification de « autre » = à
+  clarifier (« bâtiment non visible sur la photo » ou « autre type » ?). L'audit de 100-150 bâtiments n'a pas été fait (l'ancien CSV est relu).
+- **GBA vs hauteurs connues** (338 bâtiments) : 0-12 m biais +0,9 / MAE 3,2 ; 12-50 m biais -0,2 / MAE 12,8 ; 50-100 m biais -30 ;
+  plus de 100 m biais -99 m. Fiable sous ~50 m, inutilisable pour les tours.
+- **DEWA** (`Rooftops3_WM`, 3DObject I3S 1.6, EPSG:3857, 5 232 nœuds, **un seul attribut OBJECTID** : la hauteur est dans la géométrie) :
+  21 444 facettes sur le pilote, 2 149 bâtiments couverts, meilleur R2 0,65 (z absolu = centre du nœud + z, p98), pente 0,79, décalage
+  +19 m, RMSE brute 46 m. Insuffisant ; `reports/dewa_vs_known.csv` (v0.5.1) sert à comprendre pourquoi.
+- **Mapillary** : les requêtes par boîtes renvoyaient des résultats partiels (rappel 32 %) ; les tuiles vectorielles z14 sont complètes.
+
+### Décisions déjà prises (ne pas rediscuter)
+- Une hauteur connue (OSM/Overture) n'est jamais remplacée. Les hauteurs GBA sont **ignorées par les règles de classe**.
+- Une prédiction (ML, vision) n'est écrite dans `class` que si la **borne basse de l'IC 95 % de l'exactitude auditée atteint 0,70**.
+- Les labels humains ont priorité absolue (`class_method = human`), réappliqués après tout reclassement.
+- Un test échoue = on corrige avant de poursuivre ; chaque module = fonctions pures testées.
+
+### Backlog priorisé
+1. **DEWA** : analyser `reports/dewa_vs_known.csv` (référence de z, LOD dupliqués, facettes de podium, estimateur), puis obtenir des
+   hauteurs de tours fiables (c'est là que GBA échoue). Terrain (FABDEM) pour le décalage au sol à l'échelle de la ville.
+2. **Audit humain** : `09_audit_sample.py --n 100` -> étiqueter dans le navigateur -> `audit_score.py` ; viser 300 labels ; fixer la définition de « autre ».
+3. **Export 3D** : extrusion LoD1 (emprise + hauteur) vers glTF / OBJ / CityJSON pour Blender, couleurs par classe, premier rendu du pilote.
+4. **Passage à l'échelle** (Dubaï entier) : Overture via CLI sur l'emprise `dubai`, OSM via extrait Geofabrik (pas Overpass), Mapillary en
+   tuiles vectorielles (~1 100 tuiles), GBA (tuile déjà couverte), DEWA (couvre l'émirat) ; traiter par quartiers ; taille de la base.
+5. **Satellite** (objectif d'origine : routes, arbres, bâtiments par segmentation) : Sentinel-2 (10 m) ; attention, les conditions d'Esri
+   World Imagery interdisent le moissonnage de masse et l'entraînement.
+6. Plus tard : KartaView (non intégré), Panoramax (aucune couverture), images Commons, MLflow/DVC, Docker, dépôt public (licences).
+
+### Pièges rencontrés (déjà corrigés, à ne pas refaire)
+- PowerShell : `Unblock-File .\run.ps1` ; `&&` et `export` n'existent pas ; variables d'environnement via `$env:`.
+- DuckDB 2.0 : `executemany` ligne par ligne = ~4 ms/ligne (utiliser Arrow, `register` sur un curseur) ; `ORDER BY random()` interdit dans
+  une fenêtre ; `fetchone()` non consommé bloque `register()` ; une connexion = un seul processus en écriture.
+- Overpass : 406 sans User-Agent ; nœuds : `out body`. Mapillary : grosses tuiles = lentes et partielles ; token masqué dans les logs.
+- Windows cp1252 : le script officiel GBA imprime des emoji (UTF-8 forcé) ; `produce_lod1.py` exige `fiona`.
+- `07_manifest` : ne hacher que des fichiers (data/raw contient des dossiers).
+- scikit-learn 1.9 plante sur des colonnes entièrement vides ; les classes dérivées des étages ne doivent pas servir d'exemples (fuite).
+- Une comparaison de variantes sur 48 labels ne prouve rien : utiliser McNemar (déjà dans `vision_metrics.json`) et la baseline majoritaire.
+
+### Archiver le projet (PowerShell, depuis D:\)
+Code seul, à joindre à une conversation (garde `labels\`, `config.yaml`, `docs\` ; exclut données, venv, secrets) :
+```powershell
+cd D:\
+tar -a -c -f DXB_ATLAS_COMPLET_05_12.zip --exclude .venv --exclude data --exclude logs --exclude reports --exclude mlruns --exclude models --exclude .git --exclude __pycache__ --exclude .ruff_cache --exclude .pytest_cache --exclude .env --exclude "*.duckdb" --exclude "*.parquet" --exclude "*.npz" --exclude "*.log" DXB_ATLAS
+tar -tf DXB_ATLAS_COMPLET_05_12.zip | findstr /i "\.env human_labels"     # doit montrer human_labels.csv et AUCUN .env
+```
+Raccourci : `.\run.ps1 pack` (crée `..\DXB_ATLAS_COMPLET_jj_mm.zip`).
+Sauvegarde avec les données (base DuckDB, caches d'embeddings, fichiers bruts ; sans le cache d'images Mapillary re-téléchargeable) :
+```powershell
+tar -a -c -f DXB_ATLAS_BACKUP_05_12.zip --exclude .venv --exclude mapillary --exclude __pycache__ --exclude .ruff_cache --exclude .pytest_cache --exclude .env DXB_ATLAS
+```
+(`.env` à sauvegarder à part, dans un gestionnaire de mots de passe. Au-delà de quelques Go : `tar -czf DXB_ATLAS_BACKUP_05_12.tar.gz ...`.)
+À joindre en plus à la nouvelle conversation (petits fichiers) : `reports\vision_metrics.json`, `reports\dewa_vs_known.csv`,
+`reports\quality_latest.md`, `logs\pipeline_runs.jsonl`, et la sortie de `.\run.ps1 status`.
+
+### Checklist de sécurité et d'hygiène
+- [ ] Régénérer le jeton Mapillary (collé dans une conversation), le mettre dans `.env` (jamais versionné).
+- [ ] `git ls-files | findstr /i "\.env"` ne doit rien renvoyer ; gitleaks tourne dans la CI.
+- [ ] Licences : GBA hauteurs CC BY-NC 4.0 (non commercial, citer Zhu et al. 2025) ; Mapillary CC BY-SA ; OSM/Overture ODbL ;
+      **couche DEWA : conditions d'utilisation à vérifier avant toute redistribution** (service ArcGIS public, pas forcément open data).
+- [ ] Sauvegarder `labels/human_labels.csv` (commité) et `data/dubai_atlas.duckdb` + `data/media/emb_*.npz` (caches coûteux).
+- [ ] Fermer les PR Dependabot redondantes ; vérifier la CI après chaque push.

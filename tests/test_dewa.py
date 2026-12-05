@@ -30,17 +30,19 @@ def test_dewa_heights_are_calibrated_against_known_and_replace_gba_only(con):
     assert stats["replaced_gba"] == 1 and stats["filled_null"] == 1 and stats["rmse_vs_known"] < 1e-6
 
 
-def test_poor_calibration_marks_heights_unreliable_and_classification_ignores_them(con):
+def test_poor_calibration_leaves_height_untouched(con):
     setup(con)
     con.execute("UPDATE dewa_roofs SET z_rel = 100 - z_rel")                      # toits sans rapport avec les hauteurs connues
     stats = logic.fill_heights_from_dewa(con, min_pairs=3, min_r2=0.7)
-    assert not stats["calibrated"] and stats["height_source"] == "dewa_unreliable"
-    assert con.execute("SELECT height_source FROM buildings WHERE id = 'u'").fetchone()[0] == "dewa_unreliable"
-    con.execute("ALTER TABLE buildings ADD COLUMN raw_class VARCHAR")
-    con.execute("ALTER TABLE buildings ADD COLUMN raw_subtype VARCHAR")
-    con.execute("ALTER TABLE buildings ADD COLUMN num_floors INTEGER")
-    con.execute("ALTER TABLE buildings ADD COLUMN name VARCHAR")
-    con.execute("UPDATE buildings SET height = 150 WHERE id = 'u'")
-    logic.add_area(con, "EPSG:32640")
-    logic.classify_buildings(con)
-    assert con.execute("SELECT class FROM buildings WHERE id = 'u'").fetchone()[0] != "tour"
+    assert not stats["calibrated"] and stats["height_source"] == "non appliquée"
+    rows = {r[0]: r[1:] for r in con.execute("SELECT id, height, height_source FROM buildings").fetchall()}
+    assert rows["u"] == (None, None) and rows["g"] == (10.0, "gba") and rows["k1"] == (20.0, "osm_overture")
+    assert con.execute("SELECT height_dewa FROM buildings WHERE id = 'u'").fetchone()[0] is not None     # valeur brute gardée pour diagnostic
+    assert stats["replaced_gba"] == 0 and stats["filled_null"] == 0
+
+
+def test_best_estimator_is_chosen_by_r2_among_eight(con):
+    setup(con)
+    stats = logic.fill_heights_from_dewa(con, min_pairs=3, min_r2=0.7)
+    assert set(stats["r2_table"]) == {f"z_{r}_{a}" for r in ("rel", "abs") for a in ("p50", "p90", "p98", "max")}
+    assert stats["best_estimator"] in stats["r2_table"] and stats["vs_known_by_bin"]

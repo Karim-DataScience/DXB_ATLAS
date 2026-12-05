@@ -1,10 +1,14 @@
-# Raccourcis PowerShell :  .\run.ps1 setup | ml | vision | heights | gpu | test | run | status | pilot
+# Raccourcis PowerShell :  .\run.ps1 setup | ml | vision | heights | pack | gpu | test | run | status | pilot
 param([Parameter(Position=0)][string]$cmd = "run")
 switch ($cmd) {
   "setup"  { if (-not (Test-Path .venv)) { python -m venv .venv }; .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
              if (-not (Test-Path .env)) { Copy-Item .env.example .env; Write-Host "Edite .env (token Mapillary)" } }
   "vision" { .\.venv\Scripts\python.exe -m pip install -r requirements-vision.txt; .\.venv\Scripts\python.exe -m pip install --upgrade torch torchvision --index-url https://download.pytorch.org/whl/cu128 }
   "heights" { .\.venv\Scripts\python.exe -m pip install -r requirements-heights.txt }
+  "pack"   { $name = Split-Path -Leaf (Get-Location); $zip = "${name}_COMPLET_$(Get-Date -Format dd_MM).zip"
+             Push-Location ..
+             tar -a -c -f $zip --exclude .venv --exclude data --exclude logs --exclude reports --exclude mlruns --exclude models --exclude .git --exclude __pycache__ --exclude .ruff_cache --exclude .pytest_cache --exclude .env --exclude "*.duckdb" --exclude "*.parquet" --exclude "*.npz" --exclude "*.log" $name
+             Pop-Location; Write-Host "Archive : $((Resolve-Path ..).Path)\$zip" }
   "gpu"    { .\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'pas de GPU')" }
   "ml"     { .\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt }
   "test"   { .\.venv\Scripts\python.exe -m ruff check .; .\.venv\Scripts\python.exe -m pytest -q }

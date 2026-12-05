@@ -201,48 +201,58 @@ def fill_heights_from_gba(con, min_overlap=0.5):
 def fill_heights_from_dewa(con, min_pairs=30, min_r2=0.7):
     """Hauteurs depuis les toits de la couche 3D DEWA (table dewa_roofs : une ligne par facette de toit, en lon/lat).
 
-    Par bâtiment : percentile 98 de l'altitude des facettes dont le centre est dans l'emprise. L'altitude de référence (relative au
-    centre du nœud ou absolue) et le décalage au sol ne sont pas connus : on les ÉTALONNE par régression contre les hauteurs
-    connues (OSM/Overture). Si l'ajustement est mauvais (n < min_pairs ou R2 < min_r2), les hauteurs sont marquées
-    'dewa_unreliable' (ignorées par la classification). Ne remplace jamais une hauteur connue ; remplace les hauteurs GBA.
+    Par bâtiment, 8 estimateurs de l'altitude du toit : {relative au centre du nœud, absolue} x {médiane, p90, p98, max}.
+    La référence de z, l'estimateur et le décalage au sol sont inconnus : on choisit le meilleur par R2 contre les hauteurs connues
+    (OSM/Overture) puis on ÉTALONNE par régression. Si l'ajustement est mauvais (n < min_pairs ou R2 < min_r2), `height` n'est PAS
+    modifiée : la valeur brute reste seulement dans `height_dewa` (diagnostic). Sinon, les bâtiments sans hauteur connue reçoivent
+    la hauteur étalonnée (source 'dewa'), y compris à la place d'une hauteur GBA. Une hauteur connue n'est jamais remplacée.
     """
-    con.execute("""
+    cols = [f"z_{ref}_{agg}" for ref in ("rel", "abs") for agg in ("p50", "p90", "p98", "max")]
+    sel = ", ".join(f"quantile_cont(r.z_rel{' + r.cz' if ref == 'abs' else ''}, {q}) AS z_{ref}_{agg}"
+                    for ref in ("rel", "abs") for agg, q in (("p50", 0.5), ("p90", 0.9), ("p98", 0.98), ("max", 1.0)))
+    con.execute(f"""
     CREATE OR REPLACE TEMP TABLE dewa_b AS
     WITH bb AS (SELECT id, geom, ST_XMin(geom) AS x0, ST_XMax(geom) AS x1, ST_YMin(geom) AS y0, ST_YMax(geom) AS y1 FROM buildings)
-    SELECT bb.id AS bid, count(*) AS n_facets, sum(r.area_m2) AS roof_area,
-           quantile_cont(r.z_rel, 0.98) AS z_rel98, quantile_cont(r.z_rel + r.cz, 0.98) AS z_abs98
+    SELECT bb.id AS bid, count(*) AS n_facets, sum(r.area_m2) AS roof_area, {sel}
     FROM bb JOIN dewa_roofs r ON r.lon BETWEEN bb.x0 AND bb.x1 AND r.lat BETWEEN bb.y0 AND bb.y1
          AND ST_Contains(bb.geom, ST_Point(r.lon, r.lat))
     GROUP BY bb.id;
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS height_source VARCHAR;
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS height_dewa DOUBLE;
+    ALTER TABLE buildings ADD COLUMN IF NOT EXISTS height_gba DOUBLE;
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS roof_area_m2 DOUBLE;
     UPDATE buildings SET height_source = 'osm_overture' WHERE height IS NOT NULL AND height_source IS NULL;
     UPDATE buildings SET roof_area_m2 = d.roof_area FROM dewa_b d WHERE buildings.id = d.bid;
     """)
-    n, r2_rel, r2_abs = con.execute("""SELECT count(*), regr_r2(b.height, d.z_rel98), regr_r2(b.height, d.z_abs98)
-        FROM dewa_b d JOIN buildings b ON b.id = d.bid WHERE b.height_source = 'osm_overture'""").fetchone()
-    col = "z_abs98" if (r2_abs or 0) > (r2_rel or 0) else "z_rel98"
+    known = "FROM dewa_b d JOIN buildings b ON b.id = d.bid WHERE b.height_source = 'osm_overture'"
+    r = con.execute("SELECT count(*), " + ", ".join(f"regr_r2(b.height, d.{c})" for c in cols) + " " + known).fetchone()
+    n = int(r[0] or 0)
+    r2_table = {c: (None if v is None else round(v, 3)) for c, v in zip(cols, r[1:])}
+    best = max(cols, key=lambda c: -1 if r2_table[c] is None else r2_table[c])
     slope, intercept, r2 = (None, None, None)
-    if n and n >= 2:
-        slope, intercept, r2 = con.execute(f"""SELECT regr_slope(b.height, d.{col}), regr_intercept(b.height, d.{col}), regr_r2(b.height, d.{col})
-            FROM dewa_b d JOIN buildings b ON b.id = d.bid WHERE b.height_source = 'osm_overture'""").fetchone()
-    good = bool(n and n >= min_pairs and r2 is not None and r2 >= min_r2 and slope and slope > 0)
-    expr = f"{slope} * d.{col} + {intercept}" if good else f"d.{col}"
+    if n >= 2:
+        slope, intercept, r2 = con.execute(
+            f"SELECT regr_slope(b.height, d.{best}), regr_intercept(b.height, d.{best}), regr_r2(b.height, d.{best}) {known}").fetchone()
+    good = bool(n >= min_pairs and r2 is not None and r2 >= min_r2 and slope and slope > 0)
+    expr = f"{slope} * d.{best} + {intercept}" if good else f"d.{best}"
     con.execute(f"UPDATE buildings SET height_dewa = {expr} FROM dewa_b d WHERE buildings.id = d.bid")
-    rmse = con.execute("""SELECT sqrt(avg(power(b.height_dewa - b.height, 2))), avg(b.height_dewa - b.height)
-        FROM buildings b WHERE b.height_source = 'osm_overture' AND b.height_dewa IS NOT NULL""").fetchone()
-    src = "dewa" if good else "dewa_unreliable"
-    gba_before = con.execute("SELECT count(*) FROM buildings WHERE height_source = 'gba' AND height_dewa IS NOT NULL").fetchone()[0]
-    null_before = con.execute("SELECT count(*) FROM buildings WHERE height IS NULL AND height_dewa IS NOT NULL").fetchone()[0]
-    con.execute(f"""UPDATE buildings SET height = height_dewa, height_source = '{src}'
-                    WHERE height_dewa IS NOT NULL AND height_dewa > 0 AND height_source IS DISTINCT FROM 'osm_overture'""")
-    return {"dewa_buildings": con.execute("SELECT count(*) FROM dewa_b").fetchone()[0], "known_pairs": int(n or 0),
-            "z_reference": "absolue (centre du nœud + z)" if col == "z_abs98" else "relative au centre du nœud",
-            "r2_rel": None if r2_rel is None else round(r2_rel, 3), "r2_abs": None if r2_abs is None else round(r2_abs, 3),
+    rm = con.execute("""SELECT sqrt(avg(power(height_dewa - height, 2))), avg(height_dewa - height) FROM buildings
+                        WHERE height_source = 'osm_overture' AND height_dewa IS NOT NULL""").fetchone()
+    bins = {x[0]: {"n": x[1], "bias": round(x[2], 1), "mae": round(x[3], 1)} for x in con.execute("""
+        SELECT CASE WHEN height <= 12 THEN '0-12' WHEN height <= 50 THEN '12-50' WHEN height <= 100 THEN '50-100' ELSE '100+' END,
+               count(*), avg(height_dewa - height), avg(abs(height_dewa - height))
+        FROM buildings WHERE height_source = 'osm_overture' AND height_dewa IS NOT NULL GROUP BY 1""").fetchall()}
+    replaced_gba = filled_null = 0
+    if good:
+        replaced_gba = con.execute("SELECT count(*) FROM buildings WHERE height_source = 'gba' AND height_dewa > 0").fetchone()[0]
+        filled_null = con.execute("SELECT count(*) FROM buildings WHERE height IS NULL AND height_dewa > 0").fetchone()[0]
+        con.execute("""UPDATE buildings SET height = height_dewa, height_source = 'dewa'
+                       WHERE height_dewa IS NOT NULL AND height_dewa > 0 AND height_source IS DISTINCT FROM 'osm_overture'""")
+    return {"dewa_buildings": con.execute("SELECT count(*) FROM dewa_b").fetchone()[0], "known_pairs": n,
+            "best_estimator": best, "r2_table": r2_table,
             "calibration_slope": None if slope is None else round(slope, 3),
             "calibration_intercept": None if intercept is None else round(intercept, 2),
-            "calibration_r2": None if r2 is None else round(r2, 3), "calibrated": good, "height_source": src,
-            "rmse_vs_known": None if rmse[0] is None else round(rmse[0], 2),
-            "bias_vs_known": None if rmse[1] is None else round(rmse[1], 2),
-            "replaced_gba": gba_before, "filled_null": null_before}
+            "calibration_r2": None if r2 is None else round(r2, 3), "calibrated": good,
+            "height_source": "dewa" if good else "non appliquée",
+            "rmse_vs_known": None if rm[0] is None else round(rm[0], 2), "bias_vs_known": None if rm[1] is None else round(rm[1], 2),
+            "vs_known_by_bin": bins, "replaced_gba": replaced_gba, "filled_null": filled_null}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1
+- DEWA sur Marina : 21 444 facettes, 2 149 bâtiments couverts, mais étalonnage insuffisant (369 paires, R2 0,65, pente 0,79,
+  décalage +19 m, RMSE brute 46 m). **Défaut corrigé** : en cas d'étalonnage insuffisant, la v0.5.0 remplaçait quand même 1 579
+  hauteurs GBA (fiables sous 50 m) par des valeurs DEWA non étalonnées. `height` n'est désormais modifiée que si l'ajustement est bon ;
+  sinon la valeur brute reste dans `height_dewa` (diagnostic).
+- 8 estimateurs de toit comparés (relatif/absolu x médiane/p90/p98/max) ; `reports/dewa_vs_known.csv` pour analyser les écarts.
+- `docs/HANDOFF.md` (passation), `.\run.ps1 pack` (archive du projet sans données ni secrets).
+
 ## 0.5.0
 - **Couche 3D DEWA exploitée** : la SLPK (`Rooftops3_WM`, 3DObject, I3S 1.6, 5 232 nœuds, EPSG:3857) ne contient que l'attribut OBJECTID ;
   la hauteur est donc déduite de la géométrie des toits. `13_ingest_dewa` décode les tampons de sommets (`i3s_geom.py`), extrait une

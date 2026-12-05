@@ -56,6 +56,10 @@ Cible : ~300 labels. Chaque nouvel audit améliore la sonde et l'empilement ; ga
 Les labels humains (`labels/human_labels.csv`, versionné dans Git) sont appliqués en priorité par 03 et servent d'exemples à 08.
 Mapillary : les tuiles déjà récupérées sont mises en cache ; `python src\04_harvest_media.py --refresh` pour tout refaire.
 
+## Archiver / passer la main
+`.\run.ps1 pack` crée `..\DXB_ATLAS_COMPLET_jj_mm.zip` (code, config, `labels/`, docs ; sans `.venv`, `data`, `logs`, `reports`, `.env`).
+Passation vers une nouvelle conversation : voir [docs/HANDOFF.md](docs/HANDOFF.md).
+
 ## Observabilité (DevOps)
 - **Logs** : `logs/atlas.jsonl` (JSON, rotation), un `run_id` commun à toute l'exécution. Tokens et webhooks masqués automatiquement.
 - **Suivi des runs** : `logs/pipeline_runs.jsonl` (statut ok / degraded / failed, durée, métriques, erreur) ; `--status` les résume.

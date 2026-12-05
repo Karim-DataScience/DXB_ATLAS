@@ -55,7 +55,7 @@ def main():
             by_name = {(i.get("name") or "").lower(): i.get("key") for i in infos}
             if args.list or not (args.fields or args.all):
                 for i in infos:
-                    log.info("champ %s -> clé %s (%s)", i.get("name"), i.get("key"), (i.get("attributeValues") or {}).get("valueType"))
+                    log.info("champ %s -> clé %s (%s)", i.get("name"), i.get("key"), (i.get("attributeValues") or i.get("objectIds") or {}).get("valueType"))
                 rec["metrics"] = {"fields": [i.get("name") for i in infos]}
                 return
             if args.all:

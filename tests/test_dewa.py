@@ -1,0 +1,46 @@
+import logic
+
+
+def wkt_square(lon, lat, d=0.0003):
+    return f"POLYGON(({lon} {lat},{lon + d} {lat},{lon + d} {lat + d},{lon} {lat + d},{lon} {lat}))"
+
+
+def setup(con):
+    con.execute("CREATE TABLE buildings (id VARCHAR, height DOUBLE, height_source VARCHAR, geom GEOMETRY)")
+    con.execute("CREATE TABLE dewa_roofs (fid BIGINT, lon DOUBLE, lat DOUBLE, z_rel DOUBLE, cz DOUBLE, area_m2 DOUBLE)")
+    # 4 bâtiments à hauteur connue (toit = hauteur + 2 m), 1 inconnu (toit 52), 1 hauteur GBA (toit 32), 1 sans facette
+    spec = [("k1", 20.0, "osm_overture", 22.0), ("k2", 30.0, "osm_overture", 32.0), ("k3", 40.0, "osm_overture", 42.0),
+            ("k4", 60.0, "osm_overture", 62.0), ("u", None, None, 52.0), ("g", 10.0, "gba", 32.0), ("n", None, None, None)]
+    for i, (bid, h, src, roof) in enumerate(spec):
+        lon = 55.10 + i * 0.001
+        con.execute("INSERT INTO buildings VALUES (?, ?, ?, ST_GeomFromText(?))", [bid, h, src, wkt_square(lon, 25.0)])
+        if roof is not None:
+            for j in (1, 2):
+                con.execute("INSERT INTO dewa_roofs VALUES (?, ?, ?, ?, 0.0, 30.0)", [i * 10 + j, lon + 0.0001 * j, 25.0001 * 1, roof])
+
+
+def test_dewa_heights_are_calibrated_against_known_and_replace_gba_only(con):
+    setup(con)
+    stats = logic.fill_heights_from_dewa(con, min_pairs=3, min_r2=0.7)
+    assert stats["calibrated"] and stats["known_pairs"] == 4 and stats["height_source"] == "dewa"
+    assert abs(stats["calibration_slope"] - 1.0) < 1e-6 and abs(stats["calibration_intercept"] + 2.0) < 1e-6
+    rows = {r[0]: r[1:] for r in con.execute("SELECT id, height, height_source FROM buildings").fetchall()}
+    assert rows["u"] == (50.0, "dewa") and rows["g"] == (30.0, "dewa")           # inconnu rempli, GBA remplacée
+    assert rows["k2"] == (30.0, "osm_overture") and rows["n"] == (None, None)    # connu intact, sans facette = sans hauteur
+    assert stats["replaced_gba"] == 1 and stats["filled_null"] == 1 and stats["rmse_vs_known"] < 1e-6
+
+
+def test_poor_calibration_marks_heights_unreliable_and_classification_ignores_them(con):
+    setup(con)
+    con.execute("UPDATE dewa_roofs SET z_rel = 100 - z_rel")                      # toits sans rapport avec les hauteurs connues
+    stats = logic.fill_heights_from_dewa(con, min_pairs=3, min_r2=0.7)
+    assert not stats["calibrated"] and stats["height_source"] == "dewa_unreliable"
+    assert con.execute("SELECT height_source FROM buildings WHERE id = 'u'").fetchone()[0] == "dewa_unreliable"
+    con.execute("ALTER TABLE buildings ADD COLUMN raw_class VARCHAR")
+    con.execute("ALTER TABLE buildings ADD COLUMN raw_subtype VARCHAR")
+    con.execute("ALTER TABLE buildings ADD COLUMN num_floors INTEGER")
+    con.execute("ALTER TABLE buildings ADD COLUMN name VARCHAR")
+    con.execute("UPDATE buildings SET height = 150 WHERE id = 'u'")
+    logic.add_area(con, "EPSG:32640")
+    logic.classify_buildings(con)
+    assert con.execute("SELECT class FROM buildings WHERE id = 'u'").fetchone()[0] != "tour"

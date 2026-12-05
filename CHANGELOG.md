@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+- **Couche 3D DEWA exploitée** : la SLPK (`Rooftops3_WM`, 3DObject, I3S 1.6, 5 232 nœuds, EPSG:3857) ne contient que l'attribut OBJECTID ;
+  la hauteur est donc déduite de la géométrie des toits. `13_ingest_dewa` décode les tampons de sommets (`i3s_geom.py`), extrait une
+  facette par entité, la rattache au bâtiment qui la contient, et **étalonne** l'altitude contre les hauteurs connues (régression) ;
+  hauteur DEWA = source `dewa` (ou `dewa_unreliable` si l'ajustement est mauvais, ignorée pour classer). Remplace les hauteurs GBA.
+- Mesure GBA par tranche de hauteur connue : 0-12 m biais +0,9 / MAE 3,2 ; 12-50 m biais -0,2 / MAE 12,8 ; 50-100 m biais -30 ;
+  plus de 100 m biais -99 : fiable sous ~50 m, inutilisable pour les tours.
+- Correctif : l'attribut OBJECTID I3S 1.6 est décrit par `objectIds` (et non `attributeValues`).
+
 ## 0.4.2
 - **Hauteurs GBA mesurées sur Dubaï** (338 bâtiments ayant aussi une hauteur connue) : biais -49,8 m, MAE 53 m, RMSE 76 m : GBA
   sous-estime fortement. Effet pervers constaté : « villa_maison » passait de 319 à 1 357 (hauteurs GBA faibles = règle « bâtiment bas »).

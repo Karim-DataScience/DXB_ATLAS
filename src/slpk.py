@@ -32,7 +32,7 @@ def read_json(zf, name):
 
 def parse_attribute(buf, info):
     """Valeurs d'un tampon d'attribut I3S (numérique ou chaîne). `info` : entrée d'attributeStorageInfo."""
-    vt = (info.get("attributeValues") or {}).get("valueType")
+    vt = (info.get("attributeValues") or info.get("objectIds") or {}).get("valueType")
     (count,) = struct.unpack_from("<I", buf, 0)
     if vt == "String":
         off = 8                                           # en-tête : nombre d'éléments, octets de valeurs
@@ -79,7 +79,7 @@ def inspect_archive(zf, n_samples=3):
            "layer": _trim({k: layer.get(k) for k in ("layerType", "name", "version", "spatialReference", "heightModelInfo",
                                                     "fullExtent", "store", "geometryDefinitions", "capabilities", "sublayers")
                            if k in layer}),
-           "attribute_fields": [{"key": i.get("key"), "name": i.get("name"), "type": (i.get("attributeValues") or {}).get("valueType")}
+           "attribute_fields": [{"key": i.get("key"), "name": i.get("name"), "type": (i.get("attributeValues") or i.get("objectIds") or {}).get("valueType")}
                                 for i in infos],
            "layer_fields": {k: v.get("type") for k, v in fields.items()}, "samples": []}
     shown = 0

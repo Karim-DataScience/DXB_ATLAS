@@ -71,3 +71,18 @@ def test_dewa_heights_ignored_by_classes_unless_enabled(con):
     assert dict(con.execute("SELECT id, class FROM buildings").fetchall()) == {"a": "inconnu", "b": "tour"}
     logic.classify_buildings(con, use_dewa=True)
     assert dict(con.execute("SELECT id, class FROM buildings").fetchall()) == {"a": "tour", "b": "tour"}
+
+
+def test_prism_estimators_beat_absolute_altitude_when_ground_varies(con):
+    """Sol à des altitudes différentes : l'altitude absolue du toit n'est pas la hauteur, toit - base l'est (prismes DEWA)."""
+    con.execute("CREATE TABLE buildings (id VARCHAR, height DOUBLE, height_source VARCHAR, geom GEOMETRY)")
+    con.execute("CREATE TABLE dewa_roofs (fid BIGINT, lon DOUBLE, lat DOUBLE, z_rel DOUBLE, z_min DOUBLE, cz DOUBLE, area_m2 DOUBLE)")
+    for i in range(40):
+        h, ground = 20.0 + 3 * i, 15.0 * (i % 4)
+        lon = 55.10 + i * 0.001
+        con.execute("INSERT INTO buildings VALUES (?, ?, 'osm_overture', ST_GeomFromText(?))", [f"k{i}", h, wkt_square(lon, 25.0)])
+        con.execute("INSERT INTO dewa_roofs VALUES (?, ?, ?, ?, ?, 0.0, 30.0)", [i, lon + 0.0001, 25.0001, ground + h, ground])
+    stats = logic.fill_heights_from_dewa(con, min_pairs=30, min_tol_lower=0.6)
+    assert stats["best_estimator"] in ("h_ent_max", "h_ent_p98", "h_span") and stats["calibrated"]
+    assert stats["cv_tol"] == 1.0 and abs(stats["calibration_slope"] - 1.0) < 1e-6 and abs(stats["calibration_intercept"]) < 1e-6
+    assert stats["tol_table"]["z_abs_max"]["cv_tol"] < 0.9               # l'altitude absolue seule se trompe

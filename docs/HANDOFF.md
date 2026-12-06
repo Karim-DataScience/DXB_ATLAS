@@ -1,4 +1,4 @@
-# PASSATION — dxb-atlas (version 0.6.3, 6 décembre 2026)
+# PASSATION — dxb-atlas (version 0.6.4, 6 décembre 2026)
 
 ## A. Message à coller au début de la nouvelle conversation
 ```
@@ -30,7 +30,7 @@ Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous l
 routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
 (confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
 
-### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 à pousser)
+### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 poussé ; v0.6.4 à pousser)
 | Étape | Rôle | Statut sur le pilote |
 |---|---|---|
 | 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
@@ -73,7 +73,7 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 - Un test échoue = on corrige avant de poursuivre ; chaque module = fonctions pures testées.
 
 ### Backlog priorisé
-1. **DEWA** (calibré, marge de 0,017 sur la borne 0,60) : comprendre les tours sous-estimées (sommet absent :
+1. **DEWA** : couche de prismes (murs 82 %), millésime ~2019 confirmé (22 tours récentes absentes) ; v0.6.4 teste les estimateurs de hauteur de prisme. Prochaine étape probable : export direct des prismes DEWA (parties podium + tour) complété par Overture pour les bâtiments récents. (calibré, marge de 0,017 sur la borne 0,60) : comprendre les tours sous-estimées (sommet absent :
    dédoublonnage « nœud le plus profond » par fid ? facettes hors emprise ?). Auditer des bâtiments SANS hauteur connue avant
    `dewa_in_classes: true`. Terrain (FABDEM) pour le décalage au sol à l'échelle de la ville.
 2. **Audit humain** : `09_audit_sample.py --n 100` -> étiqueter dans le navigateur -> `audit_score.py` ; viser 300 labels ; fixer la définition de « autre ».

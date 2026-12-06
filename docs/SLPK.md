@@ -31,3 +31,10 @@ choisir le seuil**, donc optimiste).
   (`reports\\dewa_gaps.csv`), tours alors en construction sous-estimées (`reports\\dewa_vs_known.csv`, colonne `name`).
 - Conditions d'utilisation : non vérifiées (service public, pas forcément open data). Une vidéo immobilière promotionnelle est plus proche d'un usage
   commercial que d'un usage de recherche : à clarifier AVANT de publier (même remarque pour GBA, CC BY-NC).
+
+## Mesuré le 6 décembre (slpk_mesh_check, run v0.6.3)
+- La couche est faite de **prismes** : 82,4 % de l'aire en murs, 17,6 % en toits plats, 0 % de pentes. « Facette de toit » (docs antérieures) est inexact :
+  une entité = une partie de bâtiment extrudée de `z_min` (base) à `z_max` (toit). Pas de texture.
+- Millésime : les 22 bâtiments connus de >= 100 m sans DEWA sont récents (Ciel Tower, Address Jumeirah Resort, Marina Gate 2/3, Vue de Lac, LIV Lux…).
+- Piste v0.7 : exporter directement les prismes DEWA là où ils existent (parties de hauteurs différentes : podium + tour) et compléter avec les emprises
+  Overture extrudées (OSM/Overture) pour les bâtiments récents absents de la couche.

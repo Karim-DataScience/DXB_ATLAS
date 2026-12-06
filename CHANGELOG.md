@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.4
+- **Nature de la couche DEWA établie** (`slpk_mesh_check`, 9 nœuds, 52 720 triangles, 245 entités) : `Rooftops3_WM`, 3DObject / MeshPyramid I3S 1.6,
+  **82,4 % de l'aire en murs, 17,6 % en toits, 0 % de pentes**, sans texture (attributs : position, normale, UV, couleur), étendue verticale médiane
+  d'une entité 23,5 m. Ce sont des **prismes (emprise extrudée, toit plat), pas des toits seuls** : le nom de la couche et mes docs (« facettes de
+  toit ») étaient trompeurs. Conséquence : la couche est du LoD1 (comme mon export) mais avec des PARTIES de hauteurs différentes (podium + tour).
+- **Millésime confirmé** (`dewa_gaps.csv`, 75 bâtiments à hauteur connue sans DEWA, dont 22 de >= 100 m) : Ciel Tower (377 m), Address Jumeirah
+  Resort (303), Marina Gate 2 et 3, Vue de Lac, LIV Lux, Cavalli Tower, Sobha Seahaven, Viewz by Danube… : constructions récentes ou en chantier. 13 des 75
+  sont déjà classés `chantier`. La couche ne couvre donc pas les bâtiments récents ; OSM/Overture reste la référence actuelle.
+- 3 nouveaux estimateurs « hauteur de prisme » dans `fill_heights_from_dewa` (`h_ent_max`, `h_ent_p98` = toit - base de l'entité, `h_span` = sommet
+  - base la plus basse du bâtiment) : indépendants de l'altitude du sol, utilisent `z_min` déjà présent dans ton cache `dewa_roofs`. La validation
+  croisée choisit le meilleur parmi 11 ; si aucun ne bat `z_abs_max`, rien ne change. Test avec sol variable (l'altitude absolue y échoue).
+- Run v0.6.3 : 88 tests OK ; résultats DEWA inchangés (0,662 ; borne basse 0,612) ; `slpk_mesh_check` en 2,1 s.
+
 ## 0.6.3
 - **Rendu v0.6.2 validé** (captures Blender du 6 décembre) : 71 emprises cachées écartées (`hidden_pruned`), 2 587 bâtiments, 46 372 triangles,
   plus de pointillés visibles sur les façades. `overlap_near_equal_area` = 0 : aucun doublon à aires égales, ce sont des parties imbriquées.

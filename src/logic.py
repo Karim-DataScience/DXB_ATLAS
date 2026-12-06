@@ -207,7 +207,8 @@ def fill_heights_from_gba(con, min_overlap=0.5):
 def fill_heights_from_dewa(con, min_pairs=30, min_tol_lower=0.6):
     """Hauteurs depuis les toits de la couche 3D DEWA (table dewa_roofs : une ligne par facette de toit, en lon/lat).
 
-    Par bâtiment, 8 estimateurs de l'altitude du toit : {relative au centre du nœud, absolue} x {médiane, p90, p98, max}.
+    Par bâtiment, 8 estimateurs de l'altitude du toit : {relative au centre du nœud, absolue} x {médiane, p90, p98, max}, + 3 estimateurs de
+    hauteur de prisme (toit - base) quand z_min est disponible.
     La référence de z, l'estimateur et le décalage au sol sont inconnus : on choisit le meilleur contre les hauteurs connues
     (OSM/Overture) puis on ÉTALONNE par régression ROBUSTE (Huber, cf. calib.py : ~10 % de paires aberrantes faussaient les moindres
     carrés). L'estimateur est jugé hors échantillon (validation croisée) sur la part de bâtiments dont l'erreur reste dans
@@ -219,6 +220,13 @@ def fill_heights_from_dewa(con, min_pairs=30, min_tol_lower=0.6):
     cols = [f"z_{ref}_{agg}" for ref in ("rel", "abs") for agg in ("p50", "p90", "p98", "max")]
     sel = ", ".join(f"quantile_cont(r.z_rel{' + r.cz' if ref == 'abs' else ''}, {q}) AS z_{ref}_{agg}"
                     for ref in ("rel", "abs") for agg, q in (("p50", 0.5), ("p90", 0.9), ("p98", 0.98), ("max", 1.0)))
+    # La couche DEWA contient des PRISMES (murs + toit plat, 82 % de l'aire en murs, 0 % de pentes : slpk_mesh_check) : z_min est la base de
+    # l'entité. Estimateurs « hauteur du prisme » (toit - base), indépendants de l'altitude du sol : h_ent_max / h_ent_p98 (hauteur propre de
+    # l'entité la plus haute) et h_span (sommet le plus haut - base la plus basse du bâtiment). Absents si dewa_roofs n'a pas z_min.
+    if "z_min" in {r[0] for r in con.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'dewa_roofs'").fetchall()}:
+        cols += ["h_ent_max", "h_ent_p98", "h_span"]
+        sel += (", max(r.z_rel - r.z_min) AS h_ent_max, quantile_cont(r.z_rel - r.z_min, 0.98) AS h_ent_p98, "
+                "max(r.z_rel + r.cz) - min(r.z_min + r.cz) AS h_span")
     con.execute(f"""
     CREATE OR REPLACE TEMP TABLE dewa_b AS
     WITH bb AS (SELECT id, geom, ST_XMin(geom) AS x0, ST_XMax(geom) AS x1, ST_YMin(geom) AS y0, ST_YMax(geom) AS y1 FROM buildings)

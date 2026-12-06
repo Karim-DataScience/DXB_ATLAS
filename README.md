@@ -24,9 +24,13 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 | 04_harvest_media | Mapillary, Panoramax, Wikidata (sources isolées) | optionnelle |
 | 05_link_media | photo -> façade, monument -> bâtiment, file de revue | critique |
 | 08_ml_classify | classifieur géométrique pour les « inconnu » (scikit-learn requis) | optionnelle |
+| 14_export_3d | export 3D LoD1 (GLB / OBJ) pour Blender, voir [docs/EXPORT.md](docs/EXPORT.md) | optionnelle |
 | 06_quality_checks | contrôles qualité à seuils (config.yaml) | échec si seuil « fail » |
 | 09_audit_sample (manuel) | page HTML d'audit : tu vérifies ~60 bâtiments classés par ML sur photo | optionnelle |
 | 07_manifest | traçabilité : hashes des données brutes, versions, commit Git | critique |
+
+## Export 3D
+    .\run.ps1 export     # exports\\<zone>_lod1.glb : emprises extrudées, couleurs par classe (docs/EXPORT.md)
 
 ## Couche 3D DEWA (SLPK)
     python src\inspect_slpk.py                 # structure et champs de Dubai_3D.slpk -> reports\slpk_inspect.json

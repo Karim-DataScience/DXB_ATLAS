@@ -92,3 +92,12 @@ ml:
   apply_requires_audit: true  # n'écrit les prédictions dans `class` que si l'audit humain les valide
   min_audited_accuracy: 0.70  # borne basse (IC 95 %) de l'exactitude auditée exigée
   use_height_floors: false    # les inconnus n'ont presque jamais hauteur/étages : ne pas apprendre dessus
+
+# Export 3D LoD1 (14_export_3d.py) : emprise extrudée jusqu'à la hauteur -> exports/<zone>_lod1.glb (+ .obj/.mtl)
+export:
+  default_height: 6.0      # m, bâtiments sans aucune hauteur (comptés dans les métriques, colorés « defaut » en mode source)
+  min_height: 3.0          # m, plancher (les hauteurs plus basses sont relevées)
+  max_height: 600.0        # m, plafond de sécurité
+  color_by: class          # class | source (origine de la hauteur : osm_overture / dewa / gba / defaut)
+  obj: true                # écrire aussi .obj + .mtl
+

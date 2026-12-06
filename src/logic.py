@@ -273,3 +273,10 @@ def fill_heights_from_dewa(con, min_pairs=30, min_tol_lower=0.6):
             "height_source": "dewa" if good else "non appliquée",
             "rmse_vs_known": None if rm[0] is None else round(rm[0], 2), "bias_vs_known": None if rm[1] is None else round(rm[1], 2),
             "vs_known_by_bin": bins, "replaced_gba": replaced_gba, "filled_null": filled_null}
+
+
+def export_rows(con):
+    """Bâtiments pour l'export 3D : (id, classe, hauteur, source de hauteur, emprise en GeoJSON lon/lat)."""
+    return con.execute("""SELECT id, coalesce(class, 'inconnu'), height, coalesce(height_source, CASE WHEN height IS NULL THEN 'aucune' ELSE 'osm_overture' END),
+                                 ST_AsGeoJSON(geom)
+                          FROM buildings WHERE geom IS NOT NULL ORDER BY id""").fetchall()

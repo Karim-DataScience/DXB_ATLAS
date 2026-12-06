@@ -1,0 +1,90 @@
+"""Étape 14 : export 3D LoD1 (emprise extrudée jusqu'à la hauteur) -> exports/<zone>_lod1.glb (+ .obj / .mtl).
+
+Un maillage par classe (ou par origine de hauteur avec --color-by source : bleu = OSM/Overture, vert = DEWA, orange = GBA, rouge = hauteur par
+défaut). Sol plat à z = 0 (pas de terrain). Les bâtiments sans hauteur prennent `export.default_height` et sont comptés dans les métriques.
+Import Blender : File > Import > glTF 2.0 (.glb) ; échelle : 1 unité = 1 m, centre = centre de la zone.
+    python src\\14_export_3d.py                    # ou .\\run.ps1 export
+    python src\\14_export_3d.py --color-by source   # contrôler d'où vient chaque hauteur
+"""
+import argparse
+import os
+from collections import Counter
+
+import mesh3d
+from common import bbox, connect, get_logger, load_config, path, step, table_exists
+from logic import export_rows
+
+log = get_logger("14_export_3d")
+
+
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode):
+    """rows : (id, classe, hauteur, source, GeoJSON). Retourne (maillages par clé, métriques)."""
+    meshes, src_count = {}, Counter()
+    m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0}
+    xs, ys = [], []
+    for _id, cls, h, src, gj in rows:
+        polys = mesh3d.polygons_from_geojson(gj, lon0, lat0)
+        if not polys:
+            m["no_geometry"] += 1
+            continue
+        hv, dflt = mesh3d.resolve_height(h, default_h, min_h, max_h)
+        key = mesh3d.color_key(cls, src, dflt, mode)
+        mesh = meshes.setdefault(key, mesh3d.Mesh())
+        m["buildings"] += 1
+        m["default_height_used"] += int(dflt)
+        m["max_height_m"] = max(m["max_height_m"], hv)
+        src_count["defaut" if dflt else src] += 1
+        for outer, holes in polys:
+            v, t, ok = mesh3d.extrude(outer, holes, hv)
+            m["polygons"] += 1
+            m["triangulation_failures"] += int(not ok)
+            mesh.add(v, t)
+            xs += [p[0] for p in outer]
+            ys += [p[1] for p in outer]
+    m["triangles"] = sum(x.n_tris for x in meshes.values())
+    m["height_sources"] = dict(src_count)
+    m["extent_m"] = [round(max(xs) - min(xs)), round(max(ys) - min(ys))] if xs else [0, 0]
+    return meshes, m
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--color-by", choices=["class", "source"])
+    ap.add_argument("--default-height", type=float)
+    ap.add_argument("--no-obj", action="store_true")
+    args = ap.parse_args()
+    cfg = load_config()
+    ec = cfg.get("export", {})
+    mode = args.color_by or ec.get("color_by", "class")
+    with step("14_export_3d") as rec:
+        con = connect(cfg)
+        if not table_exists(con, "buildings"):
+            raise RuntimeError("Table buildings absente : lance 03_build_db.py")
+        rows = export_rows(con)
+        con.close()
+        b = bbox(cfg)
+        lon0, lat0 = (b["west"] + b["east"]) / 2, (b["south"] + b["north"]) / 2
+        meshes, m = build_meshes(rows, lon0, lat0, args.default_height if args.default_height is not None else ec.get("default_height", 6.0),
+                                 ec.get("min_height", 3.0), ec.get("max_height", 600.0), mode)
+        if not m["buildings"]:
+            rec["warnings"].append("Aucun bâtiment exporté")
+            return
+        suffix = "" if mode == "class" else f"_{mode}"
+        glb = path("exports", f"{cfg['area']}_lod1{suffix}.glb")
+        m["glb_bytes"] = mesh3d.write_glb(glb, meshes, mode)
+        mesh3d.read_glb_header(glb)                                     # relecture : en-tête et blocs cohérents
+        m["glb"] = os.path.relpath(glb, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace("\\", "/")
+        if ec.get("obj", True) and not args.no_obj:
+            mesh3d.write_obj(glb[:-4] + ".obj", glb[:-4] + ".mtl", meshes, mode)
+        m["color_by"], m["center_lonlat"] = mode, [round(lon0, 5), round(lat0, 5)]
+        share = m["default_height_used"] / m["buildings"]
+        m["default_height_share"] = round(share, 3)
+        if share > 0.2:
+            rec["warnings"].append(f"{m['default_height_used']} bâtiments ({share:.0%}) sans hauteur : hauteur par défaut {ec.get('default_height', 6.0)} m")
+        if m["triangulation_failures"]:
+            rec["warnings"].append(f"{m['triangulation_failures']} emprises mal triangulées (toit partiel) : géométrie invalide ou auto-intersectée")
+        rec["metrics"].update(m)
+
+
+if __name__ == "__main__":
+    main()

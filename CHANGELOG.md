@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.0
+- **Export 3D LoD1** (`14_export_3d.py`, `.\run.ps1 export`, aussi dernière étape optionnelle du pipeline) : chaque emprise est extrudée jusqu'à
+  sa hauteur -> `exports/<zone>_lod1.glb` (+ `.obj` / `.mtl`). Un maillage et un matériau par classe ; `--color-by source` colore par origine de
+  la hauteur (bleu OSM/Overture, vert DEWA, orange GBA, rouge = hauteur par défaut) pour contrôler le rendu. Sol plat, sans plancher, 1 unité =
+  1 m, Y vers le haut (Blender l'importe correctement en Z vers le haut). Bâtiments sans hauteur : `export.default_height` (6 m), comptés dans
+  `default_height_used`. `mesh3d.py` (pur) : projection locale, triangulation en oreilles avec trous (pont), murs sortants, écriture GLB/OBJ.
+- Résultat du run v0.5.2 sur ta machine (73 tests OK) : DEWA **calibré** : `z_abs_max`, part dans la tolérance 0,667, borne basse 0,617
+  (seuil 0,60), pente 0,973, décalage -0,59 m, 1 579 hauteurs GBA remplacées, 201 inconnus remplis, `unknown_dewa_ge100` = 13 (classes
+  inchangées : `dewa_in_classes: false`). Sources de hauteur : dewa 1 780, osm_overture 444, gba 272, aucune 162.
+- **Piège corrigé** : une fois DEWA calibré, `reports/dewa_vs_known.csv` contenait 2 149 lignes dont 1 780 où `known_height` recopiait
+  `height_dewa` (circulaire, inutilisable pour valider). Il ne contient plus que les hauteurs OSM/Overture. `reports/*.csv` et `exports/` ne
+  sont plus versionnés (`git rm --cached reports/dewa_vs_known.csv` si déjà suivi : le commit v0.5.2 n'a enregistré que des fins de ligne).
+- Mesuré, NON livré : remplacer DEWA par GBA quand DEWA <= 45 m. Validation croisée imbriquée sur les 369 paires : 0,699 contre 0,667 dans la
+  tolérance (seuil 45 m choisi à chaque pli), mais McNemar exact p = 0,23 (21 cas gagnés contre 13 perdus) : pas démontré. Dans la bande 12-50 m
+  de l'ancien CSV, DEWA calibré a un biais de +22 m (GBA : -0,2 m) : surveiller les bâtiments de 12 à 50 m.
+
 ## 0.5.2
 - **DEWA : le « R2 = 0,65 » venait de ~10 % de paires aberrantes, pas d'une couche inutilisable.** Analyse de `dewa_vs_known.csv`
   (369 paires, hors cible = rien n'a été relancé) : erreur absolue médiane **8,6 m**, 56 % des bâtiments à moins de 10 m, 64 % à moins de

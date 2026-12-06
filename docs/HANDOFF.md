@@ -1,4 +1,4 @@
-# PASSATION — dxb-atlas (version 0.5.2, 6 décembre 2026)
+# PASSATION — dxb-atlas (version 0.6.0, 6 décembre 2026)
 
 ## A. Message à coller au début de la nouvelle conversation
 ```
@@ -30,14 +30,15 @@ Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous l
 routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
 (confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
 
-### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.1 et v0.5.2 à pousser)
+### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 à pousser)
 | Étape | Rôle | Statut sur le pilote |
 |---|---|---|
 | 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
 | 02_ingest_osm | OSM via Overpass (bâtiments, routes, arbres) | ok, en cache ; Overpass exige un User-Agent |
 | 03_build_db | fusion Overture+OSM, aire, classes par règles, labels humains | ok |
 | 12_ingest_heights | hauteurs GlobalBuildingAtlas (GBA) | ok, voir mesures |
-| 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK) | extrait ; v0.5.2 : étalonnage robuste (à valider par le run) |
+| 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK) | calibré (v0.5.2) : 0,667 dans max(5 m ; 15 %), borne basse 0,617 ; 1 780 hauteurs DEWA |
+| 14_export_3d | emprises extrudées -> GLB / OBJ (Blender) | v0.6.0, NON TESTÉ sur les vraies données |
 | 04_harvest_media | Mapillary (mode `vector` : tuiles z14), Panoramax, Wikidata | ok : 415 533 photos |
 | 10_verify_mapillary | contrôle d'intégrité (rappel sur petites tuiles) | 100 % |
 | 05_link_media | photo -> façade (rayon cap+position), monument -> bâtiment | 171 836 photos liées, 1 642 bâtiments avec photo |
@@ -72,11 +73,11 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 - Un test échoue = on corrige avant de poursuivre ; chaque module = fonctions pures testées.
 
 ### Backlog priorisé
-1. **DEWA** : vérifier le run v0.5.2 (calibré ou non, marge de 0,014 sur la borne). Comprendre les tours sous-estimées (sommet absent :
+1. **DEWA** (calibré, marge de 0,017 sur la borne 0,60) : comprendre les tours sous-estimées (sommet absent :
    dédoublonnage « nœud le plus profond » par fid ? facettes hors emprise ?). Auditer des bâtiments SANS hauteur connue avant
    `dewa_in_classes: true`. Terrain (FABDEM) pour le décalage au sol à l'échelle de la ville.
 2. **Audit humain** : `09_audit_sample.py --n 100` -> étiqueter dans le navigateur -> `audit_score.py` ; viser 300 labels ; fixer la définition de « autre ».
-3. **Export 3D** : extrusion LoD1 (emprise + hauteur) vers glTF / OBJ / CityJSON pour Blender, couleurs par classe, premier rendu du pilote.
+3. **Export 3D** : livré en v0.6.0 (GLB/OBJ). Reste : ouvrir dans Blender et juger le rendu, terrain FABDEM, CityJSON, découpage par quartier.
 4. **Passage à l'échelle** (Dubaï entier) : Overture via CLI sur l'emprise `dubai`, OSM via extrait Geofabrik (pas Overpass), Mapillary en
    tuiles vectorielles (~1 100 tuiles), GBA (tuile déjà couverte), DEWA (couvre l'émirat) ; traiter par quartiers ; taille de la base.
 5. **Satellite** (objectif d'origine : routes, arbres, bâtiments par segmentation) : Sentinel-2 (10 m) ; attention, les conditions d'Esri
@@ -84,6 +85,9 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 6. Plus tard : KartaView (non intégré), Panoramax (aucune couverture), images Commons, MLflow/DVC, Docker, dépôt public (licences).
 
 ### Pièges rencontrés (déjà corrigés, à ne pas refaire)
+- `dewa_vs_known.csv` ne doit contenir que les hauteurs OSM/Overture : une fois DEWA calibré, y inclure les lignes `dewa` le rend circulaire.
+- Régression de Huber : ne pas ré-estimer l'échelle MAD à chaque itération (dérive) ; partir de Theil-Sen, échelle fixée.
+- Les rapports CSV ne sont pas versionnés (fins de ligne CRLF = commits de 2 000 lignes sans contenu).
 - PowerShell : `Unblock-File .\run.ps1` ; `&&` et `export` n'existent pas ; variables d'environnement via `$env:`.
 - DuckDB 2.0 : `executemany` ligne par ligne = ~4 ms/ligne (utiliser Arrow, `register` sur un curseur) ; `ORDER BY random()` interdit dans
   une fenêtre ; `fetchone()` non consommé bloque `register()` ; une connexion = un seul processus en écriture.

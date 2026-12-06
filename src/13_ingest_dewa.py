@@ -103,11 +103,11 @@ def main():
             con.execute("INSERT INTO dewa_meta VALUES (?, ?)", [sig, cfg["area"]])
         stats = fill_heights_from_dewa(con, hc.get("dewa_min_pairs", 30), hc.get("dewa_min_tol_lower", 0.6))
         rec["metrics"].update(stats)
-        # diagnostic : DEWA vs hauteurs connues, à ouvrir dans Excel ou à m'envoyer (nuage de points)
+        # diagnostic : DEWA vs hauteurs connues (OSM/Overture UNIQUEMENT : sinon known_height recopierait height_dewa, circulaire)
         diag = path("reports", "dewa_vs_known.csv").replace("\\", "/")
         con.execute(f"""COPY (SELECT b.id, b.height AS known_height, b.height_gba, b.height_dewa, b.class, b.area_m2, d.n_facets, d.roof_area,
                                d.z_rel_p50, d.z_rel_p90, d.z_rel_p98, d.z_rel_max, d.z_abs_p50, d.z_abs_p90, d.z_abs_p98, d.z_abs_max
-                        FROM buildings b JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture' OR b.height_source = 'dewa'
+                        FROM buildings b JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture'
                         ORDER BY b.height) TO '{diag}' (HEADER, DELIMITER ',')""")
         if not stats["calibrated"]:
             rec["warnings"].append(f"Étalonnage DEWA insuffisant ({stats['known_pairs']} paires, {stats['best_estimator']} : part dans la "

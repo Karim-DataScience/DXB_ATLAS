@@ -20,7 +20,7 @@ log = get_logger("14_export_3d")
 def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
-    m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0}
+    m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None}
     xs, ys = [], []
     for _id, cls, h, src, gj in rows:
         if _id in hidden:
@@ -35,7 +35,8 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
         mesh = meshes.setdefault(key, mesh3d.Mesh())
         m["buildings"] += 1
         m["default_height_used"] += int(dflt)
-        m["max_height_m"] = max(m["max_height_m"], hv)
+        if hv > m["max_height_m"]:
+            m["max_height_m"], m["tallest"] = hv, [_id, src, "defaut" if dflt else "mesuree"]
         src_count["defaut" if dflt else src] += 1
         for outer, holes in polys:
             v, t, ok = mesh3d.extrude(outer, holes, hv)

@@ -249,7 +249,7 @@ def fill_heights_from_dewa(con, min_pairs=30, min_tol_lower=0.6):
     if n >= 2:
         pairs = np.array(con.execute("SELECT b.height, " + ", ".join(f"d.{c}" for c in cols) + " " + known).fetchall(), dtype=float)
         tol_table = {c: calib.evaluate_estimator(pairs[:, i + 1], pairs[:, 0]) for i, c in enumerate(cols)}
-        best = calib.pick_estimator(tol_table)
+        best = calib.pick_with_burden_of_proof(tol_table)
         ev = tol_table[best]
         slope, intercept = ev["slope"], ev["intercept"]
     r2 = r2_table.get(best)

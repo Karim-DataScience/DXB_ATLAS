@@ -38,3 +38,5 @@ choisir le seuil**, donc optimiste).
 - Millésime : les 22 bâtiments connus de >= 100 m sans DEWA sont récents (Ciel Tower, Address Jumeirah Resort, Marina Gate 2/3, Vue de Lac, LIV Lux…).
 - Piste v0.7 : exporter directement les prismes DEWA là où ils existent (parties de hauteurs différentes : podium + tour) et compléter avec les emprises
   Overture extrudées (OSM/Overture) pour les bâtiments récents absents de la couche.
+- Run v0.6.4 : les estimateurs « hauteur de prisme » (toit - base) sont identiques à l'altitude absolue du toit sur les 369 paires : la base des prismes est
+  à z = 0 (déduit, non vérifié directement). Ne pas en attendre un gain ; voir `reports\\dewa_height_conflicts.csv` pour les cas où ils divergent.

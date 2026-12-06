@@ -128,3 +128,17 @@ def evaluate_estimator(x, known, abs_tol=5.0, rel_tol=0.15, folds=5, repeats=10)
 def pick_estimator(table):
     """Meilleur estimateur : plus grande part dans la tolérance (hors échantillon), puis plus petite erreur médiane."""
     return max(table, key=lambda c: (round(table[c]["cv_tol"], 6), -table[c]["cv_med_ae"]))
+
+
+def pick_with_burden_of_proof(table, challenger_prefix="h_", min_gain=0.01):
+    """Meilleur estimateur « de base » ; un challenger (préfixe `challenger_prefix`) ne le remplace que s'il gagne >= `min_gain` de part dans la
+    tolérance. Évite qu'un ex æquo (au 6e chiffre) fasse passer un estimateur plus risqué : en v0.6.4, `h_ent_max` ex æquo avec `z_abs_max` sur
+    les 369 paires connues a gonflé un bâtiment inconnu à 516 m."""
+    base = {c: v for c, v in table.items() if not c.startswith(challenger_prefix)}
+    chall = {c: v for c, v in table.items() if c.startswith(challenger_prefix)}
+    best = pick_estimator(base)
+    if chall:
+        c = pick_estimator(chall)
+        if table[c]["cv_tol"] >= table[best]["cv_tol"] + min_gain:
+            best = c
+    return best

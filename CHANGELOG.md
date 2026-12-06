@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.5
+- **Régression de v0.6.4 corrigée** : les 3 estimateurs de prisme (`h_ent_max`, `h_ent_p98`, `h_span`) ont donné sur les 369 paires connues EXACTEMENT
+  les mêmes scores que `z_abs_max` (part dans la tolérance 0,662 ; erreur médiane 7,941 ; R2 0,653 pour les trois). Lecture (déduite des
+  scores identiques, non vérifiée directement) : la base des prismes est à z = 0 absolu (z_min = -cz) : la hauteur est l'altitude absolue du toit,
+  pas de décalage de sol ; `z_min` n'apporte rien sur ces paires. Mais `h_ent_max` a été retenu sur un ex æquo et `max_height_m` de l'export est
+  passé de 445 à 516 m : au moins un bâtiment SANS hauteur connue a été gonflé (aucun bâtiment de la zone ne mesure 516 m ; probable prisme qui
+  descend sous zéro, non vérifié).
+- **Charge de la preuve** : un estimateur de prisme ne remplace l'estimateur de base que s'il gagne >= 0,01 de part dans la tolérance
+  (`calib.pick_with_burden_of_proof`). Retour à `z_abs_max` sur les données actuelles, donc hauteurs de v0.6.3.
+- Nouveau diagnostic `reports/dewa_height_conflicts.csv` (+ métrique `prism_vs_abs_conflicts`) : bâtiments où `h_ent_max` et `z_abs_max` divergent de
+  plus de 5 m, ou hauteur de prisme / toit > 450 m, avec nom, classe et source finale : à lire pour trouver le coupable du 516 m.
+- `14_export_3d` indique `tallest` : [identifiant, source de hauteur, mesurée/défaut] du bâtiment le plus haut.
+- Run v0.6.4 : 89 tests OK, 13 étapes OK, DEWA calibré (0,662 ; borne basse 0,612).
+
 ## 0.6.4
 - **Nature de la couche DEWA établie** (`slpk_mesh_check`, 9 nœuds, 52 720 triangles, 245 entités) : `Rooftops3_WM`, 3DObject / MeshPyramid I3S 1.6,
   **82,4 % de l'aire en murs, 17,6 % en toits, 0 % de pentes**, sans texture (attributs : position, normale, UV, couleur), étendue verticale médiane

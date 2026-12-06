@@ -56,3 +56,12 @@ def test_evaluation_is_independent_of_row_order():
     perm = rng.permutation(150)
     b = calib.evaluate_estimator(x[perm], k[perm])
     assert a["cv_tol"] == b["cv_tol"] and a["cv_tol_lower"] == b["cv_tol_lower"] and a["slope"] == b["slope"]
+
+
+def test_challenger_needs_proof_to_replace_base_estimator():
+    base = {"z_abs_max": {"cv_tol": 0.662, "cv_med_ae": 7.9}, "z_abs_p98": {"cv_tol": 0.660, "cv_med_ae": 7.9}}
+    tie = dict(base, h_ent_max={"cv_tol": 0.6621, "cv_med_ae": 7.9})
+    assert calib.pick_with_burden_of_proof(tie) == "z_abs_max"                     # ex æquo : on garde l'estimateur de base
+    better = dict(base, h_ent_max={"cv_tol": 0.80, "cv_med_ae": 5.0})
+    assert calib.pick_with_burden_of_proof(better) == "h_ent_max"                  # gain net : le challenger passe
+    assert calib.pick_with_burden_of_proof(base) == "z_abs_max"

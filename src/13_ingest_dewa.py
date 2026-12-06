@@ -114,6 +114,16 @@ def main():
         con.execute(f"""COPY (SELECT b.id, b.name, b.height AS known_height, b.class, b.area_m2 FROM buildings b
                                LEFT JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture' AND d.bid IS NULL
                                ORDER BY b.height DESC) TO '{gaps}' (HEADER, DELIMITER ',')""")
+        try:                                    # bâtiments où « hauteur de prisme » et altitude absolue du toit divergent (ex : 516 m en v0.6.4)
+            conf = path("reports", "dewa_height_conflicts.csv").replace("\\", "/")
+            con.execute(f"""COPY (SELECT b.id, b.name, b.class, b.height_source, b.height AS height_final, d.z_abs_max, d.h_ent_max, d.h_span, d.n_facets
+                                   FROM dewa_b d JOIN buildings b ON b.id = d.bid
+                                   WHERE abs(d.h_ent_max - d.z_abs_max) > 5 OR d.h_span > 450 OR d.z_abs_max > 450
+                                   ORDER BY greatest(abs(d.h_ent_max - d.z_abs_max), d.h_span) DESC) TO '{conf}' (HEADER, DELIMITER ',')""")
+            rec["metrics"]["prism_vs_abs_conflicts"] = con.execute(
+                "SELECT count(*) FROM dewa_b WHERE abs(h_ent_max - z_abs_max) > 5 OR h_span > 450 OR z_abs_max > 450").fetchone()[0]
+        except Exception as e:                  # noqa: BLE001  (z_min absent du cache : pas de diagnostic)
+            rec["warnings"].append(f"diagnostic des conflits prisme/altitude indisponible : {type(e).__name__}")
         rec["metrics"]["known_without_dewa"] = con.execute(
             "SELECT count(*) FROM buildings b LEFT JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture' AND d.bid IS NULL").fetchone()[0]
         rec["metrics"]["known_ge100_without_dewa"] = con.execute(

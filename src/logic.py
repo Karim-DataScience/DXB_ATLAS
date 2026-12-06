@@ -1,4 +1,7 @@
 """Logique métier en SQL (classification, liaisons), isolée des scripts pour être testable."""
+import numpy as np
+
+import calib
 
 
 def add_area(con, crs):
@@ -8,10 +11,13 @@ def add_area(con, crs):
     """)
 
 
-def classify_buildings(con):
+def classify_buildings(con, use_dewa=False):
     """Classification par règles. class_method trace l'origine (audit + file de revue pour le ML).
 
     Les hauteurs estimées par GBA (height_source = 'gba') sont IGNORÉES : sur Dubaï elles sous-estiment de ~50 m les hauteurs connues.
+    Les hauteurs DEWA (height_source = 'dewa') le sont aussi tant que `use_dewa` est faux (heights.dewa_in_classes) : leur erreur est
+    mesurée sur des bâtiments à hauteur connue (échantillon biaisé), pas encore auditée sur les inconnus ; et 08_ml_classify entraîne
+    sur les règles de hauteur (fuite).
     """
     con.execute("""
     ALTER TABLE buildings ADD COLUMN IF NOT EXISTS class VARCHAR;
@@ -64,10 +70,10 @@ def classify_buildings(con):
           THEN {'cls':'villa_maison','method':'floors_rule','conf':0.4}
         ELSE {'cls':'inconnu','method':'none','conf':0.2}
       END AS r
-      FROM (SELECT *, CASE WHEN height_source IN ('gba', 'dewa_unreliable') THEN NULL ELSE height END AS h FROM buildings) b0
+      FROM (SELECT *, CASE WHEN height_source IN ('gba', 'dewa_unreliable') __DEWA__ THEN NULL ELSE height END AS h FROM buildings) b0
     ) c
     WHERE buildings.id = c.id;
-    """)
+    """.replace("__DEWA__", "" if use_dewa else "OR height_source = 'dewa'"))
 
 
 def link_photos(con, crs, max_d, min_d):
@@ -198,14 +204,17 @@ def fill_heights_from_gba(con, min_overlap=0.5):
             "vs_known_bias": round(bias, 2) if bias is not None else None, "vs_known_by_bin": bins}
 
 
-def fill_heights_from_dewa(con, min_pairs=30, min_r2=0.7):
+def fill_heights_from_dewa(con, min_pairs=30, min_tol_lower=0.6):
     """Hauteurs depuis les toits de la couche 3D DEWA (table dewa_roofs : une ligne par facette de toit, en lon/lat).
 
     Par bâtiment, 8 estimateurs de l'altitude du toit : {relative au centre du nœud, absolue} x {médiane, p90, p98, max}.
-    La référence de z, l'estimateur et le décalage au sol sont inconnus : on choisit le meilleur par R2 contre les hauteurs connues
-    (OSM/Overture) puis on ÉTALONNE par régression. Si l'ajustement est mauvais (n < min_pairs ou R2 < min_r2), `height` n'est PAS
-    modifiée : la valeur brute reste seulement dans `height_dewa` (diagnostic). Sinon, les bâtiments sans hauteur connue reçoivent
-    la hauteur étalonnée (source 'dewa'), y compris à la place d'une hauteur GBA. Une hauteur connue n'est jamais remplacée.
+    La référence de z, l'estimateur et le décalage au sol sont inconnus : on choisit le meilleur contre les hauteurs connues
+    (OSM/Overture) puis on ÉTALONNE par régression ROBUSTE (Huber, cf. calib.py : ~10 % de paires aberrantes faussaient les moindres
+    carrés). L'estimateur est jugé hors échantillon (validation croisée) sur la part de bâtiments dont l'erreur reste dans
+    max(5 m, 15 %) ; la borne basse de Wilson de cette part doit atteindre `min_tol_lower`. Si l'ajustement est mauvais (n < min_pairs,
+    borne trop basse, pente hors [0,7 ; 1,4]), `height` n'est PAS modifiée : la valeur brute reste seulement dans `height_dewa`
+    (diagnostic). Sinon, les bâtiments sans hauteur connue reçoivent la hauteur étalonnée (source 'dewa'), y compris à la place d'une
+    hauteur GBA. Une hauteur connue n'est jamais remplacée.
     """
     cols = [f"z_{ref}_{agg}" for ref in ("rel", "abs") for agg in ("p50", "p90", "p98", "max")]
     sel = ", ".join(f"quantile_cont(r.z_rel{' + r.cz' if ref == 'abs' else ''}, {q}) AS z_{ref}_{agg}"
@@ -227,13 +236,16 @@ def fill_heights_from_dewa(con, min_pairs=30, min_r2=0.7):
     known = "FROM dewa_b d JOIN buildings b ON b.id = d.bid WHERE b.height_source = 'osm_overture'"
     r = con.execute("SELECT count(*), " + ", ".join(f"regr_r2(b.height, d.{c})" for c in cols) + " " + known).fetchone()
     n = int(r[0] or 0)
-    r2_table = {c: (None if v is None else round(v, 3)) for c, v in zip(cols, r[1:])}
-    best = max(cols, key=lambda c: -1 if r2_table[c] is None else r2_table[c])
-    slope, intercept, r2 = (None, None, None)
+    r2_table = {c: (None if v is None else round(v, 3)) for c, v in zip(cols, r[1:])}      # R2 classique : gardé pour comparaison
+    tol_table, best, slope, intercept, ev = {}, cols[0], None, None, None
     if n >= 2:
-        slope, intercept, r2 = con.execute(
-            f"SELECT regr_slope(b.height, d.{best}), regr_intercept(b.height, d.{best}), regr_r2(b.height, d.{best}) {known}").fetchone()
-    good = bool(n >= min_pairs and r2 is not None and r2 >= min_r2 and slope and slope > 0)
+        pairs = np.array(con.execute("SELECT b.height, " + ", ".join(f"d.{c}" for c in cols) + " " + known).fetchall(), dtype=float)
+        tol_table = {c: calib.evaluate_estimator(pairs[:, i + 1], pairs[:, 0]) for i, c in enumerate(cols)}
+        best = calib.pick_estimator(tol_table)
+        ev = tol_table[best]
+        slope, intercept = ev["slope"], ev["intercept"]
+    r2 = r2_table.get(best)
+    good = bool(n >= min_pairs and ev is not None and ev["cv_tol_lower"] >= min_tol_lower and slope is not None and 0.7 <= slope <= 1.4)
     expr = f"{slope} * d.{best} + {intercept}" if good else f"d.{best}"
     con.execute(f"UPDATE buildings SET height_dewa = {expr} FROM dewa_b d WHERE buildings.id = d.bid")
     rm = con.execute("""SELECT sqrt(avg(power(height_dewa - height, 2))), avg(height_dewa - height) FROM buildings
@@ -250,6 +262,11 @@ def fill_heights_from_dewa(con, min_pairs=30, min_r2=0.7):
                        WHERE height_dewa IS NOT NULL AND height_dewa > 0 AND height_source IS DISTINCT FROM 'osm_overture'""")
     return {"dewa_buildings": con.execute("SELECT count(*) FROM dewa_b").fetchone()[0], "known_pairs": n,
             "best_estimator": best, "r2_table": r2_table,
+            "tol_table": {c: {k: round(v, 3) for k, v in e.items() if k in ("cv_tol", "cv_tol_lower", "cv_med_ae", "identity_tol")}
+                          for c, e in tol_table.items()},
+            "cv_tol": None if ev is None else round(ev["cv_tol"], 3), "cv_tol_lower": None if ev is None else round(ev["cv_tol_lower"], 3),
+            "cv_med_ae": None if ev is None else round(ev["cv_med_ae"], 1), "cv_gt50": None if ev is None else round(ev["cv_gt50"], 3),
+            "identity_tol": None if ev is None else round(ev["identity_tol"], 3),
             "calibration_slope": None if slope is None else round(slope, 3),
             "calibration_intercept": None if intercept is None else round(intercept, 2),
             "calibration_r2": None if r2 is None else round(r2, 3), "calibrated": good,

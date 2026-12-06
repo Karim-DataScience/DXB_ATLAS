@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.2
+- **DEWA : le « R2 = 0,65 » venait de ~10 % de paires aberrantes, pas d'une couche inutilisable.** Analyse de `dewa_vs_known.csv`
+  (369 paires, hors cible = rien n'a été relancé) : erreur absolue médiane **8,6 m**, 56 % des bâtiments à moins de 10 m, 64 % à moins de
+  max(5 m ; 15 %) SANS aucun étalonnage ; Spearman 0,82. Mais 28 tours sous-estimées de plus de 40 m (22 ont une hauteur connue > 100 m ;
+  médiane 3 facettes : le sommet manque) et 18 bâtiments surestimés de plus de 40 m (souvent une grande emprise de podium ou une
+  étiquette OSM douteuse : OSM 15-25 m alors que GBA et DEWA disent 60-170 m). Les moindres carrés étaient tirés par ces points (pente 0,79,
+  décalage +19 m, R2 0,65) ; sans les 10 % de pires résidus le R2 monte à 0,95 ; la régression robuste donne pente ~0,97, décalage ~-0,6 m :
+  l'altitude absolue des toits DEWA ~ hauteur réelle.
+- `calib.py` (nouveau, pur, testé) : droite de Huber (départ Theil-Sen, échelle fixée), tolérance max(5 m ; 15 %), borne basse de Wilson,
+  validation croisée 5 plis. `fill_heights_from_dewa` choisit l'estimateur sur la part de bâtiments dans la tolérance **hors échantillon**
+  et exige une borne basse >= `heights.dewa_min_tol_lower` (0,60, mon choix, à ajuster) et une pente dans [0,7 ; 1,4]. Remplace
+  `dewa_min_r2`. Sur le CSV : meilleur estimateur `z_abs_max`, part 0,664, borne basse 0,614 : **passe de justesse** (marge 0,014).
+- Les hauteurs DEWA ne servent PAS aux règles de classe tant que `heights.dewa_in_classes` est faux (défaut) : échantillon de validation
+  biaisé (bâtiments à hauteur connue) et `08_ml_classify` entraîne sur la règle de hauteur (fuite). `unknown_dewa_ge100` donne le nombre
+  d'inconnus qu'elles feraient passer en tour si on l'activait.
+- Défaut corrigé pendant le développement : l'échelle MAD ré-estimée à chaque itération faisait dériver l'ajustement (pente 0,39 sur des
+  données synthétiques) ; elle est désormais fixée une fois.
+- Nouvelles métriques : `tol_table` (8 estimateurs), `cv_tol`, `cv_tol_lower`, `cv_med_ae`, `cv_gt50`, `identity_tol`, `dewa_in_classes`.
+
 ## 0.5.1
 - DEWA sur Marina : 21 444 facettes, 2 149 bâtiments couverts, mais étalonnage insuffisant (369 paires, R2 0,65, pente 0,79,
   décalage +19 m, RMSE brute 46 m). **Défaut corrigé** : en cas d'étalonnage insuffisant, la v0.5.0 remplaçait quand même 1 579

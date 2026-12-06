@@ -20,7 +20,7 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 | 02_ingest_osm | bâtiments, routes, arbres OSM | optionnelle : run « dégradé » |
 | 03_build_db | fusion, dédoublonnage, aire, classification par règles | critique |
 | 12_ingest_heights | hauteurs GlobalBuildingAtlas pour les bâtiments sans hauteur (puis reclassement) | optionnelle |
-| 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK), étalonnées sur les hauteurs connues | optionnelle |
+| 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK), étalonnées (régression robuste) sur les hauteurs connues | optionnelle |
 | 04_harvest_media | Mapillary, Panoramax, Wikidata (sources isolées) | optionnelle |
 | 05_link_media | photo -> façade, monument -> bâtiment, file de revue | critique |
 | 08_ml_classify | classifieur géométrique pour les « inconnu » (scikit-learn requis) | optionnelle |

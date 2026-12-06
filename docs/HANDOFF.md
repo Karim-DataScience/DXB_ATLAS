@@ -1,4 +1,4 @@
-# PASSATION — dxb-atlas (version 0.5.1, 5 décembre 2026)
+# PASSATION — dxb-atlas (version 0.5.2, 6 décembre 2026)
 
 ## A. Message à coller au début de la nouvelle conversation
 ```
@@ -30,14 +30,14 @@ Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous l
 routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
 (confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
 
-### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.1 à pousser)
+### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.1 et v0.5.2 à pousser)
 | Étape | Rôle | Statut sur le pilote |
 |---|---|---|
 | 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
 | 02_ingest_osm | OSM via Overpass (bâtiments, routes, arbres) | ok, en cache ; Overpass exige un User-Agent |
 | 03_build_db | fusion Overture+OSM, aire, classes par règles, labels humains | ok |
 | 12_ingest_heights | hauteurs GlobalBuildingAtlas (GBA) | ok, voir mesures |
-| 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK) | extrait, étalonnage insuffisant |
+| 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK) | extrait ; v0.5.2 : étalonnage robuste (à valider par le run) |
 | 04_harvest_media | Mapillary (mode `vector` : tuiles z14), Panoramax, Wikidata | ok : 415 533 photos |
 | 10_verify_mapillary | contrôle d'intégrité (rappel sur petites tuiles) | 100 % |
 | 05_link_media | photo -> façade (rayon cap+position), monument -> bâtiment | 171 836 photos liées, 1 642 bâtiments avec photo |
@@ -59,8 +59,10 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 - **GBA vs hauteurs connues** (338 bâtiments) : 0-12 m biais +0,9 / MAE 3,2 ; 12-50 m biais -0,2 / MAE 12,8 ; 50-100 m biais -30 ;
   plus de 100 m biais -99 m. Fiable sous ~50 m, inutilisable pour les tours.
 - **DEWA** (`Rooftops3_WM`, 3DObject I3S 1.6, EPSG:3857, 5 232 nœuds, **un seul attribut OBJECTID** : la hauteur est dans la géométrie) :
-  21 444 facettes sur le pilote, 2 149 bâtiments couverts, meilleur R2 0,65 (z absolu = centre du nœud + z, p98), pente 0,79, décalage
-  +19 m, RMSE brute 46 m. Insuffisant ; `reports/dewa_vs_known.csv` (v0.5.1) sert à comprendre pourquoi.
+  21 444 facettes sur le pilote, 2 149 bâtiments couverts. Le z absolu (centre du nœud + z) colle à la hauteur : erreur médiane 8,6 m,
+  64 % dans max(5 m ; 15 %) sans étalonnage. Le R2 de 0,65 était faussé par ~10 % de paires aberrantes (tours dont le sommet manque,
+  podiums, étiquettes OSM douteuses). v0.5.2 : régression robuste + validation croisée ; `dewa_in_classes: false`.
+  Faiblesses mesurées : tours > 100 m (22/182 sous-estimées de > 40 m), bande 12-50 m (18 % dans la tolérance).
 - **Mapillary** : les requêtes par boîtes renvoyaient des résultats partiels (rappel 32 %) ; les tuiles vectorielles z14 sont complètes.
 
 ### Décisions déjà prises (ne pas rediscuter)
@@ -70,8 +72,9 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 - Un test échoue = on corrige avant de poursuivre ; chaque module = fonctions pures testées.
 
 ### Backlog priorisé
-1. **DEWA** : analyser `reports/dewa_vs_known.csv` (référence de z, LOD dupliqués, facettes de podium, estimateur), puis obtenir des
-   hauteurs de tours fiables (c'est là que GBA échoue). Terrain (FABDEM) pour le décalage au sol à l'échelle de la ville.
+1. **DEWA** : vérifier le run v0.5.2 (calibré ou non, marge de 0,014 sur la borne). Comprendre les tours sous-estimées (sommet absent :
+   dédoublonnage « nœud le plus profond » par fid ? facettes hors emprise ?). Auditer des bâtiments SANS hauteur connue avant
+   `dewa_in_classes: true`. Terrain (FABDEM) pour le décalage au sol à l'échelle de la ville.
 2. **Audit humain** : `09_audit_sample.py --n 100` -> étiqueter dans le navigateur -> `audit_score.py` ; viser 300 labels ; fixer la définition de « autre ».
 3. **Export 3D** : extrusion LoD1 (emprise + hauteur) vers glTF / OBJ / CityJSON pour Blender, couleurs par classe, premier rendu du pilote.
 4. **Passage à l'échelle** (Dubaï entier) : Overture via CLI sur l'emprise `dubai`, OSM via extrait Geofabrik (pas Overpass), Mapillary en

@@ -8,11 +8,19 @@ Constats sur `Dubai_3D.slpk` (inspection du 4 décembre 2026) :
 
 ## Extraction
     python src\run_pipeline.py --steps 13_ingest_dewa        # (après 03 et 12) ou .\run.ps1 run
-La hauteur d'un bâtiment = percentile 98 de l'altitude des facettes de toit contenues dans son emprise, étalonnée par régression contre
-les hauteurs connues (OSM/Overture). Lis dans `.\run.ps1 status` : `r2_rel` / `r2_abs` (quelle référence de z colle le mieux),
-`calibration_slope` / `calibration_intercept` (ce que DEWA doit subir pour coller aux hauteurs connues), `rmse_vs_known`.
+La hauteur d'un bâtiment = percentile 98 de l'altitude des facettes de toit contenues dans son emprise, étalonnée par régression ROBUSTE (Huber) contre
+les hauteurs connues (OSM/Overture) ; v0.5.2 : voir calib.py. Lis dans `.\run.ps1 status` : `tol_table` (part dans la tolérance par estimateur, hors échantillon), `cv_tol` / `cv_tol_lower`,
+`calibration_slope` / `calibration_intercept`, `cv_med_ae`, `cv_gt50`, `identity_tol` (sans étalonnage). Le R2 classique reste dans `r2_table`
+(comparaison seulement : il est faussé par les valeurs aberrantes).
 
 ## Limites
 - Le décalage au sol est mesuré sur Dubai Marina (côtier, plat). Pour la ville entière, il faudra un modèle de terrain (FABDEM).
 - Les facettes sont des morceaux de toit : un bâtiment sans facette dans son emprise n'a pas de hauteur DEWA.
 - `slpk_fetch_attributes.py` n'a plus d'objet pour cette couche (un seul champ, déjà téléchargé).
+
+## Défauts connus (analyse du 5 décembre, 369 paires)
+- Tours > 100 m : 22 sur 182 sous-estimées de plus de 40 m (médiane 3 facettes : le sommet est absent de la couche ou rattaché à un autre nœud).
+- Bande 12-50 m : seulement 18 % dans la tolérance (GBA y est meilleure : erreur médiane 6,2 m contre 9,6 m, n = 61).
+- Grandes emprises (> 10 000 m2, podium + tours) : la hauteur connue (podium) et le toit le plus haut ne mesurent pas la même chose.
+Piste non livrée : GBA si DEWA <= 40 m, sinon DEWA (71 % dans la tolérance contre 67 % DEWA seul, **sur les mêmes 306 paires ayant servi à
+choisir le seuil**, donc optimiste).

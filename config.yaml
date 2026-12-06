@@ -75,7 +75,8 @@ heights:
   tile: e055_n30_e060_n25        # tuile de 5 degrés couvrant Dubaï (ouest_nord_est_sud)
   min_overlap: 0.5               # part de l'emprise du bâtiment recouverte par le polygone GBA pour l'apparier
   dewa_min_pairs: 30             # hauteurs connues nécessaires pour étalonner les toits DEWA
-  dewa_min_r2: 0.7               # qualité minimale de l'étalonnage
+  dewa_min_tol_lower: 0.60       # borne basse (Wilson 95 %, validation croisée) de la part de bâtiments à moins de max(5 m, 15 %) de la hauteur connue
+  dewa_in_classes: false         # true : les hauteurs DEWA servent aux règles de classe (tour >= 100 m...) ; à n'activer qu'après audit
 
 # Couche 3D DEWA (Building Scene Layer) téléchargée en SLPK : python src/inspect_slpk.py
 slpk:

@@ -1,0 +1,47 @@
+import numpy as np
+import pytest
+
+import calib
+
+
+def test_huber_exact_on_perfect_data():
+    x = np.array([22.0, 32.0, 42.0, 62.0])
+    s, c, scale = calib.huber_line(x, x - 2)
+    assert s == pytest.approx(1.0, abs=1e-9) and c == pytest.approx(-2.0, abs=1e-9)
+
+
+def test_huber_resists_outliers_where_ols_does_not():
+    rng = np.random.default_rng(0)
+    x = np.linspace(10, 300, 200)
+    y = x + rng.normal(0, 3, 200)
+    y[::10] = 20.0                                              # 10 % de points aberrants (toit manquant)
+    s_ols, c_ols = calib.ols_line(x, y)
+    s_h, c_h, _ = calib.huber_line(x, y)
+    assert s_ols < 0.93                                          # OLS tiré par les aberrants
+    assert 0.97 <= s_h <= 1.03 and abs(c_h) < 3 and abs(s_h - 1) < abs(s_ols - 1) / 2
+
+
+def test_negative_relation_gives_negative_slope():
+    x = np.array([22.0, 32.0, 42.0, 62.0])
+    assert calib.huber_line(100 - x, x - 2)[0] < 0
+
+
+def test_within_tol_uses_max_of_absolute_and_relative():
+    # tolérance : max(5, 15 %) -> 5 m à 20 m, 15 m à 100 m
+    assert calib.within_tol([4.9, 5.1, 14.0, 16.0], [20, 20, 100, 100]) == pytest.approx(0.5)
+
+
+def test_wilson_lower_bound_known_values():
+    assert calib.wilson_lower(4, 4) == pytest.approx(0.51, abs=0.01)
+    assert calib.wilson_lower(251, 369) == pytest.approx(0.631, abs=0.005)
+    assert calib.wilson_lower(0, 0) == 0.0
+
+
+def test_cv_is_out_of_sample_and_picks_the_better_estimator():
+    rng = np.random.default_rng(1)
+    k = rng.uniform(10, 300, 120)
+    good = k + rng.normal(0, 3, 120)
+    bad = rng.uniform(10, 300, 120)
+    tab = {"good": calib.evaluate_estimator(good, k), "bad": calib.evaluate_estimator(bad, k)}
+    assert calib.pick_estimator(tab) == "good"
+    assert tab["good"]["cv_tol"] > 0.8 > tab["bad"]["cv_tol"]

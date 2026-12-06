@@ -3,9 +3,11 @@
 La SLPK ne contient que l'attribut OBJECTID : les hauteurs sont déduites de la GÉOMÉTRIE des toits (facettes triangulaires).
 1. lit les nœuds qui touchent la zone, décode les tampons de sommets, extrait une facette par entité (altitude max, aire, position) ;
 2. rattache chaque facette au bâtiment qui la contient ; hauteur = percentile 98 de l'altitude des facettes du bâtiment ;
-3. ÉTALONNE contre les hauteurs connues (OSM/Overture) : la référence de z et le décalage au sol sont inconnus. Un ajustement
-   mauvais (R2 < heights.dewa_min_r2) marque les hauteurs 'dewa_unreliable' (ignorées par la classification).
-Jamais de remplacement d'une hauteur connue ; remplace les hauteurs GBA. Résultat mis en cache (empreinte de l'archive + zone).
+3. ÉTALONNE contre les hauteurs connues (OSM/Overture) par régression ROBUSTE (calib.py) : la référence de z et le décalage au sol sont
+   inconnus. Qualité jugée hors échantillon : part des bâtiments à moins de max(5 m, 15 %) ; sa borne basse (Wilson 95 %) doit atteindre
+   heights.dewa_min_tol_lower, sinon `height` n'est pas modifiée.
+Jamais de remplacement d'une hauteur connue ; remplace les hauteurs GBA. Les classes n'utilisent les hauteurs DEWA que si
+heights.dewa_in_classes est vrai (défaut : non, en attente d'un audit sur des bâtiments sans hauteur connue). Résultat mis en cache (empreinte de l'archive + zone).
 """
 import argparse
 import math
@@ -99,7 +101,7 @@ def main():
             cur.close()
             con.execute("DELETE FROM dewa_meta WHERE area = ?", [cfg["area"]])
             con.execute("INSERT INTO dewa_meta VALUES (?, ?)", [sig, cfg["area"]])
-        stats = fill_heights_from_dewa(con, hc.get("dewa_min_pairs", 30), hc.get("dewa_min_r2", 0.7))
+        stats = fill_heights_from_dewa(con, hc.get("dewa_min_pairs", 30), hc.get("dewa_min_tol_lower", 0.6))
         rec["metrics"].update(stats)
         # diagnostic : DEWA vs hauteurs connues, à ouvrir dans Excel ou à m'envoyer (nuage de points)
         diag = path("reports", "dewa_vs_known.csv").replace("\\", "/")
@@ -108,9 +110,15 @@ def main():
                         FROM buildings b JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture' OR b.height_source = 'dewa'
                         ORDER BY b.height) TO '{diag}' (HEADER, DELIMITER ',')""")
         if not stats["calibrated"]:
-            rec["warnings"].append(f"Étalonnage DEWA insuffisant ({stats['known_pairs']} paires, meilleur R2 {stats['calibration_r2']} "
-                                   f"avec {stats['best_estimator']}) : `height` NON modifiée. Voir reports/dewa_vs_known.csv")
-        classify_buildings(con)
+            rec["warnings"].append(f"Étalonnage DEWA insuffisant ({stats['known_pairs']} paires, {stats['best_estimator']} : part dans la "
+                                   f"tolérance {stats['cv_tol']}, borne basse {stats['cv_tol_lower']} < {hc.get('dewa_min_tol_lower', 0.6)}) : "
+                                   "`height` NON modifiée. Voir reports/dewa_vs_known.csv")
+        use_dewa = bool(hc.get("dewa_in_classes", False))
+        rec["metrics"]["dewa_in_classes"] = use_dewa
+        # impact potentiel (non appliqué si dewa_in_classes est faux) : inconnus que la hauteur DEWA classerait en tour (>= 100 m)
+        rec["metrics"]["unknown_dewa_ge100"] = con.execute(
+            "SELECT count(*) FROM buildings WHERE class = 'inconnu' AND height_dewa >= 100 AND height_source IS DISTINCT FROM 'osm_overture'").fetchone()[0]
+        classify_buildings(con, use_dewa)
         labels = path("labels", "human_labels.csv")
         if os.path.exists(labels):
             apply_human_labels(con, labels.replace("\\", "/"))

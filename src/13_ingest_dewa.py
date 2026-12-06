@@ -20,7 +20,7 @@ from common import bbox, connect, get_logger, load_config, path, step, table_exi
 from gba import lonlat_to_merc
 from i3s_geom import facets, merc_to_lonlat_arrays, node_overlaps, parse_geometry
 from inspect_slpk import find_slpk
-from logic import apply_human_labels, classify_buildings, fill_heights_from_dewa
+from logic import known_heights_digest, apply_human_labels, classify_buildings, fill_heights_from_dewa
 from slpk import node_ids, read_json, read_member
 
 log = get_logger("13_ingest_dewa")
@@ -124,6 +124,7 @@ def main():
                 "SELECT count(*) FROM dewa_b WHERE abs(h_ent_max - z_abs_max) > 5 OR h_span > 450 OR z_abs_max > 450").fetchone()[0]
         except Exception as e:                  # noqa: BLE001  (z_min absent du cache : pas de diagnostic)
             rec["warnings"].append(f"diagnostic des conflits prisme/altitude indisponible : {type(e).__name__}")
+        rec["metrics"]["known_heights_n"], rec["metrics"]["known_heights_digest"] = known_heights_digest(con)
         rec["metrics"]["known_without_dewa"] = con.execute(
             "SELECT count(*) FROM buildings b LEFT JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture' AND d.bid IS NULL").fetchone()[0]
         rec["metrics"]["known_ge100_without_dewa"] = con.execute(

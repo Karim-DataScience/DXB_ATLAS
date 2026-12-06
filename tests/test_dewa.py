@@ -86,3 +86,14 @@ def test_prism_estimators_beat_absolute_altitude_when_ground_varies(con):
     assert stats["best_estimator"] in ("h_ent_max", "h_ent_p98", "h_span") and stats["calibrated"]
     assert stats["cv_tol"] == 1.0 and abs(stats["calibration_slope"] - 1.0) < 1e-6 and abs(stats["calibration_intercept"]) < 1e-6
     assert stats["tol_table"]["z_abs_max"]["cv_tol"] < 0.9               # l'altitude absolue seule se trompe
+
+
+def test_known_heights_digest_detects_upstream_changes(con):
+    con.execute("CREATE TABLE buildings (id VARCHAR, height DOUBLE, height_source VARCHAR)")
+    con.execute("INSERT INTO buildings VALUES ('a', 100.0, 'osm_overture'), ('b', 20.0, 'osm_overture'), ('c', 55.0, 'dewa'), ('d', NULL, NULL)")
+    n, d = logic.known_heights_digest(con)
+    assert n == 2 and len(d) == 12 and logic.known_heights_digest(con) == (n, d)                  # stable d'un appel à l'autre
+    con.execute("UPDATE buildings SET height = 12.0 WHERE id = 'c'")
+    assert logic.known_heights_digest(con) == (n, d)                                              # une hauteur DEWA n'influence pas l'empreinte
+    con.execute("UPDATE buildings SET height = 377.0 WHERE id = 'a'")
+    assert logic.known_heights_digest(con)[1] != d                                                # une hauteur connue change -> l'empreinte change

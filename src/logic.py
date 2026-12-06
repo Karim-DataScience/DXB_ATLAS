@@ -303,3 +303,11 @@ def overlap_pairs(con, min_ratio=0.1):
                        ST_Area(ST_Intersection(a.geom, b.geom)) AS ia
                 FROM buildings a JOIN buildings b ON a.id < b.id AND ST_Intersects(a.geom, b.geom)
                 WHERE a.geom IS NOT NULL AND b.geom IS NOT NULL)) WHERE ratio >= ? ORDER BY ratio DESC, inner_id""", [min_ratio]).fetchall()
+
+
+def known_heights_digest(con):
+    """(nombre, empreinte) des hauteurs connues OSM/Overture : change si une donnée amont change (hauteur ajoutée, modifiée ou retirée).
+    Sert à expliquer un saut de résultat entre deux runs (v0.6.4 : plus haut bâtiment 445 -> 516 m, Ciel Tower 377 -> 366 m, sans ingestion tracée)."""
+    n, d = con.execute("SELECT count(*), md5(string_agg(id || ':' || CAST(height AS VARCHAR), ',' ORDER BY id)) FROM buildings "
+                       "WHERE height_source = 'osm_overture' AND height IS NOT NULL").fetchone()
+    return int(n), (d or "")[:12]

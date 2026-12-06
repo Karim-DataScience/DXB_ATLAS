@@ -112,9 +112,11 @@ def main():
             f.write("id,name,class,height_used_m,height_source\n" + "".join(
                 f'{i},"{(n or "").replace(chr(34), "")}",{c},{h:.1f},{src}\n' for h, i, n, c, src in tall))
         sus = ec.get("suspect_height", 450.0)
-        m["above_suspect_height"] = sum(1 for t in tall if t[0] > sus)
+        # un chantier porte la hauteur PRÉVUE (OSM) : légitime, comptée à part ; seul un bâtiment non chantier au-dessus du seuil est suspect
+        m["above_suspect_height"] = sum(1 for t in tall if t[0] > sus and t[3] != "chantier")
+        m["chantier_above_suspect_height"] = sum(1 for t in tall if t[0] > sus and t[3] == "chantier")
         if m["above_suspect_height"]:
-            rec["warnings"].append(f"{m['above_suspect_height']} bâtiment(s) au-dessus de {sus:.0f} m : voir reports/tallest.csv (hauteur erronée ?)")
+            rec["warnings"].append(f"{m['above_suspect_height']} bâtiment(s) hors chantier au-dessus de {sus:.0f} m : voir reports/tallest.csv (hauteur erronée ?)")
         rec["metrics"].update(m)
         rec["metrics"].update(m_overlap)
 

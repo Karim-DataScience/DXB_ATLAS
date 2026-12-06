@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.7
+- **516 m identifié** (`reports/tallest.csv`, run 23e723c7) : « Six Senses Residences », classe `chantier`, source OSM/Overture : hauteur PRÉVUE d'un
+  bâtiment en construction, pas une erreur de pipeline. Suivent « Aeternitas » 445 m (OSM), **Marina 101 425 m (hauteur DEWA calibrée, conforme à la
+  hauteur publiée de cette tour, que je cite de mémoire)**, Princess Tower 414, 23 Marina 392, Ciel Tower 366, Elite Residence 360. Les chantiers sont
+  exemptés de l'avertissement `suspect_height` (compte à part : `chantier_above_suspect_height`).
+- **Toujours inexpliqué** : pourquoi le plus haut est passé de 445 (run 0f2835d2, 0.6.3) à 516 (run d948ffc5, 0.6.4) alors que le journal montre les
+  caches OSM/Overture « cached » à chaque run depuis le 1er décembre, et pourquoi Ciel Tower vaut 377 m dans `dewa_gaps.csv` (run 0.6.3) et 366 m dans
+  `tallest.csv`. Les hauteurs connues ont donc changé entre ces runs ; la cause amont n'est pas tracée. Nouveau : `known_heights_n` et
+  `known_heights_digest` (empreinte des hauteurs connues, étape 13) : si elle change d'un run à l'autre alors que le code ne touche pas aux
+  hauteurs, la donnée amont a changé. Piste : `data/manifest.json` (empreintes des fichiers bruts) à comparer.
+- Chevauchements (`overlaps.csv` nouveau format, 112 paires) : 0 aire quasi égale, 46 emprises < 5 % de la grande, 37 entre 5 et 20 %, 25 entre 20 et
+  50 %, 4 entre 50 et 90 % : ce sont des parties dans des contours, l'élagage de rendu est adapté.
+- Les noms arabes de `tallest.csv` sont corrects en UTF-8 ; l'affichage déformé venait de `Get-Content` (PowerShell 5.1 lit en ANSI) : utiliser
+  `Get-Content -Encoding UTF8`.
+- Run v0.6.6 : 91 tests OK ; DEWA calibré (0,662 ; 0,612) ; export 2 587 bâtiments en 1,6 s.
+
 ## 0.6.6
 - **Correction d'une erreur d'analyse de 0.6.5** : j'avais attribué `max_height_m` 445 -> 516 m aux estimateurs de prisme. C'est faux : en v0.6.5
   l'estimateur est revenu à `z_abs_max` (pente 0,973, décalage -0,59 m, comme en 0.6.3) et `prism_vs_abs_conflicts` = 0 sur les 2 149 bâtiments DEWA

@@ -1,4 +1,4 @@
-# PASSATION — dxb-atlas (version 0.6.6, 6 décembre 2026)
+# PASSATION — dxb-atlas (version 0.6.7, 6 décembre 2026)
 
 ## A. Message à coller au début de la nouvelle conversation
 ```
@@ -30,7 +30,7 @@ Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous l
 routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
 (confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
 
-### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 poussé ; v0.6.4 poussé ; v0.6.5 poussé ; v0.6.6 à pousser)
+### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 poussé ; v0.6.4 poussé ; v0.6.5 poussé ; v0.6.6 poussé ; v0.6.7 à pousser)
 | Étape | Rôle | Statut sur le pilote |
 |---|---|---|
 | 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
@@ -85,6 +85,7 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 6. Plus tard : KartaView (non intégré), Panoramax (aucune couverture), images Commons, MLflow/DVC, Docker, dépôt public (licences).
 
 ### Pièges rencontrés (déjà corrigés, à ne pas refaire)
+- Dans PowerShell 5.1, `Get-Content` lit en ANSI : les accents/arabe d'un CSV UTF-8 s'affichent déformés sans que le fichier le soit (`-Encoding UTF8`).
 - Ne pas attribuer un changement de résultat à la dernière modification sans le contre-test : en 0.6.5 j'ai « corrigé » 516 m en revenant à `z_abs_max` et le 516 est resté (cause inconnue, voir CHANGELOG 0.6.6 ; `reports\\tallest.csv`).
 - Ne jamais laisser un ex æquo (au 6e chiffre) sur les paires connues choisir un estimateur plus risqué : il peut diverger sur les bâtiments sans hauteur connue (v0.6.4 : 445 -> 516 m). Charge de la preuve >= 0,01.
 - Une métrique de validation croisée doit être indépendante de l'ordre des lignes SQL (trier, graines fixes) : sinon la porte qualité bascule d'un run à l'autre.

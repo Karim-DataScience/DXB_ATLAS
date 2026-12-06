@@ -1,5 +1,8 @@
 import importlib.util
+import json
 import os
+
+import pytest
 
 import logic
 
@@ -39,11 +42,21 @@ def test_build_meshes_from_database_rows(con):
     assert m["extent_m"][0] > 100                                                    # deux bâtiments espacés de ~100 m
 
 
-def test_overlap_pairs_reports_shared_area_of_the_smaller_footprint(con):
+def test_overlap_pairs_report_inner_outer_and_ratios(con):
     con.execute("CREATE TABLE buildings (id VARCHAR, geom GEOMETRY)")
     sq = lambda x, y, d: f"POLYGON(({x} {y}, {x + d} {y}, {x + d} {y + d}, {x} {y + d}, {x} {y}))"      # noqa: E731
     con.execute("INSERT INTO buildings VALUES ('a', ST_GeomFromText(?)), ('b', ST_GeomFromText(?)), ('c', ST_GeomFromText(?)), "
-                "('d', ST_GeomFromText(?))", [sq(0, 0, 2), sq(1, 0, 2), sq(10, 10, 1), sq(-1, 0, 1)])   # a/b : moitié recouverte ; d touche a seulement
-    pairs = logic.overlap_pairs(con, 0.1)
-    assert [(a, b) for a, b, _ in pairs][0] == ("a", "b") and abs(pairs[0][2] - 0.5) < 1e-9
-    assert all(r >= 0.1 for _, _, r in pairs) and not any("c" in (a, b) for a, b, _ in pairs)
+                "('d', ST_GeomFromText(?)), ('e', ST_GeomFromText(?))",
+                [sq(0, 0, 2), sq(1, 0, 2), sq(10, 10, 1), sq(-1, 0, 1), sq(0.5, 0.5, 1)])   # a/b : moitié recouverte ; d touche a ; e dans a et b
+    pairs = {(i, o): (r, q) for i, o, r, q in logic.overlap_pairs(con, 0.1)}
+    assert pairs[("a", "b")][0] == pytest.approx(0.5) and pairs[("a", "b")][1] == pytest.approx(1.0)     # aires égales : inner = plus petit id
+    assert pairs[("e", "a")][0] == pytest.approx(1.0) and pairs[("e", "a")][1] == pytest.approx(0.25)    # e (aire 1) contenue dans a (aire 4)
+    assert not any("c" in k or "d" in k for k in pairs)                                                   # disjointe / simple contact
+
+
+def test_build_meshes_skips_hidden_ids():
+    mod = _load_step()
+    sq = lambda x: json.dumps({"type": "Polygon", "coordinates": [[[x, 25.0], [x + 0.0003, 25.0], [x + 0.0003, 25.0003], [x, 25.0003], [x, 25.0]]]})   # noqa: E731
+    rows = [("a", "tour", 100.0, "dewa", sq(55.1)), ("b", "tour", 100.0, "dewa", sq(55.101))]
+    meshes, m = mod.build_meshes(rows, 55.1, 25.0, 6.0, 3.0, 600.0, "class", hidden={"b"})
+    assert m["buildings"] == 1 and m["hidden_pruned"] == 1 and m["polygons"] == 1

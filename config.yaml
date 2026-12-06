@@ -100,4 +100,5 @@ export:
   max_height: 600.0        # m, plafond de sécurité
   color_by: class          # class | source (origine de la hauteur : osm_overture / dewa / gba / defaut)
   obj: true                # écrire aussi .obj + .mtl
+  prune_hidden: true       # ne pas dessiner une emprise contenue (>= 99 %) dans une plus grande et pas plus haute : invisible, et source de scintillement
 

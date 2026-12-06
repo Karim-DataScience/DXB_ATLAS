@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.2
+- **Chevauchements mesurés (run bacd9606, v0.6.1)** : 112 paires d'emprises, dont **109 à >= 99 %** (la plus petite est entièrement dans la plus
+  grande) et 1 seule à moins de 50 % ; 153 bâtiments impliqués (5,8 %) ; une grande emprise en contient jusqu'à 12 (parties dans un contour).
+  Ce sont des emprises imbriquées, pas des voisins : quand la petite a la même hauteur que la grande, toits et murs se confondent
+  (scintillement = pointillés vus dans Blender). Hypothèse non vérifiée : les hauteurs égales.
+- **Élagage de rendu** (`export.prune_hidden: true`) : une emprise contenue (>= 99 %) dans une plus grande ET pas plus haute (0,5 m près) n'est pas
+  dessinée : elle est invisible dans le volume de la grande. Une emprise contenue mais plus haute (tour sur podium) est conservée. Les
+  données ne sont pas modifiées ; `hidden_pruned` donne le nombre d'emprises écartées.
+- `overlap_pairs` renvoie (petite, grande, recouvrement de la petite, rapport d'aires) ; `reports/overlaps.csv` : `inner_id,outer_id,
+  overlap_of_inner,area_ratio` ; nouvelle métrique `overlap_near_equal_area` (doublons probables : recouvrement >= 99 % et aires à 10 % près).
+- Run v0.6.1 : 85 tests OK, DEWA reproductible (0,662 ; borne basse 0,612 ; dispersion 0,022), export en 1,6 s avec le diagnostic.
+
 ## 0.6.1
 - **Rendu validé dans Blender 5.1** (captures du 6 décembre) : échelle en mètres, Z vers le haut, un objet par classe, couleurs, normales et
   cylindres corrects. Défaut visible : traits en pointillés sur des façades de tours (murs superposés d'emprises qui se chevauchent).

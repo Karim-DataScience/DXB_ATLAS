@@ -284,11 +284,14 @@ def export_rows(con):
 
 
 def overlap_pairs(con, min_ratio=0.1):
-    """Paires d'emprises qui se chevauchent : (id a, id b, part de la plus petite recouverte). Cause de murs superposés (scintillement) en 3D,
-    et de doublons Overture/OSM. Ratio calculé en degrés carrés : sans importance pour un rapport d'aires."""
+    """Paires d'emprises qui se chevauchent : (id de la plus petite, id de la plus grande, part de la plus petite recouverte, rapport des aires
+    petite/grande). Aires en degrés carrés : sans importance pour des rapports. Égalité d'aires : la plus petite est celle de plus petit id."""
     return con.execute("""
-        SELECT id_a, id_b, ratio FROM (
-          SELECT a.id AS id_a, b.id AS id_b,
-                 ST_Area(ST_Intersection(a.geom, b.geom)) / nullif(least(ST_Area(a.geom), ST_Area(b.geom)), 0) AS ratio
-          FROM buildings a JOIN buildings b ON a.id < b.id AND ST_Intersects(a.geom, b.geom)
-          WHERE a.geom IS NOT NULL AND b.geom IS NOT NULL) WHERE ratio >= ? ORDER BY ratio DESC""", [min_ratio]).fetchall()
+        SELECT inner_id, outer_id, ratio, area_ratio FROM (
+          SELECT CASE WHEN aa < ab OR (aa = ab AND id_a < id_b) THEN id_a ELSE id_b END AS inner_id,
+                 CASE WHEN aa < ab OR (aa = ab AND id_a < id_b) THEN id_b ELSE id_a END AS outer_id,
+                 ia / nullif(least(aa, ab), 0) AS ratio, least(aa, ab) / nullif(greatest(aa, ab), 0) AS area_ratio
+          FROM (SELECT a.id AS id_a, b.id AS id_b, ST_Area(a.geom) AS aa, ST_Area(b.geom) AS ab,
+                       ST_Area(ST_Intersection(a.geom, b.geom)) AS ia
+                FROM buildings a JOIN buildings b ON a.id < b.id AND ST_Intersects(a.geom, b.geom)
+                WHERE a.geom IS NOT NULL AND b.geom IS NOT NULL)) WHERE ratio >= ? ORDER BY ratio DESC, inner_id""", [min_ratio]).fetchall()

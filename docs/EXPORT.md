@@ -13,6 +13,10 @@ d'import par défaut (le fichier est en Y vers le haut).
   GBA (inutilisable au-dessus de ~50 m). Contrôle visuel : `--color-by source`.
 - Pas de terrain (FABDEM prévu), pas de toits inclinés (LoD1), pas de texture.
 
+## Élagage des emprises cachées
+Une emprise contenue (>= 99 %) dans une plus grande et pas plus haute n'est pas dessinée (`export.prune_hidden`, métrique `hidden_pruned`). Une tour
+sur un podium (contenue mais plus haute) reste. Détail des paires : `reports\overlaps.csv`.
+
 ## Limites connues (non testées sur tes données)
 - Une emprise auto-intersectée donne un toit partiel : comptée dans `triangulation_failures` (avertissement).
 - Grosses zones (Dubaï entier) : le GLB est écrit en une fois en mémoire ; à découper par quartier avant de passer à l'échelle.

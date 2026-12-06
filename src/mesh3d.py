@@ -161,6 +161,21 @@ def triangulate(outer, holes=()):
     return poly, tris, ok
 
 
+# ---------------------------------------------------------------- élagage des emprises cachées
+def hidden_inner(pairs, heights, min_overlap=0.99, tol=0.5):
+    """Identifiants à ne pas dessiner : emprise (quasi) entièrement contenue dans une plus grande, ET pas plus haute (à `tol` m près).
+
+    Elle est alors entièrement à l'intérieur du volume de la grande : invisible, sauf toits et murs confondus qui scintillent (z-fighting).
+    Une emprise contenue mais plus haute (tour sur un podium) est conservée. `pairs` : (petite, grande, recouvrement, rapport d'aires) ;
+    `heights` : {id: hauteur utilisée}. Les données ne sont pas modifiées : élagage de rendu seulement.
+    """
+    hide = set()
+    for inner, outer, ratio, _area_ratio in pairs:
+        if ratio is not None and ratio >= min_overlap and inner in heights and outer in heights and heights[inner] <= heights[outer] + tol:
+            hide.add(inner)
+    return hide
+
+
 # ---------------------------------------------------------------- extrusion
 class Mesh:
     """Sommets partagés (liste plate x, y, z) et triangles (indices), avec z vers le haut ; la conversion Y-haut se fait à l'écriture."""

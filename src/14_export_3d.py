@@ -17,12 +17,15 @@ from logic import export_rows, overlap_pairs
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode):
-    """rows : (id, classe, hauteur, source, GeoJSON). Retourne (maillages par clé, métriques)."""
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
+    """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
-    m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0}
+    m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0}
     xs, ys = [], []
     for _id, cls, h, src, gj in rows:
+        if _id in hidden:
+            m["hidden_pruned"] += 1
+            continue
         polys = mesh3d.polygons_from_geojson(gj, lon0, lat0)
         if not polys:
             m["no_geometry"] += 1
@@ -61,19 +64,26 @@ def main():
         if not table_exists(con, "buildings"):
             raise RuntimeError("Table buildings absente : lance 03_build_db.py")
         rows = export_rows(con)
+        pairs = []
         try:                                    # diagnostic (murs superposés = scintillement en 3D) : une panne ici ne bloque pas l'export
             pairs = overlap_pairs(con, 0.1)
-            m_overlap = {"overlap_pairs_ge10pct": len(pairs), "overlap_pairs_ge50pct": sum(1 for p in pairs if p[2] >= 0.5)}
+            m_overlap = {"overlap_pairs_ge10pct": len(pairs), "overlap_pairs_ge50pct": sum(1 for p in pairs if p[2] >= 0.5),
+                         "overlap_near_equal_area": sum(1 for p in pairs if p[2] >= 0.99 and (p[3] or 0) >= 0.9)}
             with open(path("reports", "overlaps.csv"), "w", encoding="utf-8") as f:
-                f.write("id_a,id_b,overlap_of_smaller\n" + "".join(f"{a},{b},{r:.3f}\n" for a, b, r in pairs))
+                f.write("inner_id,outer_id,overlap_of_inner,area_ratio\n" + "".join(f"{a},{b},{r:.3f},{q or 0:.3f}\n" for a, b, r, q in pairs))
         except Exception as e:                  # noqa: BLE001
             m_overlap = {}
             rec["warnings"].append(f"diagnostic de chevauchement indisponible : {type(e).__name__}: {e}")
         con.close()
+        dflt, mn, mx = ec.get("default_height", 6.0), ec.get("min_height", 3.0), ec.get("max_height", 600.0)
+        if args.default_height is not None:
+            dflt = args.default_height
+        hidden = set()
+        if pairs and ec.get("prune_hidden", True):
+            hidden = mesh3d.hidden_inner(pairs, {r[0]: mesh3d.resolve_height(r[2], dflt, mn, mx)[0] for r in rows})
         b = bbox(cfg)
         lon0, lat0 = (b["west"] + b["east"]) / 2, (b["south"] + b["north"]) / 2
-        meshes, m = build_meshes(rows, lon0, lat0, args.default_height if args.default_height is not None else ec.get("default_height", 6.0),
-                                 ec.get("min_height", 3.0), ec.get("max_height", 600.0), mode)
+        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden)
         if not m["buildings"]:
             rec["warnings"].append("Aucun bâtiment exporté")
             return

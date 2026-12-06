@@ -99,3 +99,10 @@ def test_glb_and_obj_are_consistent(tmp_path):
     with pytest.raises(ValueError):
         (tmp_path / "bad.glb").write_bytes(b"x" * 40)
         m.read_glb_header(str(tmp_path / "bad.glb"))
+
+
+def test_hidden_inner_keeps_taller_parts_and_hides_covered_ones():
+    pairs = [("pod_in", "pod", 1.0, 0.2), ("tower", "podium", 1.0, 0.1), ("twin", "twin_big", 1.0, 0.95), ("edge", "big", 0.6, 0.3),
+             ("unk", "pod", None, 0.5)]
+    h = {"pod_in": 20.0, "pod": 20.0, "tower": 150.0, "podium": 30.0, "twin": 80.0, "twin_big": 100.0, "edge": 5.0, "big": 50.0, "unk": 1.0}
+    assert m.hidden_inner(pairs, h) == {"pod_in", "twin"}        # tour sur podium gardée ; recouvrement partiel ou inconnu : gardé

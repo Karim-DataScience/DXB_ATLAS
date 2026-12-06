@@ -58,6 +58,31 @@ def facets(geom, center):
     return out
 
 
+def mesh_stats(geom):
+    """Nature de la géométrie d'un tampon : part de l'aire de triangles tournés vers le haut (toits, nz > 0,7), verticaux (murs, |nz| < 0,3) et inclinés.
+
+    Les x, y sont en EPSG:3857 (étirés d'environ 1/cos(latitude) = 1,10 à Dubaï) et z en mètres : les angles sont approximatifs, assez pour
+    distinguer des murs de toits. Triangles non indexés (3 sommets consécutifs). Retourne aussi l'étendue verticale médiane par entité.
+    """
+    pos = geom["position"]
+    n = len(pos) // 3 * 3
+    t = pos[:n].reshape(-1, 3, 3)
+    nrm = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    ln = np.linalg.norm(nrm, axis=1)
+    ok = ln > 1e-9
+    nz = np.abs(nrm[ok, 2] / ln[ok])
+    area = ln[ok] / 2.0
+    tot = float(area.sum()) or 1.0
+    ext = []
+    for a, b in geom["face_range"]:
+        zz = pos[int(a) * 3:(int(b) + 1) * 3, 2]
+        if len(zz):
+            ext.append(float(zz.max() - zz.min()))
+    return {"triangles": int(len(t)), "degenerate": int((~ok).sum()), "area_up": float(area[nz > 0.7].sum() / tot),
+            "area_wall": float(area[nz < 0.3].sum() / tot), "area_slanted": float(area[(nz >= 0.3) & (nz <= 0.7)].sum() / tot),
+            "entities": len(ext), "entity_z_extent_median": float(np.median(ext)) if ext else 0.0}
+
+
 def merc_to_lonlat_arrays(x, y):
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     return np.degrees(x / R), np.degrees(2.0 * np.arctan(np.exp(y / R)) - math.pi / 2.0)

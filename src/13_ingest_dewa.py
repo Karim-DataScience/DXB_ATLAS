@@ -105,10 +105,20 @@ def main():
         rec["metrics"].update(stats)
         # diagnostic : DEWA vs hauteurs connues (OSM/Overture UNIQUEMENT : sinon known_height recopierait height_dewa, circulaire)
         diag = path("reports", "dewa_vs_known.csv").replace("\\", "/")
-        con.execute(f"""COPY (SELECT b.id, b.height AS known_height, b.height_gba, b.height_dewa, b.class, b.area_m2, d.n_facets, d.roof_area,
+        con.execute(f"""COPY (SELECT b.id, b.name, b.height AS known_height, b.height_gba, b.height_dewa, b.class, b.area_m2, d.n_facets, d.roof_area,
                                d.z_rel_p50, d.z_rel_p90, d.z_rel_p98, d.z_rel_max, d.z_abs_p50, d.z_abs_p90, d.z_abs_p98, d.z_abs_max
                         FROM buildings b JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture'
                         ORDER BY b.height) TO '{diag}' (HEADER, DELIMITER ',')""")
+        # bâtiments à hauteur connue SANS facette DEWA : récents (couche de 2019 ?) ou sans toit exploitable ; à lire avec leurs noms
+        gaps = path("reports", "dewa_gaps.csv").replace("\\", "/")
+        con.execute(f"""COPY (SELECT b.id, b.name, b.height AS known_height, b.class, b.area_m2 FROM buildings b
+                               LEFT JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture' AND d.bid IS NULL
+                               ORDER BY b.height DESC) TO '{gaps}' (HEADER, DELIMITER ',')""")
+        rec["metrics"]["known_without_dewa"] = con.execute(
+            "SELECT count(*) FROM buildings b LEFT JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture' AND d.bid IS NULL").fetchone()[0]
+        rec["metrics"]["known_ge100_without_dewa"] = con.execute(
+            "SELECT count(*) FROM buildings b LEFT JOIN dewa_b d ON d.bid = b.id WHERE b.height_source = 'osm_overture' AND d.bid IS NULL "
+            "AND b.height >= 100").fetchone()[0]
         if not stats["calibrated"]:
             rec["warnings"].append(f"Étalonnage DEWA insuffisant ({stats['known_pairs']} paires, {stats['best_estimator']} : part dans la "
                                    f"tolérance {stats['cv_tol']}, borne basse {stats['cv_tol_lower']} < {hc.get('dewa_min_tol_lower', 0.6)}) : "

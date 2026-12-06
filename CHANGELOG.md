@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.3
+- **Rendu v0.6.2 validé** (captures Blender du 6 décembre) : 71 emprises cachées écartées (`hidden_pruned`), 2 587 bâtiments, 46 372 triangles,
+  plus de pointillés visibles sur les façades. `overlap_near_equal_area` = 0 : aucun doublon à aires égales, ce sont des parties imbriquées.
+  Un détail à contrôler : sur la capture avec sélection, une forme conique grise et des pointes sur des tours rouges (hauteur DEWA/GBA
+  aberrante ou emprise dégénérée ; non diagnostiqué).
+- **Question « Dubai_3D.slpk, source sûre ? »** : la SLPK vient du service `DEWA_Solar_Calculator_7_Building_Scene_Layer` (config `slpk.base_url`) ;
+  le lien avec la couche « Dubai 3D Building Layer » du Scene Viewer (item 962efd58…) n'est pas vérifié ici. Deux risques non mesurés :
+  **millésime (2019 ?)** : bâtiments récents absents, tours alors en construction sous-estimées (hypothèse pour les 22 tours sous-estimées de >
+  40 m) ; **conditions d'utilisation** de la couche.
+- `slpk_mesh_check.py` (nouveau) : échantillonne les nœuds les plus profonds et mesure la part d'aire de toits / murs / pentes, les attributs de
+  sommets, les matériaux et les métadonnées de la couche -> `reports/slpk_mesh_check.json`. Dit si la SLPK contient de vrais volumes (murs) ou
+  seulement des toits, donc si on peut l'exporter directement en 3D au lieu d'extruder des emprises.
+- `13_ingest_dewa` : `dewa_vs_known.csv` a une colonne `name` ; nouveau `reports/dewa_gaps.csv` (bâtiments à hauteur connue SANS facette DEWA,
+  du plus haut au plus bas) et métriques `known_without_dewa`, `known_ge100_without_dewa` : si des tours récentes y figurent, le millésime est confirmé.
+
 ## 0.6.2
 - **Chevauchements mesurés (run bacd9606, v0.6.1)** : 112 paires d'emprises, dont **109 à >= 99 %** (la plus petite est entièrement dans la plus
   grande) et 1 seule à moins de 50 % ; 153 bâtiments impliqués (5,8 %) ; une grande emprise en contient jusqu'à 12 (parties dans un contour).

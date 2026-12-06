@@ -24,3 +24,10 @@ les hauteurs connues (OSM/Overture) ; v0.5.2 : voir calib.py. Lis dans `.\run.ps
 - Grandes emprises (> 10 000 m2, podium + tours) : la hauteur connue (podium) et le toit le plus haut ne mesurent pas la même chose.
 Piste non livrée : GBA si DEWA <= 40 m, sinon DEWA (71 % dans la tolérance contre 67 % DEWA seul, **sur les mêmes 306 paires ayant servi à
 choisir le seuil**, donc optimiste).
+
+## Provenance, millésime, conditions d'utilisation (à vérifier)
+- Source déclarée dans `config.yaml` : service ArcGIS `DEWA_Solar_Calculator_7_Building_Scene_Layer`. Millésime supposé 2019 (dit par toi, non vérifié :
+  `python src\\slpk_mesh_check.py` recopie les métadonnées de la couche). Conséquences à tester : bâtiments postérieurs à 2019 absents
+  (`reports\\dewa_gaps.csv`), tours alors en construction sous-estimées (`reports\\dewa_vs_known.csv`, colonne `name`).
+- Conditions d'utilisation : non vérifiées (service public, pas forcément open data). Une vidéo immobilière promotionnelle est plus proche d'un usage
+  commercial que d'un usage de recherche : à clarifier AVANT de publier (même remarque pour GBA, CC BY-NC).

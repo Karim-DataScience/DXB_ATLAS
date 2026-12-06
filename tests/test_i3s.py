@@ -60,3 +60,12 @@ def test_merc_arrays_match_scalar_and_node_overlap():
     lon, lat = g.merc_to_lonlat_arrays([x], [y])
     assert (lon[0], lat[0]) == pytest.approx((55.14, 25.08), abs=1e-9)
     assert g.node_overlaps((x + 1000, y, 0, 600), (x, y), 500) and not g.node_overlaps((x + 5000, y, 0, 600), (x, y), 500)
+
+
+def test_mesh_stats_separates_roofs_from_walls():
+    # un toit horizontal (z = 30, aire 50) et un mur vertical (plan x = 0, aire 150), une entité chacun
+    pos = np.array([[0, 0, 30], [10, 0, 30], [10, 10, 30], [0, 0, 0], [0, 10, 0], [0, 10, 30]], float)
+    st = g.mesh_stats({"position": pos, "face_range": np.array([[0, 0], [1, 1]]), "ids": np.array([1, 2])})
+    assert st["triangles"] == 2 and st["degenerate"] == 0
+    assert st["area_up"] == pytest.approx(0.25) and st["area_wall"] == pytest.approx(0.75) and st["area_slanted"] == 0
+    assert st["entities"] == 2 and st["entity_z_extent_median"] == pytest.approx(15.0)

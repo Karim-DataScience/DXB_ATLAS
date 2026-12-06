@@ -1,4 +1,4 @@
-# PASSATION — dxb-atlas (version 0.6.0, 6 décembre 2026)
+# PASSATION — dxb-atlas (version 0.6.1, 6 décembre 2026)
 
 ## A. Message à coller au début de la nouvelle conversation
 ```
@@ -30,7 +30,7 @@ Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous l
 routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
 (confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
 
-### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 à pousser)
+### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 à pousser)
 | Étape | Rôle | Statut sur le pilote |
 |---|---|---|
 | 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
@@ -38,7 +38,7 @@ routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis re
 | 03_build_db | fusion Overture+OSM, aire, classes par règles, labels humains | ok |
 | 12_ingest_heights | hauteurs GlobalBuildingAtlas (GBA) | ok, voir mesures |
 | 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK) | calibré (v0.5.2) : 0,667 dans max(5 m ; 15 %), borne basse 0,617 ; 1 780 hauteurs DEWA |
-| 14_export_3d | emprises extrudées -> GLB / OBJ (Blender) | v0.6.0, NON TESTÉ sur les vraies données |
+| 14_export_3d | emprises extrudées -> GLB / OBJ (Blender) | validé visuellement dans Blender 5.1 (2 658 bâtiments, 47 712 triangles, 4 Mo) ; chevauchements mesurés en 0.6.1 |
 | 04_harvest_media | Mapillary (mode `vector` : tuiles z14), Panoramax, Wikidata | ok : 415 533 photos |
 | 10_verify_mapillary | contrôle d'intégrité (rappel sur petites tuiles) | 100 % |
 | 05_link_media | photo -> façade (rayon cap+position), monument -> bâtiment | 171 836 photos liées, 1 642 bâtiments avec photo |
@@ -85,6 +85,7 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 6. Plus tard : KartaView (non intégré), Panoramax (aucune couverture), images Commons, MLflow/DVC, Docker, dépôt public (licences).
 
 ### Pièges rencontrés (déjà corrigés, à ne pas refaire)
+- Une métrique de validation croisée doit être indépendante de l'ordre des lignes SQL (trier, graines fixes) : sinon la porte qualité bascule d'un run à l'autre.
 - `dewa_vs_known.csv` ne doit contenir que les hauteurs OSM/Overture : une fois DEWA calibré, y inclure les lignes `dewa` le rend circulaire.
 - Régression de Huber : ne pas ré-estimer l'échelle MAD à chaque itération (dérive) ; partir de Theil-Sen, échelle fixée.
 - Les rapports CSV ne sont pas versionnés (fins de ligne CRLF = commits de 2 000 lignes sans contenu).

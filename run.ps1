@@ -1,5 +1,5 @@
 # Raccourcis PowerShell :  .\run.ps1 setup | ml | vision | heights | export | pack | gpu | test | run | status | pilot
-param([Parameter(Position=0)][string]$cmd = "run")
+param([Parameter(Position=0)][string]$cmd = "run", [Parameter(ValueFromRemainingArguments = $true)]$rest)
 switch ($cmd) {
   "setup"  { if (-not (Test-Path .venv)) { python -m venv .venv }; .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
              if (-not (Test-Path .env)) { Copy-Item .env.example .env; Write-Host "Edite .env (token Mapillary)" } }
@@ -9,7 +9,7 @@ switch ($cmd) {
              Push-Location ..
              tar -a -c -f $zip --exclude .venv --exclude data --exclude logs --exclude reports --exclude mlruns --exclude models --exclude .git --exclude __pycache__ --exclude .ruff_cache --exclude .pytest_cache --exclude .env --exclude "*.duckdb" --exclude "*.parquet" --exclude "*.npz" --exclude "*.log" $name
              Pop-Location; Write-Host "Archive : $((Resolve-Path ..).Path)\$zip" }
-  "export" { .\.venv\Scripts\python.exe src\14_export_3d.py }
+  "export" { .\.venv\Scripts\python.exe src\14_export_3d.py @rest }
   "gpu"    { .\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'pas de GPU')" }
   "ml"     { .\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt }
   "test"   { .\.venv\Scripts\python.exe -m ruff check .; .\.venv\Scripts\python.exe -m pytest -q }

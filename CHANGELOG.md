@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1
+- **Rendu validé dans Blender 5.1** (captures du 6 décembre) : échelle en mètres, Z vers le haut, un objet par classe, couleurs, normales et
+  cylindres corrects. Défaut visible : traits en pointillés sur des façades de tours (murs superposés d'emprises qui se chevauchent).
+- **Mesure DEWA non reproductible, corrigée** : la part dans la tolérance valait 0,656 / 0,667 / 0,659 sur trois runs aux données identiques
+  (plis de validation croisée dépendant de l'ordre des lignes renvoyé par DuckDB) alors que le seuil est 0,60. `evaluate_estimator` trie
+  les paires et répète la validation croisée 10 fois (graines fixes) : sur le CSV, **0,662, borne basse 0,612, quel que soit l'ordre**.
+  La dispersion entre découpages est de 0,022 (`cv_tol_spread`) : la marge de 0,012 au-dessus du seuil reste faible.
+- `.\run.ps1 export --color-by source` : les arguments supplémentaires sont maintenant transmis (échec constaté en v0.6.0).
+- `14_export_3d` mesure les chevauchements d'emprises (`overlap_pairs_ge10pct`, `overlap_pairs_ge50pct`, `reports/overlaps.csv`) : à lire pour
+  savoir combien de bâtiments sont des doublons Overture/OSM (à fusionner) plutôt que de vrais bâtiments voisins.
+
 ## 0.6.0
 - **Export 3D LoD1** (`14_export_3d.py`, `.\run.ps1 export`, aussi dernière étape optionnelle du pipeline) : chaque emprise est extrudée jusqu'à
   sa hauteur -> `exports/<zone>_lod1.glb` (+ `.obj` / `.mtl`). Un maillage et un matériau par classe ; `--color-by source` colore par origine de

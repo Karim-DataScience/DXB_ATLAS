@@ -45,3 +45,14 @@ def test_cv_is_out_of_sample_and_picks_the_better_estimator():
     tab = {"good": calib.evaluate_estimator(good, k), "bad": calib.evaluate_estimator(bad, k)}
     assert calib.pick_estimator(tab) == "good"
     assert tab["good"]["cv_tol"] > 0.8 > tab["bad"]["cv_tol"]
+
+
+def test_evaluation_is_independent_of_row_order():
+    rng = np.random.default_rng(3)
+    k = rng.uniform(5, 300, 150)
+    x = k + rng.normal(0, 12, 150)
+    x[::9] += 120                                               # aberrants
+    a = calib.evaluate_estimator(x, k)
+    perm = rng.permutation(150)
+    b = calib.evaluate_estimator(x[perm], k[perm])
+    assert a["cv_tol"] == b["cv_tol"] and a["cv_tol_lower"] == b["cv_tol_lower"] and a["slope"] == b["slope"]

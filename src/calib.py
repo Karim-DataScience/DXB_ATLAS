@@ -85,12 +85,12 @@ def wilson_lower(k, n, z=1.96):
     return max(0.0, (c - h) / d)
 
 
-def cv_predictions(x, y, folds=5):
-    """Prédictions hors échantillon d'une droite de Huber (plis déterministes i % folds ; n < folds : un contre tous)."""
+def cv_predictions(x, y, folds=5, seed=0):
+    """Prédictions hors échantillon d'une droite de Huber : plis tirés par une permutation à graine fixe (n < folds : un contre tous)."""
     x, y = np.asarray(x, float), np.asarray(y, float)
     n = len(x)
     f = min(folds, n)
-    fold = np.arange(n) % f
+    fold = np.random.default_rng(seed).permutation(n) % f
     out = np.empty(n)
     for i in range(f):
         te = fold == i
@@ -99,20 +99,30 @@ def cv_predictions(x, y, folds=5):
     return out
 
 
-def evaluate_estimator(x, known, abs_tol=5.0, rel_tol=0.15, folds=5):
+def evaluate_estimator(x, known, abs_tol=5.0, rel_tol=0.15, folds=5, repeats=10):
     """Qualité d'un estimateur x de la hauteur connue : droite de Huber + mesures HORS ÉCHANTILLON.
 
-    cv_tol : part des bâtiments dans la tolérance, cv_tol_lower : borne basse de Wilson, cv_med_ae : erreur absolue médiane,
-    cv_gt50 : part des erreurs > 50 m. `identity_tol` : même mesure sans aucun étalonnage (x pris tel quel).
+    Déterministe : les paires sont triées (le résultat ne dépend pas de l'ordre des lignes renvoyé par la base : en v0.5.2 la part
+    mesurée variait de 0,656 à 0,667 entre trois runs sur les mêmes données), et la validation croisée est répétée `repeats` fois
+    avec des plis différents (graines fixes), puis moyennée.
+    cv_tol : part des bâtiments dans la tolérance (moyenne), cv_tol_lower : borne basse de Wilson, cv_med_ae : erreur absolue médiane
+    (moyenne), cv_gt50 : part des erreurs > 50 m. `identity_tol` : même mesure sans aucun étalonnage (x pris tel quel).
     """
     x, known = np.asarray(x, float), np.asarray(known, float)
+    order = np.lexsort((x, known))
+    x, known = x[order], known[order]
+    n = len(known)
     slope, icpt, scale = huber_line(x, known)
-    pred = cv_predictions(x, known, folds)
-    err = pred - known
-    ok = int(round(within_tol(err, known, abs_tol, rel_tol) * len(known)))
-    return {"slope": slope, "intercept": icpt, "scale": scale, "cv_tol": ok / len(known) if len(known) else 0.0,
-            "cv_tol_lower": wilson_lower(ok, len(known)), "cv_med_ae": float(np.median(np.abs(err))),
-            "cv_gt50": float((np.abs(err) > 50).mean()), "identity_tol": within_tol(x - known, known, abs_tol, rel_tol)}
+    shares, meds, gt50 = [], [], []
+    for seed in range(repeats):
+        err = cv_predictions(x, known, folds, seed) - known
+        shares.append(within_tol(err, known, abs_tol, rel_tol))
+        meds.append(float(np.median(np.abs(err))))
+        gt50.append(float((np.abs(err) > 50).mean()))
+    share = float(np.mean(shares))
+    return {"slope": slope, "intercept": icpt, "scale": scale, "cv_tol": share, "cv_tol_lower": wilson_lower(share * n, n),
+            "cv_med_ae": float(np.mean(meds)), "cv_gt50": float(np.mean(gt50)), "cv_tol_spread": float(np.max(shares) - np.min(shares)),
+            "identity_tol": within_tol(x - known, known, abs_tol, rel_tol)}
 
 
 def pick_estimator(table):

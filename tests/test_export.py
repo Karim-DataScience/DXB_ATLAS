@@ -37,3 +37,13 @@ def test_build_meshes_from_database_rows(con):
     assert m["buildings"] == 2 and m["default_height_used"] == 1 and m["triangulation_failures"] == 0 and m["max_height_m"] == 150.0
     assert set(meshes) == {"tour", "inconnu"} and m["height_sources"] == {"dewa": 1, "defaut": 1}
     assert m["extent_m"][0] > 100                                                    # deux bâtiments espacés de ~100 m
+
+
+def test_overlap_pairs_reports_shared_area_of_the_smaller_footprint(con):
+    con.execute("CREATE TABLE buildings (id VARCHAR, geom GEOMETRY)")
+    sq = lambda x, y, d: f"POLYGON(({x} {y}, {x + d} {y}, {x + d} {y + d}, {x} {y + d}, {x} {y}))"      # noqa: E731
+    con.execute("INSERT INTO buildings VALUES ('a', ST_GeomFromText(?)), ('b', ST_GeomFromText(?)), ('c', ST_GeomFromText(?)), "
+                "('d', ST_GeomFromText(?))", [sq(0, 0, 2), sq(1, 0, 2), sq(10, 10, 1), sq(-1, 0, 1)])   # a/b : moitié recouverte ; d touche a seulement
+    pairs = logic.overlap_pairs(con, 0.1)
+    assert [(a, b) for a, b, _ in pairs][0] == ("a", "b") and abs(pairs[0][2] - 0.5) < 1e-9
+    assert all(r >= 0.1 for _, _, r in pairs) and not any("c" in (a, b) for a, b, _ in pairs)

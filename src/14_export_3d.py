@@ -12,7 +12,7 @@ from collections import Counter
 
 import mesh3d
 from common import bbox, connect, get_logger, load_config, path, step, table_exists
-from logic import export_rows
+from logic import export_rows, overlap_pairs
 
 log = get_logger("14_export_3d")
 
@@ -61,6 +61,14 @@ def main():
         if not table_exists(con, "buildings"):
             raise RuntimeError("Table buildings absente : lance 03_build_db.py")
         rows = export_rows(con)
+        try:                                    # diagnostic (murs superposés = scintillement en 3D) : une panne ici ne bloque pas l'export
+            pairs = overlap_pairs(con, 0.1)
+            m_overlap = {"overlap_pairs_ge10pct": len(pairs), "overlap_pairs_ge50pct": sum(1 for p in pairs if p[2] >= 0.5)}
+            with open(path("reports", "overlaps.csv"), "w", encoding="utf-8") as f:
+                f.write("id_a,id_b,overlap_of_smaller\n" + "".join(f"{a},{b},{r:.3f}\n" for a, b, r in pairs))
+        except Exception as e:                  # noqa: BLE001
+            m_overlap = {}
+            rec["warnings"].append(f"diagnostic de chevauchement indisponible : {type(e).__name__}: {e}")
         con.close()
         b = bbox(cfg)
         lon0, lat0 = (b["west"] + b["east"]) / 2, (b["south"] + b["north"]) / 2
@@ -84,6 +92,7 @@ def main():
         if m["triangulation_failures"]:
             rec["warnings"].append(f"{m['triangulation_failures']} emprises mal triangulées (toit partiel) : géométrie invalide ou auto-intersectée")
         rec["metrics"].update(m)
+        rec["metrics"].update(m_overlap)
 
 
 if __name__ == "__main__":

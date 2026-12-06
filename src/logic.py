@@ -266,6 +266,7 @@ def fill_heights_from_dewa(con, min_pairs=30, min_tol_lower=0.6):
                           for c, e in tol_table.items()},
             "cv_tol": None if ev is None else round(ev["cv_tol"], 3), "cv_tol_lower": None if ev is None else round(ev["cv_tol_lower"], 3),
             "cv_med_ae": None if ev is None else round(ev["cv_med_ae"], 1), "cv_gt50": None if ev is None else round(ev["cv_gt50"], 3),
+            "cv_tol_spread": None if ev is None else round(ev["cv_tol_spread"], 3),
             "identity_tol": None if ev is None else round(ev["identity_tol"], 3),
             "calibration_slope": None if slope is None else round(slope, 3),
             "calibration_intercept": None if intercept is None else round(intercept, 2),
@@ -280,3 +281,14 @@ def export_rows(con):
     return con.execute("""SELECT id, coalesce(class, 'inconnu'), height, coalesce(height_source, CASE WHEN height IS NULL THEN 'aucune' ELSE 'osm_overture' END),
                                  ST_AsGeoJSON(geom)
                           FROM buildings WHERE geom IS NOT NULL ORDER BY id""").fetchall()
+
+
+def overlap_pairs(con, min_ratio=0.1):
+    """Paires d'emprises qui se chevauchent : (id a, id b, part de la plus petite recouverte). Cause de murs superposés (scintillement) en 3D,
+    et de doublons Overture/OSM. Ratio calculé en degrés carrés : sans importance pour un rapport d'aires."""
+    return con.execute("""
+        SELECT id_a, id_b, ratio FROM (
+          SELECT a.id AS id_a, b.id AS id_b,
+                 ST_Area(ST_Intersection(a.geom, b.geom)) / nullif(least(ST_Area(a.geom), ST_Area(b.geom)), 0) AS ratio
+          FROM buildings a JOIN buildings b ON a.id < b.id AND ST_Intersects(a.geom, b.geom)
+          WHERE a.geom IS NOT NULL AND b.geom IS NOT NULL) WHERE ratio >= ? ORDER BY ratio DESC""", [min_ratio]).fetchall()

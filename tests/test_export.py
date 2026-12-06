@@ -17,11 +17,11 @@ def _load_step():
 
 
 def setup(con):
-    con.execute("CREATE TABLE buildings (id VARCHAR, class VARCHAR, height DOUBLE, height_source VARCHAR, geom GEOMETRY)")
+    con.execute("CREATE TABLE buildings (id VARCHAR, class VARCHAR, height DOUBLE, height_source VARCHAR, geom GEOMETRY, name VARCHAR)")
     sq = "POLYGON((55.1000 25.0000, 55.1003 25.0000, 55.1003 25.0003, 55.1000 25.0003, 55.1000 25.0000))"
     sq2 = "POLYGON((55.1010 25.0000, 55.1013 25.0000, 55.1013 25.0003, 55.1010 25.0003, 55.1010 25.0000))"
-    con.execute("INSERT INTO buildings VALUES ('a', 'tour', 150.0, 'dewa', ST_GeomFromText(?)), ('b', NULL, NULL, NULL, ST_GeomFromText(?)), "
-                "('c', 'villa_maison', 8.0, NULL, NULL)", [sq, sq2])
+    con.execute("INSERT INTO buildings VALUES ('a', 'tour', 150.0, 'dewa', ST_GeomFromText(?), 'Tour A'), ('b', NULL, NULL, NULL, ST_GeomFromText(?), NULL), "
+                "('c', 'villa_maison', 8.0, NULL, NULL, NULL)", [sq, sq2])
 
 
 def test_export_rows_fill_defaults_and_skip_missing_geometry(con):
@@ -60,3 +60,11 @@ def test_build_meshes_skips_hidden_ids():
     rows = [("a", "tour", 100.0, "dewa", sq(55.1)), ("b", "tour", 100.0, "dewa", sq(55.101))]
     meshes, m = mod.build_meshes(rows, 55.1, 25.0, 6.0, 3.0, 600.0, "class", hidden={"b"})
     assert m["buildings"] == 1 and m["hidden_pruned"] == 1 and m["polygons"] == 1
+
+
+def test_export_rows_carry_name_and_build_meshes_ranks_tallest():
+    mod = _load_step()
+    sq = lambda x: json.dumps({"type": "Polygon", "coordinates": [[[x, 25.0], [x + 0.0003, 25.0], [x + 0.0003, 25.0003], [x, 25.0003], [x, 25.0]]]})   # noqa: E731
+    rows = [("a", "tour", 100.0, "dewa", sq(55.1), "Tour A"), ("b", "tour", 300.0, "osm_overture", sq(55.101), "Tour B"), ("c", "inconnu", None, "aucune", sq(55.102), None)]
+    _, m = mod.build_meshes(rows, 55.1, 25.0, 6.0, 3.0, 600.0, "class")
+    assert [t[1] for t in m["_tall"]] == ["b", "a", "c"] and m["_tall"][0][2] == "Tour B" and m["_tall"][2][4] == "defaut"

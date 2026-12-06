@@ -285,9 +285,9 @@ def fill_heights_from_dewa(con, min_pairs=30, min_tol_lower=0.6):
 
 
 def export_rows(con):
-    """Bâtiments pour l'export 3D : (id, classe, hauteur, source de hauteur, emprise en GeoJSON lon/lat)."""
+    """Bâtiments pour l'export 3D : (id, classe, hauteur, source de hauteur, emprise en GeoJSON lon/lat, nom)."""
     return con.execute("""SELECT id, coalesce(class, 'inconnu'), height, coalesce(height_source, CASE WHEN height IS NULL THEN 'aucune' ELSE 'osm_overture' END),
-                                 ST_AsGeoJSON(geom)
+                                 ST_AsGeoJSON(geom), name
                           FROM buildings WHERE geom IS NOT NULL ORDER BY id""").fetchall()
 
 

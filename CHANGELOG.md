@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.6
+- **Correction d'une erreur d'analyse de 0.6.5** : j'avais attribué `max_height_m` 445 -> 516 m aux estimateurs de prisme. C'est faux : en v0.6.5
+  l'estimateur est revenu à `z_abs_max` (pente 0,973, décalage -0,59 m, comme en 0.6.3) et `prism_vs_abs_conflicts` = 0 sur les 2 149 bâtiments DEWA
+  (`dewa_height_conflicts.csv` vide) ; pourtant 516 m persiste, et le bâtiment le plus haut (`fa065f2e-2ea3-41e0-9833-84a2e5936d47`) a pour source
+  `osm_overture` (hauteur connue, non issue de DEWA). **Cause du passage de 445 à 516 entre les runs 0f2835d2 (0.6.3) et d948ffc5 (0.6.4) : inconnue.**
+  Les comptes par source (402 / 269 / 154 / 1 762) sont identiques. Pistes non vérifiées : changement du cache OSM/Overture ou de tes labels entre les
+  deux runs, ou une hauteur OSM erronée jusque-là masquée (plus haut bâtiment attendu dans la zone : ~445 m).
+- Acquis : les prismes DEWA ont partout la même hauteur que l'altitude absolue du toit (0 conflit > 5 m sur 2 149 bâtiments) : base à z = 0 sur
+  toute la zone, pas seulement sur les 369 paires. Les estimateurs de prisme n'apportent rien ; ils restent comme garde-fou (charge de la preuve).
+- `14_export_3d` écrit `reports/tallest.csv` (les 20 plus hauts : id, nom, classe, hauteur utilisée, source) et avertit si un bâtiment dépasse
+  `export.suspect_height` (450 m). `export_rows` renvoie aussi le nom.
+- Run v0.6.5 : 90 tests OK, 13 étapes OK, DEWA calibré (0,662 ; borne basse 0,612).
+
 ## 0.6.5
 - **Régression de v0.6.4 corrigée** : les 3 estimateurs de prisme (`h_ent_max`, `h_ent_p98`, `h_span`) ont donné sur les 369 paires connues EXACTEMENT
   les mêmes scores que `z_abs_max` (part dans la tolérance 0,662 ; erreur médiane 7,941 ; R2 0,653 pour les trois). Lecture (déduite des

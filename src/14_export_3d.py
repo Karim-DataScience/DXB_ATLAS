@@ -22,7 +22,10 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None}
     xs, ys = [], []
-    for _id, cls, h, src, gj in rows:
+    tall = []
+    for row in rows:
+        _id, cls, h, src, gj = row[:5]
+        name = row[5] if len(row) > 5 else None
         if _id in hidden:
             m["hidden_pruned"] += 1
             continue
@@ -38,6 +41,7 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
         if hv > m["max_height_m"]:
             m["max_height_m"], m["tallest"] = hv, [_id, src, "defaut" if dflt else "mesuree"]
         src_count["defaut" if dflt else src] += 1
+        tall.append((hv, _id, name, cls, "defaut" if dflt else src))
         for outer, holes in polys:
             v, t, ok = mesh3d.extrude(outer, holes, hv)
             m["polygons"] += 1
@@ -45,6 +49,7 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
             mesh.add(v, t)
             xs += [p[0] for p in outer]
             ys += [p[1] for p in outer]
+    m["_tall"] = sorted(tall, key=lambda t: -t[0])[:20]
     m["triangles"] = sum(x.n_tris for x in meshes.values())
     m["height_sources"] = dict(src_count)
     m["extent_m"] = [round(max(xs) - min(xs)), round(max(ys) - min(ys))] if xs else [0, 0]
@@ -102,6 +107,14 @@ def main():
             rec["warnings"].append(f"{m['default_height_used']} bâtiments ({share:.0%}) sans hauteur : hauteur par défaut {ec.get('default_height', 6.0)} m")
         if m["triangulation_failures"]:
             rec["warnings"].append(f"{m['triangulation_failures']} emprises mal triangulées (toit partiel) : géométrie invalide ou auto-intersectée")
+        tall = m.pop("_tall")
+        with open(path("reports", "tallest.csv"), "w", encoding="utf-8") as f:       # les 20 plus hauts : nom, source, hauteur utilisée
+            f.write("id,name,class,height_used_m,height_source\n" + "".join(
+                f'{i},"{(n or "").replace(chr(34), "")}",{c},{h:.1f},{src}\n' for h, i, n, c, src in tall))
+        sus = ec.get("suspect_height", 450.0)
+        m["above_suspect_height"] = sum(1 for t in tall if t[0] > sus)
+        if m["above_suspect_height"]:
+            rec["warnings"].append(f"{m['above_suspect_height']} bâtiment(s) au-dessus de {sus:.0f} m : voir reports/tallest.csv (hauteur erronée ?)")
         rec["metrics"].update(m)
         rec["metrics"].update(m_overlap)
 

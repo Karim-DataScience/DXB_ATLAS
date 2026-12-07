@@ -78,6 +78,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("csv", nargs="?", help="chemin du CSV exporté ; sinon recherche automatique")
     ap.add_argument("--source", choices=["vision", "ml"], help="origine des prédictions auditées si le CSV n'a pas de colonne `source`")
+    ap.add_argument("--labeler", default="human",
+                    help="qui a étiqueté : `human` (défaut, toi) ou le nom d'un annotateur IA (ia_claude, ia_chatgpt...) : ses étiquettes vont "
+                         "dans labels/ai_labels.csv, jamais dans human_labels.csv, et n'alimentent aucune porte d'application")
     args = ap.parse_args()
     log = get_logger("audit_score")
     with step("audit_score") as rec:
@@ -115,13 +118,26 @@ def main():
                    "accuracy_ci95": [round(lo, 3), round(hi, 3)],
                    "precision_by_predicted_class": {c: {"n": n, "precision": round(k / n, 3), "wilson_lower": round(wilson(k, n)[0], 3)}
                                                      for c, (k, n) in per.items()}}
-        names = [f"audit_metrics_{source}.json"] + (["audit_metrics.json"] if source == "ml" else [])
+        if args.labeler == "human":
+            names = [f"audit_metrics_{source}.json"] + (["audit_metrics.json"] if source == "ml" else [])
+        else:                                   # mesure contre une IA : informative, ne doit alimenter aucune porte
+            names = [f"audit_metrics_{source}_{args.labeler}.json"]
         for name in names:                      # audit_metrics.json (ancien nom) = porte d'application du ML géométrique
             with open(path("reports", name), "w", encoding="utf-8") as f:
                 json.dump(metrics, f, indent=2, ensure_ascii=False)
         if len(labeled) < 30:
             rec["warnings"].append(f"Seulement {len(labeled)} labels : intervalle large, conclusions fragiles")
 
+        if args.labeler != "human":
+            import labels_tool
+            ai_path = path("labels", "ai_labels.csv")
+            ai_rows, added, replaced = labels_tool.import_ai(labels_tool.read_rows(ai_path), done, args.labeler)
+            labels_tool.write_rows(ai_path, labels_tool.AI_FIELDS, ai_rows)
+            rec["metrics"] = {"labeler": args.labeler, "n_labeled": len(labeled), "n_unsure": len(done) - len(labeled),
+                              "n_new_labels": added + replaced, "accuracy_vs_ai": metrics["accuracy"], "accuracy_ci95": metrics["accuracy_ci95"]}
+            rec["warnings"].append(f"Étiquettes de l'annotateur IA {args.labeler} : rangées dans labels/ai_labels.csv (pas dans human_labels.csv) ; "
+                                   "la mesure contre une IA n'alimente aucune porte d'application.")
+            return
         store = path("labels", "human_labels.csv")
         merged = {}
         if os.path.exists(store):

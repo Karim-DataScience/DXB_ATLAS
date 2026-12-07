@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.9
+- **Étiquettes IA séparées des étiquettes humaines.** Les deux jeux d'audit viennent de Claude et de ChatGPT (pas d'un humain) : or `labels/human_labels.csv` est
+  appliqué par 03/12/13 en `class_method = 'human'` (confiance 1,0, priorité absolue) et sert de vérité terrain à 11 (évaluation, sonde). Au run suivant l'import,
+  81 étiquettes IA auraient été écrites comme humaines. Nouveau `labels_tool.py` : `demote` (retire du magasin humain, range chez l'annotateur IA ; ne retire
+  jamais une classe différente), `import-ai`, `status` (comptes, accord deux à deux, kappa, consensus), `consensus` (-> `labels/consensus_labels.csv`).
+  Magasin `labels/ai_labels.csv` : une ligne par bâtiment et par annotateur.
+- `audit_score.py --labeler NOM` : tout nom autre que `human` range les étiquettes dans `ai_labels.csv`, écrit `audit_metrics_<source>_<NOM>.json` et n'alimente aucune
+  porte d'application.
+- Mesuré sur les deux jeux (78 bâtiments communs) : accord 55 % (kappa 0,46) ; 43 bâtiments en consensus (villa 15, commercial 15, chantier 6, tour 3, immeuble 2,
+  annexe 1, autre 1) ; la vision est juste sur 27 de ces 43 (63 %) : indicatif, étiquettes IA et échantillon petit.
+- `docs/PLAN.md` : plan de développement 0.6.9 -> 1.0, points de contrôle chiffrés, rôle de LM Studio / Ollama, risques de licence.
+- Run v0.6.8 : 93 tests OK ; restauration de la porte ML (0,167 sur 60) et de la mesure vision (0,37 sur 81) confirmées ; l'audit ciblé `--pred villa_maison --n 30`
+  n'a trouvé que **14** bâtiments prédits « villa_maison » avec photo locale (donc au plus 14 à auditer, pas 30).
+
 ## 0.6.8
 - **Audit de 100 bâtiments (vision)** : 81 étiquetés, 19 « je_ne_sais_pas » (9 sur des bâtiments prédits « autre »). Exactitude de la vision (zero-shot,
   near3_80) **0,37 (IC 95 % 0,27-0,48)** contre 0,27 pour « toujours commercial_public » ; échantillon `mixed` = moitié des cas les MOINS sûrs, donc estimation

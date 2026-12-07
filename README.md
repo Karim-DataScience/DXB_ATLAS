@@ -29,6 +29,9 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 | 09_audit_sample (manuel) | page HTML d'audit : tu vérifies ~60 bâtiments classés par ML sur photo | optionnelle |
 | 07_manifest | traçabilité : hashes des données brutes, versions, commit Git | critique |
 
+## Plan
+Voir [docs/PLAN.md](docs/PLAN.md) (objectifs, points de contrôle, risques).
+
 ## Export 3D
     .\run.ps1 export     # exports\\<zone>_lod1.glb : emprises extrudées, couleurs par classe (docs/EXPORT.md)
 

@@ -54,3 +54,14 @@ def test_count_new_detects_reimported_file():
     assert audit.count_new(same, existing) == 0
     more = same + [{"building_id": "c", "human_class": "villa_maison"}, {"building_id": "a", "human_class": "immeuble_residentiel"}]
     assert audit.count_new(more, existing) == 3 - 1                    # c nouveau, a modifié (le doublon « a » inchangé compte 0)
+
+
+def test_resolve_source_never_defaults_to_ml():
+    rows = [{"building_id": "a", "human_class": "tour", "ml_class": "tour"}]
+    assert audit.resolve_source(rows) == ("unknown", "source indéterminée")                              # v0.6.7 : retombait sur « ml »
+    assert audit.resolve_source(rows, "vision")[0] == "vision"
+    assert audit.resolve_source(rows, None, {"source": "vision"})[0] == "vision"
+    assert audit.resolve_source(rows, None, {"source": "autre"})[0] == "unknown"
+    assert audit.resolve_source([dict(rows[0], source="ml")], "vision")[0] == "ml"                       # la colonne du CSV l'emporte
+    with pytest.raises(ValueError):
+        audit.resolve_source([dict(rows[0], source="ml"), dict(rows[0], source="vision")])

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.8
+- **Audit de 100 bâtiments (vision)** : 81 étiquetés, 19 « je_ne_sais_pas » (9 sur des bâtiments prédits « autre »). Exactitude de la vision (zero-shot,
+  near3_80) **0,37 (IC 95 % 0,27-0,48)** contre 0,27 pour « toujours commercial_public » ; échantillon `mixed` = moitié des cas les MOINS sûrs, donc estimation
+  pessimiste de l'exactitude sur l'ensemble. Précision par classe prédite (n, borne basse de Wilson) : villa_maison 8/8 (0,68), commercial_public 9/16 (0,33),
+  chantier 5/9 (0,27), tour 3/10 (0,11), immeuble_residentiel 2/11 (0,05), annexe 1/9 (0,02), autre 2/17 (0,03). Seule `villa_maison` est prometteuse.
+- **Deux jeux d'étiquettes qui divergent** : `audit_labels_100.csv` (export de l'outil, utilisé) et `audit_100_complete.csv` (avec colonnes `confidence` et
+  `comment`, auteur non précisé) s'accordent à **55 % (kappa 0,46)** sur 78 bâtiments communs ; l'accord monte avec la confiance annoncée (0,68 si « élevée », 0,29 si
+  « faible »). Confusions : villa/immeuble résidentiel, commercial/immeuble, tour/chantier. Tant que deux lectures s'accordent à 55 %, une exactitude mesurée contre
+  une seule est plafonnée. Le second fichier n'est PAS importé dans `labels/human_labels.csv`.
+- **Défaut corrigé (le mien)** : `audit_score` retombait sur la source « ml » quand le CSV n'avait pas de colonne `source` : l'audit vision (0,37) a écrasé
+  `audit_metrics_ml.json` et `audit_metrics.json`, la porte du ML géométrique (0,167 sur 60 labels ; borne basse 0,09 -> 0,27). Effet pratique nul (< 0,70),
+  mais mesure fausse. Désormais : colonne `source` du CSV > `--source` > `reports/audit_sample_meta.json` (écrit par 09) > « unknown » (n'alimente aucune porte).
+- `09_audit_sample.py --pred CLASSE` : n'audite que les bâtiments prédits dans cette classe (stratégie `random` par défaut dans ce cas) pour mesurer la
+  précision d'une classe sans biais. `audit_score` ajoute `wilson_lower` par classe prédite.
+- Run v0.6.7 : 92 tests OK ; `max_height_m` redevenu **445** (Aeternitas) sans que le code touche aux hauteurs connues ; `known_heights_digest` = 56d9c6ffef37
+  (444 hauteurs). Le 516 de Six Senses Residences n'est plus dans le jeu de données de ce run : la donnée amont change entre runs (cause non tracée).
+
 ## 0.6.7
 - **516 m identifié** (`reports/tallest.csv`, run 23e723c7) : « Six Senses Residences », classe `chantier`, source OSM/Overture : hauteur PRÉVUE d'un
   bâtiment en construction, pas une erreur de pipeline. Suivent « Aeternitas » 445 m (OSM), **Marina 101 425 m (hauteur DEWA calibrée, conforme à la

@@ -10,9 +10,10 @@ Les bâtiments déjà étiquetés sont exclus. Chaque étiquette ajoutée améli
 """
 import argparse
 import html
+import json
 import os
 
-from common import connect, load_config, path, step, table_exists
+from common import connect, load_config, now, path, step, table_exists
 
 CLASSES = ["villa_maison", "immeuble_residentiel", "commercial_public", "industriel", "tour", "annexe",
            "religieux", "chantier", "autre", "je_ne_sais_pas"]
@@ -94,7 +95,9 @@ def photos_of(con, source, ids):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=120)
-    ap.add_argument("--strategy", choices=["random", "uncertain", "mixed"], default="mixed")
+    ap.add_argument("--strategy", choices=["random", "uncertain", "mixed"], default=None,
+                    help="défaut : mixed ; random si --pred (mesure de précision sans biais)")
+    ap.add_argument("--pred", help="n'auditer que les bâtiments prédits dans cette classe (ex. villa_maison) : précision d'une classe")
     ap.add_argument("--source", choices=["vision", "ml"], default="vision")
     args = ap.parse_args()
     cfg = load_config()
@@ -113,7 +116,12 @@ def main():
             cands = con.execute("""SELECT p.building_id, p.pred_class, p.proba, hash(p.building_id)
                                    FROM ml_predictions p JOIN buildings b ON b.id = p.building_id
                                    WHERE b.class_method IS DISTINCT FROM 'human'""").fetchall()
-        chosen = pick(cands, args.n, args.strategy)
+        if args.pred:
+            cands = [c for c in cands if c[1] == args.pred]
+            if not cands:
+                raise RuntimeError(f"Aucun bâtiment prédit « {args.pred} » parmi les candidats")
+        strategy = args.strategy or ("random" if args.pred else "mixed")
+        chosen = pick(cands, args.n, strategy)
         photos = {}
         for b, pid in photos_of(con, args.source, [c[0] for c in chosen]):
             f = path("data", "media", "mapillary", pid.split("/")[-1] + ".jpg")
@@ -134,7 +142,9 @@ def main():
         with open(out, "w", encoding="utf-8") as f:
             f.write(PAGE.replace("__N__", str(len(chosen))).replace("__CARDS__", cards).replace("__LEGEND__", legend)
                     .replace("__OPTIONS__", str(CLASSES)).replace("__SOURCE__", args.source))
-        rec["metrics"] = {"n": len(chosen), "strategy": args.strategy, "source": args.source, "file": out}
+        rec["metrics"] = {"n": len(chosen), "strategy": strategy, "source": args.source, "pred": args.pred, "file": out}
+        with open(path("reports", "audit_sample_meta.json"), "w", encoding="utf-8") as f:     # lu par audit_score si l'export n'a pas de colonne source
+            json.dump({"source": args.source, "strategy": strategy, "pred": args.pred, "n": len(chosen), "ts": now()}, f, ensure_ascii=False)
 
 
 if __name__ == "__main__":

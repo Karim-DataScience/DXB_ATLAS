@@ -1,4 +1,4 @@
-# PASSATION — dxb-atlas (version 0.6.7, 6 décembre 2026)
+# PASSATION — dxb-atlas (version 0.6.8, 7 décembre 2026)
 
 ## A. Message à coller au début de la nouvelle conversation
 ```
@@ -30,7 +30,7 @@ Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous l
 routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
 (confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
 
-### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 poussé ; v0.6.4 poussé ; v0.6.5 poussé ; v0.6.6 poussé ; v0.6.7 à pousser)
+### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 poussé ; v0.6.4 poussé ; v0.6.5 poussé ; v0.6.6 poussé ; v0.6.7 poussé ; v0.6.8 à pousser)
 | Étape | Rôle | Statut sur le pilote |
 |---|---|---|
 | 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
@@ -76,7 +76,7 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 1. **DEWA** : couche de prismes (murs 82 %), millésime ~2019 confirmé (22 tours récentes absentes) ; v0.6.4 a testé les estimateurs de hauteur de prisme : aucun gain (base à z = 0, hauteur = altitude du toit), régression 516 m corrigée en 0.6.5. Prochaine étape probable : export direct des prismes DEWA (parties podium + tour) complété par Overture pour les bâtiments récents. (calibré, marge de 0,017 sur la borne 0,60) : comprendre les tours sous-estimées (sommet absent :
    dédoublonnage « nœud le plus profond » par fid ? facettes hors emprise ?). Auditer des bâtiments SANS hauteur connue avant
    `dewa_in_classes: true`. Terrain (FABDEM) pour le décalage au sol à l'échelle de la ville.
-2. **Audit humain** : `09_audit_sample.py --n 100` -> étiqueter dans le navigateur -> `audit_score.py` ; viser 300 labels ; fixer la définition de « autre ».
+2. **Audit humain** (100 faits le 7 décembre : vision 0,37 ; seule `villa_maison` prometteuse ; 2 jeux d'étiquettes à 55 % d'accord : fixer des définitions de classes écrites avant d'en auditer plus). Étape suivante : `09_audit_sample.py --pred villa_maison --n 30` puis `audit_score.py --source vision` ; si >= 28/30, porte par classe dans 11. Ancien texte : `09_audit_sample.py --n 100` -> étiqueter dans le navigateur -> `audit_score.py` ; viser 300 labels ; fixer la définition de « autre ».
 3. **Export 3D** : livré en v0.6.0 (GLB/OBJ). Reste : ouvrir dans Blender et juger le rendu, terrain FABDEM, CityJSON, découpage par quartier.
 4. **Passage à l'échelle** (Dubaï entier) : Overture via CLI sur l'emprise `dubai`, OSM via extrait Geofabrik (pas Overpass), Mapillary en
    tuiles vectorielles (~1 100 tuiles), GBA (tuile déjà couverte), DEWA (couvre l'émirat) ; traiter par quartiers ; taille de la base.
@@ -85,6 +85,7 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 6. Plus tard : KartaView (non intégré), Panoramax (aucune couverture), images Commons, MLflow/DVC, Docker, dépôt public (licences).
 
 ### Pièges rencontrés (déjà corrigés, à ne pas refaire)
+- `audit_score` ne doit jamais supposer la source : sans colonne `source`, passer `--source vision|ml` (sinon la porte du ML géométrique est écrasée).
 - Dans PowerShell 5.1, `Get-Content` lit en ANSI : les accents/arabe d'un CSV UTF-8 s'affichent déformés sans que le fichier le soit (`-Encoding UTF8`).
 - Ne pas attribuer un changement de résultat à la dernière modification sans le contre-test : en 0.6.5 j'ai « corrigé » 516 m en revenant à `z_abs_max` et le 516 est resté (cause inconnue, voir CHANGELOG 0.6.6 ; `reports\\tallest.csv`).
 - Ne jamais laisser un ex æquo (au 6e chiffre) sur les paires connues choisir un estimateur plus risqué : il peut diverger sur les bâtiments sans hauteur connue (v0.6.4 : 445 -> 516 m). Charge de la preuve >= 0,01.

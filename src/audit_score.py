@@ -26,6 +26,32 @@ def wilson(k, n, z=1.96):
     return ((c - a) / d, (c + a) / d)
 
 
+def resolve_source(rows, cli_source=None, meta=None):
+    """Origine des prédictions auditées : colonne `source` du CSV > option --source > dernier échantillon généré (09) > « unknown ».
+
+    Ne jamais retomber sur « ml » par défaut : en v0.6.7, un export sans colonne `source` (audit de 81 bâtiments issus de la VISION) a écrasé
+    audit_metrics_ml.json, la porte d'application du ML géométrique. « unknown » n'alimente aucune porte.
+    Retourne (source, d'où elle vient)."""
+    vals = {r.get("source") for r in rows if r.get("source")}
+    if len(vals) > 1:
+        raise ValueError(f"Le CSV mélange plusieurs sources : {sorted(vals)}")
+    if vals:
+        return vals.pop(), "colonne source du CSV"
+    if cli_source:
+        return cli_source, "option --source"
+    if meta and meta.get("source") in ("vision", "ml"):
+        return meta["source"], "reports/audit_sample_meta.json (dernier échantillon généré)"
+    return "unknown", "source indéterminée"
+
+
+def read_meta():
+    p = path("reports", "audit_sample_meta.json")
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    return None
+
+
 def count_new(labeled, existing):
     """Nombre de labels du fichier absents du magasin, ou dont la classe a changé."""
     return sum(1 for r in labeled if r["building_id"] not in existing
@@ -51,6 +77,7 @@ def find_audit_csv(dirs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("csv", nargs="?", help="chemin du CSV exporté ; sinon recherche automatique")
+    ap.add_argument("--source", choices=["vision", "ml"], help="origine des prédictions auditées si le CSV n'a pas de colonne `source`")
     args = ap.parse_args()
     log = get_logger("audit_score")
     with step("audit_score") as rec:
@@ -77,11 +104,17 @@ def main():
         for r in labeled:
             per[r["ml_class"]][1] += 1
             per[r["ml_class"]][0] += r["human_class"] == r["ml_class"]
-        source = (labeled[0].get("source") or "ml") if labeled else "ml"
+        source, src_from = resolve_source(labeled, args.source, read_meta())
+        if source == "unknown":
+            rec["warnings"].append("Origine des prédictions inconnue (pas de colonne `source`, pas de --source, pas d'échantillon récent) : "
+                                   "aucune porte d'application n'est alimentée. Relance avec --source vision ou --source ml.")
+        else:
+            log.info("source des prédictions auditées : %s (%s)", source, src_from)
         metrics = {"run_id": RUN_ID, "ts": now(), "source": source, "n_rows": len(rows), "n_labeled": len(labeled),
                    "n_unsure": len(done) - len(labeled), "accuracy": round(ok / len(labeled), 3),
                    "accuracy_ci95": [round(lo, 3), round(hi, 3)],
-                   "precision_by_predicted_class": {c: {"n": n, "precision": round(k / n, 3)} for c, (k, n) in per.items()}}
+                   "precision_by_predicted_class": {c: {"n": n, "precision": round(k / n, 3), "wilson_lower": round(wilson(k, n)[0], 3)}
+                                                     for c, (k, n) in per.items()}}
         names = [f"audit_metrics_{source}.json"] + (["audit_metrics.json"] if source == "ml" else [])
         for name in names:                      # audit_metrics.json (ancien nom) = porte d'application du ML géométrique
             with open(path("reports", name), "w", encoding="utf-8") as f:

@@ -311,3 +311,22 @@ def known_heights_digest(con):
     n, d = con.execute("SELECT count(*), md5(string_agg(id || ':' || CAST(height AS VARCHAR), ',' ORDER BY id)) FROM buildings "
                        "WHERE height_source = 'osm_overture' AND height IS NOT NULL").fetchone()
     return int(n), (d or "")[:12]
+
+
+def scene_roads(con):
+    """Routes pour l'export 3D : (id, classe, GeoJSON). Rail et ferries (subtype != road) exclus."""
+    return con.execute("SELECT id, class, ST_AsGeoJSON(geom) FROM roads WHERE geom IS NOT NULL AND coalesce(subtype, 'road') = 'road'").fetchall()
+
+
+def scene_trees(con):
+    """Arbres OSM : (lon, lat)."""
+    return con.execute("SELECT ST_X(geom), ST_Y(geom) FROM trees WHERE geom IS NOT NULL").fetchall()
+
+
+def scene_water(con, west, south, east, north, simplify_deg=0.00002):
+    """Eau Overture rognée à la zone et simplifiée (~2 m) : (id, GeoJSON). Sans rognage, l'océan entier (milliers de sommets) bloquerait la triangulation."""
+    env = "ST_MakeEnvelope(?, ?, ?, ?)"
+    return con.execute(f"""SELECT id, ST_AsGeoJSON(g) FROM (
+                             SELECT id, ST_Simplify(ST_Intersection(geom, {env}), ?) AS g FROM water
+                             WHERE geom IS NOT NULL AND ST_Intersects(geom, {env}))
+                           WHERE g IS NOT NULL AND NOT ST_IsEmpty(g)""", [west, south, east, north, simplify_deg, west, south, east, north]).fetchall()

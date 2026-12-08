@@ -20,7 +20,8 @@ def main():
                 raise FileNotFoundError(f"{f} manquant : lance d'abord 01_ingest_overture.py")
         con = connect(cfg)
         con.execute("""DROP TABLE IF EXISTS buildings; DROP TABLE IF EXISTS roads;
-                       DROP TABLE IF EXISTS roads_osm; DROP TABLE IF EXISTS trees;""")
+                       DROP TABLE IF EXISTS roads_osm; DROP TABLE IF EXISTS trees;
+                       DROP TABLE IF EXISTS water;""")
 
         g = geom_from_parquet_expr(con, ov_b)
         con.execute(f"""
@@ -75,6 +76,14 @@ def main():
                 SELECT 'osm/' || osm_id AS id, 'osm' AS source, ST_GeomFromText(wkt) AS geom
                 FROM read_csv('{osm_t}', header=true);""")
 
+        ov_w = path("data", "raw", f"overture_water_{area}.parquet")
+        if os.path.exists(ov_w):                # eau Overture (décor 3D) : best effort, ne bloque pas la base
+            try:
+                gw = geom_from_parquet_expr(con, ov_w)
+                con.execute(f"CREATE TABLE water AS SELECT id, subtype, class, {gw} AS geom FROM read_parquet('{ov_w}');")
+                rec["metrics"]["water"] = con.execute("SELECT count(*) FROM water").fetchone()[0]
+            except Exception as e:              # noqa: BLE001
+                rec["warnings"].append(f"table water non créée : {type(e).__name__}: {str(e)[:120]}")
         rec["metrics"]["buildings"] = con.execute("SELECT count(*) FROM buildings").fetchone()[0]
         rec["metrics"]["roads"] = con.execute("SELECT count(*) FROM roads").fetchone()[0]
         rec["metrics"]["classes"] = dict(con.execute(

@@ -7,12 +7,15 @@ Import Blender : File > Import > glTF 2.0 (.glb) ; échelle : 1 unité = 1 m, ce
     python src\\14_export_3d.py --color-by source   # contrôler d'où vient chaque hauteur
 """
 import argparse
+import hashlib
+import json
 import os
 from collections import Counter
 
 import mesh3d
+import scene_layers
 from common import bbox, connect, get_logger, load_config, path, step, table_exists
-from logic import export_rows, overlap_pairs
+from logic import export_rows, overlap_pairs, scene_roads, scene_trees, scene_water
 
 log = get_logger("14_export_3d")
 
@@ -22,7 +25,7 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None}
     xs, ys = [], []
-    tall = []
+    tall, drawn = [], []
     for row in rows:
         _id, cls, h, src, gj = row[:5]
         name = row[5] if len(row) > 5 else None
@@ -42,6 +45,7 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
             m["max_height_m"], m["tallest"] = hv, [_id, src, "defaut" if dflt else "mesuree"]
         src_count["defaut" if dflt else src] += 1
         tall.append((hv, _id, name, cls, "defaut" if dflt else src))
+        drawn.append((_id, round(hv, 1)))
         for outer, holes in polys:
             v, t, ok = mesh3d.extrude(outer, holes, hv)
             m["polygons"] += 1
@@ -50,6 +54,8 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
             xs += [p[0] for p in outer]
             ys += [p[1] for p in outer]
     m["_tall"] = sorted(tall, key=lambda t: -t[0])[:20]
+    m["_drawn"] = sorted(drawn)
+    m["_extent"] = (min(xs), min(ys), max(xs), max(ys)) if xs else None
     m["triangles"] = sum(x.n_tris for x in meshes.values())
     m["height_sources"] = dict(src_count)
     m["extent_m"] = [round(max(xs) - min(xs)), round(max(ys) - min(ys))] if xs else [0, 0]
@@ -61,6 +67,7 @@ def main():
     ap.add_argument("--color-by", choices=["class", "source"])
     ap.add_argument("--default-height", type=float)
     ap.add_argument("--no-obj", action="store_true")
+    ap.add_argument("--buildings-only", action="store_true", help="n'exporter que les bâtiments (sans sol, eau, routes, arbres)")
     args = ap.parse_args()
     cfg = load_config()
     ec = cfg.get("export", {})
@@ -80,6 +87,22 @@ def main():
         except Exception as e:                  # noqa: BLE001
             m_overlap = {}
             rec["warnings"].append(f"diagnostic de chevauchement indisponible : {type(e).__name__}: {e}")
+        b = bbox(cfg)
+        lon0, lat0 = (b["west"] + b["east"]) / 2, (b["south"] + b["north"]) / 2
+        layers = [] if args.buildings_only else ec.get("layers", ["ground", "water", "roads", "trees"])
+        scene = {}
+        for name in layers:                     # chaque couche est isolée : l'absence d'une table (eau non téléchargée...) n'arrête pas l'export
+            try:
+                if name == "roads" and table_exists(con, "roads"):
+                    scene["roads"] = scene_roads(con)
+                elif name == "trees" and table_exists(con, "trees"):
+                    scene["trees"] = scene_trees(con)
+                elif name == "water" and table_exists(con, "water"):
+                    scene["water"] = scene_water(con, b["west"], b["south"], b["east"], b["north"])
+                elif name in ("roads", "trees", "water"):
+                    rec["warnings"].append(f"couche « {name} » absente de la base (table manquante) : ignorée")
+            except Exception as e:              # noqa: BLE001
+                rec["warnings"].append(f"couche « {name} » indisponible : {type(e).__name__}: {str(e)[:120]}")
         con.close()
         dflt, mn, mx = ec.get("default_height", 6.0), ec.get("min_height", 3.0), ec.get("max_height", 600.0)
         if args.default_height is not None:
@@ -87,12 +110,26 @@ def main():
         hidden = set()
         if pairs and ec.get("prune_hidden", True):
             hidden = mesh3d.hidden_inner(pairs, {r[0]: mesh3d.resolve_height(r[2], dflt, mn, mx)[0] for r in rows})
-        b = bbox(cfg)
-        lon0, lat0 = (b["west"] + b["east"]) / 2, (b["south"] + b["north"]) / 2
         meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden)
         if not m["buildings"]:
             rec["warnings"].append("Aucun bâtiment exporté")
             return
+        extent = m.pop("_extent")
+        drawn = m.pop("_drawn")
+        m["export_digest"] = hashlib.md5(json.dumps(drawn).encode()).hexdigest()[:12]            # empreinte (id, hauteur) des bâtiments dessinés
+        m["hidden_digest"] = hashlib.md5(",".join(sorted(hidden)).encode()).hexdigest()[:12]     # empreinte des emprises écartées
+        layer_m = {}
+        if "ground" in layers:
+            layer_m.update(scene_layers.build_ground(meshes, extent))
+        if "water" in scene:
+            layer_m.update(scene_layers.build_water(meshes, scene["water"], lon0, lat0))
+        if "roads" in scene:
+            layer_m.update(scene_layers.build_roads(meshes, scene["roads"], lon0, lat0))
+        if "trees" in scene:
+            layer_m.update(scene_layers.build_trees(meshes, scene["trees"], lon0, lat0))
+        m["triangles"] = sum(x.n_tris for x in meshes.values())
+        if layer_m.get("water_skipped"):
+            rec["warnings"].append(f"{layer_m['water_skipped']} polygone(s) d'eau de plus de {scene_layers.MAX_POLY_VERTICES} sommets ignoré(s)")
         suffix = "" if mode == "class" else f"_{mode}"
         glb = path("exports", f"{cfg['area']}_lod1{suffix}.glb")
         m["glb_bytes"] = mesh3d.write_glb(glb, meshes, mode)
@@ -117,7 +154,19 @@ def main():
         m["chantier_above_suspect_height"] = sum(1 for t in tall if t[0] > sus and t[3] == "chantier")
         if m["above_suspect_height"]:
             rec["warnings"].append(f"{m['above_suspect_height']} bâtiment(s) hors chantier au-dessus de {sus:.0f} m : voir reports/tallest.csv (hauteur erronée ?)")
+        by_id = {r[0]: r for r in rows}
+        marks = scene_layers.landmarks([(i, n, c, h, src, by_id[i][4]) for h, i, n, c, src in tall if i in by_id], lon0, lat0, 20)
+        with open(path("exports", f"{cfg['area']}_landmarks.json"), "w", encoding="utf-8") as f:     # repères pour blender/drone_scene.py
+            json.dump({"center_lonlat": [lon0, lat0], "landmarks": marks}, f, ensure_ascii=False, indent=2)
+        if hidden:
+            with open(path("reports", "hidden_pruned.csv"), "w", encoding="utf-8") as f:                # qui a été écarté, par qui, de quelle hauteur
+                names = {r[0]: r[5] if len(r) > 5 else "" for r in rows}
+                hh = {r[0]: mesh3d.resolve_height(r[2], dflt, mn, mx)[0] for r in rows}
+                f.write("inner_id,inner_name,inner_height_m,outer_id,outer_height_m,overlap,area_ratio\n" + "".join(
+                    f'{a},"{(names.get(a) or "").replace(chr(34), "")}",{hh[a]:.1f},{b_},{hh.get(b_, 0):.1f},{r:.3f},{q or 0:.3f}\n'
+                    for a, b_, r, q in pairs if a in hidden))
         rec["metrics"].update(m)
+        rec["metrics"].update(layer_m)
         rec["metrics"].update(m_overlap)
 
 

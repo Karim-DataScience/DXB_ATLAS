@@ -6,6 +6,15 @@
 Blender : File > Import > glTF 2.0 (.glb). 1 unité = 1 m, origine = centre de la zone, sol plat à z = 0. Pour l'OBJ, garder les réglages
 d'import par défaut (le fichier est en Y vers le haut).
 
+## Scène complète (0.7.0)
+Le GLB contient en plus des bâtiments : **sol** (un grand quadrilatère à -0,30 m), **eau** (Overture `water`, rognée à la zone), **routes** et **sentiers** (rubans à largeur par classe, à plat), **arbres** (OSM, low-poly).
+`export.layers` dans `config.yaml` choisit les couches ; `--buildings-only` exporte les bâtiments seuls. Limites : routes à plat (ni ponts ni échangeurs), sol plat, eau sans vagues (matériau à faire dans Blender).
+`exports\<zone>_landmarks.json` : les 20 tours les plus hautes (nom, centre est/nord en mètres, hauteur, rayon) ; `blender\drone_scene.py` s'en sert.
+
+## Plan de drone dans Blender (NON TESTÉ hors Blender)
+    & "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" --python blender\drone_scene.py -- --tower "Marina 101" --duration 20
+Ajoute `--render` pour produire les images dans `exports\drone\`. Options : `--turns`, `--margin`, `--top-over`, `--end-height`. Adapte le chemin de Blender.
+
 ## Règles
 - Toit triangulé (trous reliés par un pont), murs verticaux, pas de plancher.
 - Hauteur : `height` telle quelle, plancher `export.min_height` (3 m), plafond `export.max_height` ; absente -> `export.default_height` (6 m).

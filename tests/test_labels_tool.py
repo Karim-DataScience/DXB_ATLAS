@@ -46,3 +46,24 @@ def test_status_text_mentions_counts_and_agreement():
     ai, _, _ = lt.import_ai(ai, src(("a", "tour"), ("b", "annexe")), "ia_b")
     t = lt.status_text([{"building_id": "h", "human_class": "tour"}], ai)
     assert "humaines" in t and ": 1" in t and "ia_a / ia_b" in t and "Consensus" in t
+
+
+def test_read_rows_detects_excel_semicolon_and_bom(tmp_path):
+    p = tmp_path / "x.csv"
+    p.write_bytes("\ufeffbuilding_id;ml_class;human_class;confidence\r\na;autre;tour;haute\r\n".encode("utf-8"))
+    rows = lt.read_rows(str(p))
+    assert rows == [{"building_id": "a", "ml_class": "autre", "human_class": "tour", "confidence": "haute"}]
+    q = tmp_path / "y.csv"
+    q.write_text('building_id,human_class\na,"tour, haut"\n', encoding="utf-8")
+    assert lt.read_rows(str(q))[0]["human_class"] == "tour, haut"                    # virgule dans un champ entre guillemets : séparateur reste « , »
+    assert lt.read_rows(str(tmp_path / "absent.csv")) == []
+
+
+def test_rename_labeler_refuses_silent_merge():
+    ai, _, _ = lt.import_ai([], src(("a", "tour"), ("b", "annexe")), "ia_a")
+    out, n = lt.rename_labeler(ai, "ia_a", "ia_claude")
+    assert n == 2 and {r["labeler"] for r in out} == {"ia_claude"}
+    ai, _, _ = lt.import_ai(ai, src(("a", "chantier")), "ia_claude")
+    import pytest
+    with pytest.raises(ValueError):
+        lt.rename_labeler(ai, "ia_a", "ia_claude")

@@ -29,6 +29,10 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
 | 09_audit_sample (manuel) | page HTML d'audit : tu vérifies ~60 bâtiments classés par ML sur photo | optionnelle |
 | 07_manifest | traçabilité : hashes des données brutes, versions, commit Git | critique |
 
+## Plan de drone (Blender)
+    .\run.ps1 export     # GLB + landmarks.json
+    blender ... --python blender\drone_scene.py -- --tower "Marina 101"   # voir docs/EXPORT.md
+
 ## Plan
 Voir [docs/PLAN.md](docs/PLAN.md) (objectifs, points de contrôle, risques).
 

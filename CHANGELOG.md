@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0
+- **Objectif recadré** : plans de drone de la cime des tours jusqu'au sol, avec bâtiments, végétation, routes, eau, puis circulation et foule. `docs/PLAN.md` réécrit :
+  4 niveaux de détail selon l'altitude de la caméra, points de contrôle sous forme de plans de drone, examen critique des deux textes de stack fournis.
+- **Scène complète exportée** (`scene_layers.py`, pur et testé hors ligne) : sol, **eau** (Overture `water`, rognée à la zone et simplifiée ; téléchargée par `01` en best effort),
+  **routes** et **sentiers** (rubans à largeur par classe : motorway 14 m ... footway 2,5 m, rail exclu), **arbres** OSM en low-poly (~28 triangles). Altitudes de pose espacées
+  (sol -0,30 ; eau 0 ; sentiers 0,20 ; routes 0,35-0,55 m) contre le scintillement. Limites : routes à plat, sol plat.
+- `exports/<zone>_landmarks.json` : 20 tours les plus hautes (nom, centre est/nord, hauteur, rayon). `src/dronepath.py` (spirale de descente, testée) et
+  `blender/drone_scene.py` (import du GLB, ciel, soleil, caméra animée, rendu optionnel) : **le script Blender est NON TESTÉ** (pas de Blender ici).
+- **Pour cerner le saut 445 <-> 516 m** : `export_digest` (empreinte id + hauteur des bâtiments dessinés) et `hidden_digest` (empreinte des emprises écartées) ; `reports/hidden_pruned.csv`
+  (qui est écarté, par qui, de quelle hauteur). Les deux runs 0.6.7 et 0.6.9 ont la **même empreinte de hauteurs connues (56d9c6ffef37)** : le saut vient donc après l'étape 13
+  (export ou écartement), pas des données connues ; à confirmer avec ces empreintes au prochain saut.
+- **Défaut corrigé** : `labels_tool import-ai` ne disait rien quand il n'importait aucune ligne (`audit_100_complete.csv` : « 0 ajoutées ») ; il affiche maintenant lignes lues, colonnes
+  trouvées, s'arrête s'il n'y a rien d'exploitable, et détecte le séparateur (`;` des CSV réenregistrés par Excel). Nouvelle commande `rename` (ia_a -> ia_claude, etc.).
+- Run v0.6.9 : 98 tests OK ; `human_labels_applied` = 60 (les 81 étiquettes IA ne sont plus appliquées comme humaines) ; `max_height_m` 516 (Six Senses Residences, chantier) ;
+  `chantier_above_suspect_height` = 1, `above_suspect_height` = 0.
+
 ## 0.6.9
 - **Étiquettes IA séparées des étiquettes humaines.** Les deux jeux d'audit viennent de Claude et de ChatGPT (pas d'un humain) : or `labels/human_labels.csv` est
   appliqué par 03/12/13 en `class_method = 'human'` (confiance 1,0, priorité absolue) et sert de vérité terrain à 11 (évaluation, sonde). Au run suivant l'import,

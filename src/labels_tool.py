@@ -11,6 +11,7 @@ jamais pour déclarer qu'une porte est franchie.
     python src\\labels_tool.py import-ai C:\\...\\audit_100_complete.csv --labeler ia_b
     python src\\labels_tool.py status                                                # comptes, accord deux à deux, consensus
     python src\\labels_tool.py consensus --min 2                                     # écrit labels/consensus_labels.csv
+    python src\\labels_tool.py rename ia_a ia_claude                                  # renomme un annotateur
 """
 import argparse
 import csv
@@ -23,11 +24,33 @@ AI_FIELDS = ["building_id", "labeler", "label", "ml_class", "confidence", "comme
 UNSURE = "je_ne_sais_pas"
 
 
+def sniff_delimiter(first_line):
+    """`,` par défaut ; `;` ou tabulation si l'en-tête en contient davantage (CSV réenregistré par Excel en français : « ; »)."""
+    counts = {d: first_line.count(d) for d in (",", ";", "\t")}
+    best = max(counts, key=counts.get)
+    return best if counts[best] > counts[","] else ","
+
+
 def read_rows(p):
+    """Lit un CSV UTF-8 (avec ou sans BOM), séparateur détecté. Liste vide si le fichier n'existe pas."""
     if not os.path.exists(p):
         return []
     with open(p, encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+        text = f.read()
+    if not text.strip():
+        return []
+    delim = sniff_delimiter(text.splitlines()[0])
+    return list(csv.DictReader(text.splitlines(), delimiter=delim))
+
+
+def rename_labeler(ai_rows, old, new):
+    """Renomme un annotateur. Refuse si `new` a déjà des étiquettes sur les mêmes bâtiments (on ne fusionne pas en silence)."""
+    have = {r["building_id"] for r in ai_rows if r["labeler"] == new}
+    clash = [r["building_id"] for r in ai_rows if r["labeler"] == old and r["building_id"] in have]
+    if clash:
+        raise ValueError(f"{len(clash)} bâtiments déjà étiquetés par {new} : renommage refusé")
+    out = [dict(r, labeler=new) if r["labeler"] == old else r for r in ai_rows]
+    return out, sum(r["labeler"] == old for r in ai_rows)
 
 
 def write_rows(p, fields, rows):
@@ -140,6 +163,9 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("csv")
         p.add_argument("--labeler", required=True, help="nom de l'annotateur (ex. ia_claude, ia_chatgpt, ia_a)")
+    rn = sub.add_parser("rename")
+    rn.add_argument("old")
+    rn.add_argument("new")
     sub.add_parser("status").add_argument("--min", type=int, default=2)
     sub.add_parser("consensus").add_argument("--min", type=int, default=2)
     args = ap.parse_args()
@@ -147,6 +173,10 @@ def main():
     human, ai = read_rows(hp), read_rows(ap_)
     if args.cmd in ("demote", "import-ai"):
         src = read_rows(args.csv)
+        usable = [r for r in src if r.get("building_id") and (r.get("human_class") or r.get("label") or "").strip()]
+        print(f"{args.csv} : {len(src)} lignes lues, {len(usable)} avec building_id et classe ; colonnes : {list(src[0].keys()) if src else []}")
+        if not usable:
+            raise SystemExit("Aucune ligne exploitable (il faut les colonnes building_id et human_class) : rien n'a été importé.")
         if args.cmd == "demote":
             human, ai, n = demote(human, ai, src, args.labeler)
             write_rows(hp, HUMAN_FIELDS, human)
@@ -156,6 +186,11 @@ def main():
             ai, added, replaced = import_ai(ai, src, args.labeler)
             write_rows(ap_, AI_FIELDS, ai)
             print(f"{added} ajoutées, {replaced} modifiées chez {args.labeler}")
+        print(status_text(human, ai))
+    elif args.cmd == "rename":
+        ai, n = rename_labeler(ai, args.old, args.new)
+        write_rows(ap_, AI_FIELDS, ai)
+        print(f"{n} lignes renommées {args.old} -> {args.new}")
         print(status_text(human, ai))
     elif args.cmd == "status":
         print(status_text(human, ai, args.min))

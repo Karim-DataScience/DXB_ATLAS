@@ -101,5 +101,6 @@ export:
   color_by: class          # class | source (origine de la hauteur : osm_overture / dewa / gba / defaut)
   obj: true                # écrire aussi .obj + .mtl
   suspect_height: 450.0    # m : au-dessus (hors chantier : hauteur prévue légitime), avertissement + reports/tallest.csv
+  layers: [ground, water, roads, trees]   # décor exporté avec les bâtiments (vide = bâtiments seuls) ; sol plat, routes à plat, arbres low-poly
   prune_hidden: true       # ne pas dessiner une emprise contenue (>= 99 %) dans une plus grande et pas plus haute : invisible, et source de scintillement
 

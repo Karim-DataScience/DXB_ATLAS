@@ -29,6 +29,16 @@ def main():
             if res.returncode != 0:
                 raise RuntimeError(f"overturemaps a échoué ({typ}) : {res.stderr[-400:]}")
             rec["metrics"][f"{typ}_bytes"] = os.path.getsize(out)
+        for typ in ["water"]:                   # couches de décor : une panne (réseau, type inconnu de la CLI) n'arrête pas le pipeline
+            out = path("data", "raw", f"overture_{typ}_{cfg['area']}.parquet")
+            if os.path.exists(out) and not args.force:
+                rec["metrics"][f"{typ}_cached"] = True
+                continue
+            res = subprocess.run([exe, "download", f"--bbox={bb}", "-f", "geoparquet", f"--type={typ}", "-o", out], capture_output=True, text=True)
+            if res.returncode != 0:
+                rec["warnings"].append(f"overturemaps : couche {typ} non téléchargée ({res.stderr[-160:].strip()}) : scène sans {typ}")
+            else:
+                rec["metrics"][f"{typ}_bytes"] = os.path.getsize(out)
 
 
 if __name__ == "__main__":

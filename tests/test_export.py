@@ -68,3 +68,21 @@ def test_export_rows_carry_name_and_build_meshes_ranks_tallest():
     rows = [("a", "tour", 100.0, "dewa", sq(55.1), "Tour A"), ("b", "tour", 300.0, "osm_overture", sq(55.101), "Tour B"), ("c", "inconnu", None, "aucune", sq(55.102), None)]
     _, m = mod.build_meshes(rows, 55.1, 25.0, 6.0, 3.0, 600.0, "class")
     assert [t[1] for t in m["_tall"]] == ["b", "a", "c"] and m["_tall"][0][2] == "Tour B" and m["_tall"][2][4] == "defaut"
+
+
+def test_scene_queries_filter_rail_clip_water_and_read_trees(con):
+    con.execute("CREATE TABLE roads (id VARCHAR, subtype VARCHAR, class VARCHAR, geom GEOMETRY)")
+    con.execute("INSERT INTO roads VALUES ('a', 'road', 'primary', ST_GeomFromText('LINESTRING(0 0, 1 1)')), "
+                "('b', 'rail', NULL, ST_GeomFromText('LINESTRING(0 0, 2 2)')), ('c', NULL, 'service', ST_GeomFromText('LINESTRING(0 0, 0 1)'))")
+    assert sorted(r[0] for r in logic.scene_roads(con)) == ["a", "c"]                         # rail exclu ; subtype NULL = route
+    con.execute("CREATE TABLE trees (id VARCHAR, geom GEOMETRY)")
+    con.execute("INSERT INTO trees VALUES ('t', ST_GeomFromText('POINT(55.1 25.2)'))")
+    assert logic.scene_trees(con) == [(55.1, 25.2)]
+    con.execute("CREATE TABLE water (id VARCHAR, geom GEOMETRY)")
+    con.execute("INSERT INTO water VALUES ('sea', ST_GeomFromText('POLYGON((50 20, 60 20, 60 30, 50 30, 50 20))')), "
+                "('far', ST_GeomFromText('POLYGON((10 10, 11 10, 11 11, 10 11, 10 10))'))")
+    rows = logic.scene_water(con, 55.0, 25.0, 55.1, 25.1)
+    assert [r[0] for r in rows] == ["sea"]                                                   # 'far' hors zone ; 'sea' rogné à la zone
+    xs = [p[0] for ring in json.loads(rows[0][1])["coordinates"] for p in ring]
+    ys = [p[1] for ring in json.loads(rows[0][1])["coordinates"] for p in ring]
+    assert min(xs) >= 55.0 - 1e-9 and max(xs) <= 55.1 + 1e-9 and min(ys) >= 25.0 - 1e-9 and max(ys) <= 25.1 + 1e-9

@@ -37,6 +37,8 @@ def polygons_from_geojson(geom, lon0, lat0):
         geom = json.loads(geom)
     if not geom:
         return []
+    if geom.get("type") == "GeometryCollection":                      # ST_Intersection peut renvoyer un polygone + des lignes de contact
+        return [p for g in geom.get("geometries", []) for p in polygons_from_geojson(g, lon0, lat0)]
     kind, coords = geom.get("type"), geom.get("coordinates")
     polys = [coords] if kind == "Polygon" else coords if kind == "MultiPolygon" else []
     out = []
@@ -223,7 +225,13 @@ def color_key(cls, source, default_used, mode):
     return cls if cls in CLASS_COLORS else "inconnu"
 
 
+LAYER_COLORS = {"ground": (0.80, 0.73, 0.58), "water": (0.10, 0.36, 0.56), "road": (0.17, 0.17, 0.18), "path": (0.58, 0.55, 0.50),
+                "tree": (0.20, 0.50, 0.22), "trunk": (0.33, 0.24, 0.16)}
+
+
 def key_color(key, mode):
+    if key in LAYER_COLORS:                              # sol, eau, routes, arbres : mêmes couleurs quel que soit le mode des bâtiments
+        return LAYER_COLORS[key]
     return (SOURCE_COLORS if mode == "source" else CLASS_COLORS).get(key, (0.8, 0.8, 0.8))
 
 

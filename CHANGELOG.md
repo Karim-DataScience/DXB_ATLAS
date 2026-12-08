@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.1
+- **Plan de drone S0 validé (premier rendu, 8 décembre)** : import du GLB en 0,73 s, 600 images 1080p rendues en ~4 min (EEVEE, ta machine), 985 m de trajectoire, vidéo de 20 s par ffmpeg.
+  Vu sur 6 images extraites de `marina_101.mp4` : trajectoire correcte (de la cime de Marina 101 à 4 m du sol), pas de trou, pas de scintillement dans le rendu.
+  **Défauts constatés** : (1) rendu délavé, tout tire vers le blanc (soleil à 4,0 et AgX par défaut) ; (2) pas de mer : l'eau Overture n'est pas téléchargée, la bande bleu foncé à l'horizon est le bas du ciel ;
+  (3) le bord du sol est visible (marge de 300 m) ; (4) Marina 101 est classé `inconnu` donc gris clair (hauteur 425 m, source DEWA).
+  Les hachures des captures du viewport Blender sont du z-fighting du VIEWPORT (clip_start 0,01 m par défaut) ; le rendu de la caméra (clip_start 1 m) ne les montre pas.
+- `drone_scene.py` : `--sun` (défaut 2,5) et `--exposure` (défaut -0,8 EV) avec AgX et contraste moyen-fort ; `--still N` (une image pour régler lumière et cadrage) ; `--preview` (une image sur 20) ;
+  `--tower` cherche dans **l'index de tous les bâtiments nommés** (`exports/<zone>_buildings_index.json`) ; `--lonlat LON,LAT --height H --radius R --name X` pour un bâtiment absent des données.
+- `src/buildings_index.py` (recherche par nom : sans accents, ni casse, ni mots génériques comme « Dubai Marina »), `src/find_building.py "Time Place"` : ce que les données savent d'un bâtiment.
+- Marge de sol 1 500 m (`export.ground_margin_m`). L'avertissement de téléchargement de l'eau donne maintenant le code de retour et le message (il était vide).
+- Run v0.7.0 : 110 tests OK ; 130 558 triangles, GLB de 11 Mo, 3 142 segments de route, 1 517 sentiers, 518 arbres ; `max_height_m` 445 ; `export_digest` af899f81e268.
+- `labels_tool import-ai` a signalé « 0 lignes lues, colonnes [] » pour `audit_100_complete.csv` : le fichier sur ton disque est vide ou illisible (la copie envoyée ici contenait 100 lignes). À ré-exporter.
+
 ## 0.7.0
 - **Objectif recadré** : plans de drone de la cime des tours jusqu'au sol, avec bâtiments, végétation, routes, eau, puis circulation et foule. `docs/PLAN.md` réécrit :
   4 niveaux de détail selon l'altitude de la caméra, points de contrôle sous forme de plans de drone, examen critique des deux textes de stack fournis.

@@ -36,7 +36,8 @@ def main():
                 continue
             res = subprocess.run([exe, "download", f"--bbox={bb}", "-f", "geoparquet", f"--type={typ}", "-o", out], capture_output=True, text=True)
             if res.returncode != 0:
-                rec["warnings"].append(f"overturemaps : couche {typ} non téléchargée ({res.stderr[-160:].strip()}) : scène sans {typ}")
+                detail = (res.stderr.strip() or res.stdout.strip() or "aucun message")[-200:]
+                rec["warnings"].append(f"overturemaps : couche {typ} non téléchargée (code {res.returncode} : {detail}) : scène sans {typ}")
             else:
                 rec["metrics"][f"{typ}_bytes"] = os.path.getsize(out)
 

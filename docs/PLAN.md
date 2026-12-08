@@ -29,7 +29,7 @@ par les façades. Chaque donnée garde sa source et sa qualité mesurée ; une d
 | Échangeurs, métro aérien, palmiers, lumières nocturnes | **bonnes idées, plus tard** | routes à plat aujourd'hui ; ponts via `bridge`/`layer` ; palmiers via arbres OSM ; VIIRS pour les fenêtres allumées de nuit |
 
 ## 4. Phases et points de contrôle (chaque point de contrôle est un PLAN DE DRONE, pas une métrique abstraite)
-**S0 : plan test (0.7.0, livré, à valider par toi).** Descente en spirale du sommet de Marina 101 au sol : 20 s, 1080p, 30 i/s, avec sol, eau, routes, arbres, volumes colorés.
+**S0 : plan test (0.7.0, RÉALISÉ le 8 décembre : descente de Marina 101, 20 s, rendu en ~4 min ; défauts : couleurs délavées, pas de mer, bord du sol visible, corrigés ou diagnostiqués en 0.7.1).** Descente en spirale du sommet de Marina 101 au sol : 20 s, 1080p, 30 i/s, avec sol, eau, routes, arbres, volumes colorés.
 *Critères* : pas de trous, pas de scintillement, scène chargée en < 1 min, rendu EEVEE < 30 min sur ta machine. *Si échec* : on corrige la scène avant d'ajouter du détail.
 
 **S1 : façades et ciel (0.7.1).** Matériau procédural par bâtiment : grille de fenêtres pilotée par la hauteur (étages de ~3,5 m), verre réfléchissant pour les tours, crépi pour les villas ;
@@ -38,7 +38,7 @@ style choisi par la classe quand elle est connue, par la hauteur sinon. *Critèr
 **S2 : rue, circulation, foule (0.7.2).** Prototype : voitures et piétons simulés avec SUMO à partir des routes OSM, importés dans Blender en instances ; 200 piétons et 50 véhicules sur 1 km².
 *Critère* : passage au ras du sol de 10 s sans interpénétration visible, scène < 12 Go de VRAM. *Si échec* : foule en cartes animées (billboards), voitures en défilé simple.
 
-**S3 : tour d'un bien Stake Immo Invest (0.8).** Choisir la première tour ou propriété à montrer ; couronnement et abords soignés à la main (tour repère). *Critère* : une vidéo de 30 s validée par toi.
+**S3 : tour d'un bien Stake Immo Invest (0.8).** Première cible choisie : « Time Place » (Dubai Marina) ; couronnement et abords soignés à la main (tour repère). *Critère* : une vidéo de 30 s validée par toi.
 
 **Parallèle : qualité des données.** (a) Étiquettes humaines et arbitrage (0.7.3) : la classe pilote le style de façade, donc `inconnu` 60 % se traduit par « façade générique par hauteur » ;
 (b) fraîcheur : les tours récentes viennent d'OSM/Overture (Ciel Tower, Six Senses… chantier) ; (c) licences à valider avant toute publication.

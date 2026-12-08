@@ -159,7 +159,7 @@ def landmarks(rows, lon0, lat0, top=20):
     """Repères pour les plans de drone : les `top` bâtiments les plus hauts avec centre (est, nord) en mètres, hauteur utilisée, rayon d'emprise.
     rows : (id, nom, classe, hauteur utilisée, source, GeoJSON). Les coordonnées sont celles de Blender (est, nord, haut) après import glTF."""
     out = []
-    for _id, name, cls, h, src, gj in sorted(rows, key=lambda r: -r[3])[:top]:
+    for _id, name, cls, h, src, gj in sorted(rows, key=lambda r: -r[3])[:top]:                       # top = len(rows) pour tout garder
         polys = mesh3d.polygons_from_geojson(gj, lon0, lat0)
         if not polys:
             continue

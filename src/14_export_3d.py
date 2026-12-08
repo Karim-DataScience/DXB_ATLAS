@@ -120,7 +120,7 @@ def main():
         m["hidden_digest"] = hashlib.md5(",".join(sorted(hidden)).encode()).hexdigest()[:12]     # empreinte des emprises écartées
         layer_m = {}
         if "ground" in layers:
-            layer_m.update(scene_layers.build_ground(meshes, extent))
+            layer_m.update(scene_layers.build_ground(meshes, extent, margin=float(ec.get("ground_margin_m", 1500.0))))
         if "water" in scene:
             layer_m.update(scene_layers.build_water(meshes, scene["water"], lon0, lat0))
         if "roads" in scene:
@@ -156,6 +156,11 @@ def main():
             rec["warnings"].append(f"{m['above_suspect_height']} bâtiment(s) hors chantier au-dessus de {sus:.0f} m : voir reports/tallest.csv (hauteur erronée ?)")
         by_id = {r[0]: r for r in rows}
         marks = scene_layers.landmarks([(i, n, c, h, src, by_id[i][4]) for h, i, n, c, src in tall if i in by_id], lon0, lat0, 20)
+        named = [(r[0], r[5], r[1], mesh3d.resolve_height(r[2], dflt, mn, mx)[0], r[3], r[4]) for r in rows if len(r) > 5 and r[5]]
+        index = scene_layers.landmarks(named, lon0, lat0, top=len(named))
+        with open(path("exports", f"{cfg['area']}_buildings_index.json"), "w", encoding="utf-8") as f:   # tous les bâtiments nommés : find_building.py, drone_scene.py
+            json.dump({"center_lonlat": [lon0, lat0], "buildings": index}, f, ensure_ascii=False)
+        m["named_buildings_indexed"] = len(index)
         with open(path("exports", f"{cfg['area']}_landmarks.json"), "w", encoding="utf-8") as f:     # repères pour blender/drone_scene.py
             json.dump({"center_lonlat": [lon0, lat0], "landmarks": marks}, f, ensure_ascii=False, indent=2)
         if hidden:

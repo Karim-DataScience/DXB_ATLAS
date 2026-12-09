@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.2
+- **Cause de la mer manquante trouvée** : `overturemaps.exe` du venv est cassé (« Fatal error in launcher » : le lanceur garde l'ancien chemin `C:\Users\karim\Downloads\dubai-atlas\...`, le venv
+  a été déplacé), alors que `python -m overturemaps` fonctionne (161 entités d'eau téléchargées sur ta zone d'essai). L'étape 01 appelle maintenant `sys.executable -m overturemaps`.
+  Les autres lanceurs `.exe` du venv (pytest.exe, pip.exe...) sont probablement cassés aussi : utiliser `python -m ...`, ou recréer le venv.
+- **Façades procédurales** (`blender/facades.py`, maths dans `src/facade_math.py`) : fenêtres alignées par étage (3,5 m) et par travée (3,2 m) sur les murs, piloées par l'altitude Z et la
+  coordonnée le long du mur u = nx*y - ny*x (pas d'UV, quelle que soit l'orientation) ; toits unis ; verre sombre, peu rugueux, un peu métallique ; au-delà de 150 m le motif se fond dans sa moyenne
+  (35 % de vitre) pour éviter le moiré en vidéo. `drone_scene.py` l'applique par défaut (`--no-facades` pour l'éteindre) ; un matériau en échec est laissé tel quel et signalé.
+  **NON TESTÉ dans Blender 5.1** : les maths sont testées hors Blender, la structure des nœuds avec une fausse API (couleur, rugosité, métal liés ; opérations valides ; sol exclu).
+- Rendu d'essai (still_300, Marina 101, soleil 2,5 / exposition -0,8) : couleurs plus naturelles qu'au premier rendu mais encore pastel et plates (aucun détail de façade, d'où ce correctif) ;
+  rendu complet interrompu à l'image 250/600 (Ctrl+C), ~0,4 s par image.
+- `find_building.py "Time Place"` : trouvé, classe `tour`, **158 m (source OSM/Overture)**, est 181,7 m, nord -220,5 m, rayon 22,8 m (hauteur non vérifiée ailleurs).
+- Run v0.7.1 : 115 tests OK, `named_buildings_indexed` 541, sol 6 630 x 7 196 m. `labels_tool import-ai` pour `audit_100_complete.csv` n'a pas été relancé (fichier du disque vide).
+
 ## 0.7.1
 - **Plan de drone S0 validé (premier rendu, 8 décembre)** : import du GLB en 0,73 s, 600 images 1080p rendues en ~4 min (EEVEE, ta machine), 985 m de trajectoire, vidéo de 20 s par ffmpeg.
   Vu sur 6 images extraites de `marina_101.mp4` : trajectoire correcte (de la cime de Marina 101 à 4 m du sol), pas de trou, pas de scintillement dans le rendu.

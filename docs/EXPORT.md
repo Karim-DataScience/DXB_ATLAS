@@ -23,6 +23,9 @@ Ajoute `--render` pour produire les images dans `exports\drone\`. Options : `--t
 Bâtiment absent des données (récent, pas encore dans OSM) : `--name "Time Place" --lonlat LON,LAT --height H --radius R` ; LON,LAT = clic droit sur Google Maps (copie « lat, lon » : inverser).
 Vidéo : `ffmpeg -framerate 30 -i exports\drone\frame_%04d.png -c:v libx264 -pix_fmt yuv420p exports\drone\video.mp4`.
 
+## Façades et lumière
+`--no-facades` désactive les fenêtres procédurales ; `--sun`, `--exposure` règlent la lumière. Toujours tester avec `--still N` avant un rendu complet.
+
 ## Règles
 - Toit triangulé (trous reliés par un pont), murs verticaux, pas de plancher.
 - Hauteur : `height` telle quelle, plancher `export.min_height` (3 m), plafond `export.max_height` ; absente -> `export.default_height` (6 m).

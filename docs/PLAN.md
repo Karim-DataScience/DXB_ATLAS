@@ -32,7 +32,7 @@ par les façades. Chaque donnée garde sa source et sa qualité mesurée ; une d
 **S0 : plan test (0.7.0, RÉALISÉ le 8 décembre : descente de Marina 101, 20 s, rendu en ~4 min ; défauts : couleurs délavées, pas de mer, bord du sol visible, corrigés ou diagnostiqués en 0.7.1).** Descente en spirale du sommet de Marina 101 au sol : 20 s, 1080p, 30 i/s, avec sol, eau, routes, arbres, volumes colorés.
 *Critères* : pas de trous, pas de scintillement, scène chargée en < 1 min, rendu EEVEE < 30 min sur ta machine. *Si échec* : on corrige la scène avant d'ajouter du détail.
 
-**S1 : façades et ciel (0.7.1).** Matériau procédural par bâtiment : grille de fenêtres pilotée par la hauteur (étages de ~3,5 m), verre réfléchissant pour les tours, crépi pour les villas ;
+**S1 : façades et ciel (0.7.2, livré, à valider visuellement par toi).** Matériau procédural par bâtiment : grille de fenêtres pilotée par la hauteur (étages de ~3,5 m), verre réfléchissant pour les tours, crépi pour les villas ;
 style choisi par la classe quand elle est connue, par la hauteur sinon. *Critère* : sur la même descente, fenêtres lisibles à 30 m, sans répétition visible à 100 m.
 
 **S2 : rue, circulation, foule (0.7.2).** Prototype : voitures et piétons simulés avec SUMO à partir des routes OSM, importés dans Blender en instances ; 200 piétons et 50 véhicules sur 1 km².

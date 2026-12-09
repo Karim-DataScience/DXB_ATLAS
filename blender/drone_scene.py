@@ -20,6 +20,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "src"))
+sys.path.insert(0, HERE)
 import buildings_index  # noqa: E402
 import dronepath  # noqa: E402
 import mesh3d  # noqa: E402
@@ -42,6 +43,7 @@ def parse():
     ap.add_argument("--end-height", type=float, default=4.0, help="altitude d'arrivée au sol (m)")
     ap.add_argument("--sun", type=float, default=2.5, help="intensité du soleil (le rendu du 8 décembre, à 4,0, était délavé)")
     ap.add_argument("--exposure", type=float, default=-0.8, help="exposition en EV (négatif = plus sombre)")
+    ap.add_argument("--no-facades", action="store_true", help="désactive les fenêtres procédurales (blender/facades.py)")
     ap.add_argument("--preview", action="store_true", help="une image sur 20")
     ap.add_argument("--still", type=int, default=0, help="rendre uniquement cette image")
     ap.add_argument("--render", action="store_true")
@@ -130,6 +132,13 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=glb)
     scene = bpy.context.scene
+    if not a.no_facades:
+        try:
+            import facades
+            ok, ko = facades.apply()
+            print(f"Façades procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
+        except Exception as e:                      # noqa: BLE001
+            print("Façades non appliquées :", repr(e))
     setup_world(scene)
     setup_sun(scene, a.sun)
     setup_look(scene, a.exposure)

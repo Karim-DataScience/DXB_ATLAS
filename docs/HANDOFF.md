@@ -1,4 +1,4 @@
-# PASSATION — dxb-atlas (version 0.7.1, 8 décembre 2026)
+# PASSATION — dxb-atlas (version 0.7.2, 9 décembre 2026)
 
 ## A. Message à coller au début de la nouvelle conversation
 ```
@@ -30,7 +30,7 @@ Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous l
 routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
 (confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
 
-### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 poussé ; v0.6.4 poussé ; v0.6.5 poussé ; v0.6.6 poussé ; v0.6.7 poussé ; v0.6.8 poussé ; v0.6.9 poussé ; v0.7.0 poussé ; v0.7.1 à pousser)
+### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 poussé ; v0.6.4 poussé ; v0.6.5 poussé ; v0.6.6 poussé ; v0.6.7 poussé ; v0.6.8 poussé ; v0.6.9 poussé ; v0.7.0 poussé ; v0.7.1 poussé ; v0.7.2 à pousser)
 | Étape | Rôle | Statut sur le pilote |
 |---|---|---|
 | 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
@@ -89,6 +89,7 @@ Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.
 - audit_labels_100.csv = étiquettes de Claude ; audit_100_complete.csv = étiquettes de ChatGPT (dit par l'utilisateur) : annotateurs IA, pas des humains.
 - Un label n'est « humain » que s'il vient d'un humain. Claude, ChatGPT ou un modèle local = annotateur IA (`audit_score.py --labeler ia_xxx`, `labels_tool.py`). Plan : `docs/PLAN.md`.
 - `audit_score` ne doit jamais supposer la source : sans colonne `source`, passer `--source vision|ml` (sinon la porte du ML géométrique est écrasée).
+- Le venv a été déplacé : ses lanceurs `.exe` (overturemaps.exe, pytest.exe, pip.exe...) pointent vers l'ancien chemin et échouent ; toujours `python -m ...` ou recréer le venv.
 - Dans PowerShell 5.1, `Get-Content` lit en ANSI : les accents/arabe d'un CSV UTF-8 s'affichent déformés sans que le fichier le soit (`-Encoding UTF8`).
 - Ne pas attribuer un changement de résultat à la dernière modification sans le contre-test : en 0.6.5 j'ai « corrigé » 516 m en revenant à `z_abs_max` et le 516 est resté (cause inconnue, voir CHANGELOG 0.6.6 ; `reports\\tallest.csv`).
 - Ne jamais laisser un ex æquo (au 6e chiffre) sur les paires connues choisir un estimateur plus risqué : il peut diverger sur les bâtiments sans hauteur connue (v0.6.4 : 445 -> 516 m). Charge de la preuve >= 0,01.

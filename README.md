@@ -33,6 +33,9 @@ Overture Maps, OpenStreetMap, Mapillary, Panoramax et Wikidata, puis classifiés
     .\run.ps1 export     # GLB + landmarks.json
     blender ... --python blender\drone_scene.py -- --tower "Marina 101"   # voir docs/EXPORT.md
 
+## Sources futures et niveaux de réalisme
+Voir [docs/SOURCES.md](docs/SOURCES.md).
+
 ## Plan
 Voir [docs/PLAN.md](docs/PLAN.md) (objectifs, points de contrôle, risques).
 

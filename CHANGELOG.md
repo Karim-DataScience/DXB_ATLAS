@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.3
+- **Rendu validé (Time Place, 9 décembre)** : `still_300.png` et `frame_0100.png` : fenêtres procédurales visibles et alignées par étage (12 matériaux, 0 en échec dans Blender 5.1.1), canaux de la Marina en bleu
+  (eau Overture : 151 polygones, 0 échec de triangulation). Défauts relevés : (1) le fondu anti-moiré commençait à 150 m et rendait les tours lointaines lisses ; (2) la palette par classe
+  (tours roses, immeubles bleus) est une palette de débogage, pas un rendu réaliste ; (3) fenêtres trop sombres et contrastées par rapport au mur.
+- `facade_math.FADE_NEAR/FAR` = 500/1 500 m (à 24 mm et 1080p, 1 pixel ~ 0,23 m à 300 m : une fenêtre de 1,7 m reste nette bien plus loin). Styles de façade par classe (`facades.STYLES`) :
+  tour = mur-rideau (surtout du verre, travée 1,8 m), immeuble, commercial, villa (petites fenêtres), chantier (béton nu). `--palette realistic|class` (défaut realistic : couleurs de mur
+  neutres, vitrage sombre). NON REVU dans Blender : les valeurs sont des points de départ à régler à l'œil.
+- 01 télécharge l'eau via `python -m overturemaps` (corrigé en 0.7.2, confirmé : `water_bytes` 6,4 Mo). Ton premier essai a échoué sur « Could not fetch STAC catalog : getaddrinfo failed » : coupure DNS passagère, pas un défaut du code.
+- `export_digest` est calculé au mètre (écarts de 0,1 m sans effet) ; `tallest5` = id, nom, hauteur, source des 5 plus hauts : **le saut 445 <-> 516 m reste inexpliqué** (516 m : run 22:47 avec eau ; 445 m :
+  run 22:38 sans eau ; mais aussi des runs 516 sans eau avant) : comparer `tallest5` entre deux runs de sens opposé.
+- `docs/HANDOFF.md` réécrit pour reprendre le projet dans une nouvelle conversation (message à coller, état, questions ouvertes, étapes) ; `docs/SOURCES.md` : sources et données futures, trois niveaux de réalisme
+  (volumes + façades procédurales / formes crédibles / photoréalisme de quelques tours), conditions d'usage des images et vidéos (Mapillary, Pexels, Pixabay, FPV, 360°, YouTube CC), vigilance drones aux Émirats.
+- Plan : FABDEM est sous CC BY-NC-SA, à remplacer par Copernicus DEM GLO-30 pour un usage promotionnel.
+- Run v0.7.2 : 121 tests OK ; 13 étapes OK ; v0.7.2 poussé (le `git push origin v0.7.2` a échoué une première fois : DNS, repassé).
+
 ## 0.7.2
 - **Cause de la mer manquante trouvée** : `overturemaps.exe` du venv est cassé (« Fatal error in launcher » : le lanceur garde l'ancien chemin `C:\Users\karim\Downloads\dubai-atlas\...`, le venv
   a été déplacé), alors que `python -m overturemaps` fonctionne (161 entités d'eau téléchargées sur ta zone d'essai). L'étape 01 appelle maintenant `sys.executable -m overturemaps`.

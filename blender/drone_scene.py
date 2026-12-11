@@ -44,6 +44,8 @@ def parse():
     ap.add_argument("--sun", type=float, default=2.5, help="intensité du soleil (le rendu du 8 décembre, à 4,0, était délavé)")
     ap.add_argument("--exposure", type=float, default=-0.8, help="exposition en EV (négatif = plus sombre)")
     ap.add_argument("--no-facades", action="store_true", help="désactive les fenêtres procédurales (blender/facades.py)")
+    ap.add_argument("--palette", choices=["realistic", "class"], default="realistic",
+                    help="realistic : couleurs de mur et de vitrage par type de bâtiment ; class : couleurs de débogage par classe (tours roses...)")
     ap.add_argument("--preview", action="store_true", help="une image sur 20")
     ap.add_argument("--still", type=int, default=0, help="rendre uniquement cette image")
     ap.add_argument("--render", action="store_true")
@@ -135,7 +137,7 @@ def main():
     if not a.no_facades:
         try:
             import facades
-            ok, ko = facades.apply()
+            ok, ko = facades.apply(a.palette)
             print(f"Façades procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Façades non appliquées :", repr(e))

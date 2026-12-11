@@ -31,8 +31,10 @@ def test_window_mask_is_periodic_per_bay_and_per_floor():
 def test_roofs_get_no_windows_and_distance_fades_to_the_mean():
     assert fm.wall_factor(0.0) == 1.0 and fm.wall_factor(0.99) == 0.0 and fm.wall_factor(-1.0) == 0.0
     assert fm.far_blend(1.0, 0.0) == 1.0 and fm.far_blend(0.0, 0.0) == 0.0
-    assert fm.far_blend(1.0, 1000.0) == pytest.approx(fm.MEAN_COVERAGE) and fm.far_blend(0.0, 1000.0) == pytest.approx(fm.MEAN_COVERAGE)
-    assert fm.far_blend(1.0, 250.0) == pytest.approx(1.0 + (fm.MEAN_COVERAGE - 1.0) * 0.5)
+    assert fm.far_blend(1.0, 5000.0) == pytest.approx(fm.MEAN_COVERAGE) and fm.far_blend(0.0, 5000.0) == pytest.approx(fm.MEAN_COVERAGE)
+    mid = (fm.FADE_NEAR + fm.FADE_FAR) / 2
+    assert fm.far_blend(1.0, mid) == pytest.approx(1.0 + (fm.MEAN_COVERAGE - 1.0) * 0.5)
+    assert fm.far_blend(1.0, 300.0) == 1.0                                          # à 300 m le motif reste net (24 mm, 1080p : 1 pixel ~ 0,23 m)
 
 
 def test_mean_coverage_matches_a_dense_sampling_of_a_wall():
@@ -116,7 +118,7 @@ def make_material(name):
 def test_build_links_color_roughness_metallic_with_valid_operations():
     mat, bsdf = make_material("tour")
     mod = load_facades([mat])
-    mod.build(mat.node_tree, bsdf)
+    mod.build(mat.node_tree, bsdf, mod.style_for("tour"), palette="class")
     t = mat.node_tree
     assert bsdf.inputs["Base Color"].is_linked and bsdf.inputs["Roughness"].is_linked and bsdf.inputs["Metallic"].is_linked
     mix = bsdf.inputs["Base Color"].links[0].from_socket.node
@@ -124,6 +126,22 @@ def test_build_links_color_roughness_metallic_with_valid_operations():
     ops = {n.operation for n in t.items if n.kind == "ShaderNodeMath"}
     assert ops <= {"ADD", "SUBTRACT", "MULTIPLY", "DIVIDE", "FRACT", "GREATER_THAN", "LESS_THAN", "ABSOLUTE", "MINIMUM", "MAXIMUM", "MULTIPLY_ADD"} and "FRACT" in ops
     assert any(n.kind == "ShaderNodeCameraData" for n in t.items) and any(n.kind == "ShaderNodeNewGeometry" for n in t.items)
+
+
+def test_styles_cover_every_class_and_realistic_palette_overrides_the_wall_color():
+    mod = load_facades([])
+    classes = ["tour", "immeuble_residentiel", "immeuble_indetermine", "residentiel_indetermine", "inconnu", "commercial_public", "villa_maison",
+               "chantier", "annexe", "industriel", "religieux", "autre"]
+    for c in classes:
+        st = mod.style_for(c)
+        assert 0.0 <= st["u0"] <= st["u1"] <= 1.0 and 0.0 <= st["z0"] <= st["z1"] <= 1.0 and st["bay"] > 0 and st["floor"] > 0
+    assert mod.style_for("villa_maison.001") is mod.style_for("villa_maison") and mod.style_for("inconnu") is mod.style_for("immeuble_residentiel")
+    assert mod.style_for("chantier")["u0"] == mod.style_for("chantier")["u1"]                         # chantier : béton sans fenêtres
+    assert mod.style_for("tour")["u1"] - mod.style_for("tour")["u0"] > 0.8                           # mur-rideau : surtout du verre
+    mat, bsdf = make_material("tour")
+    mod.build(mat.node_tree, bsdf, mod.style_for("tour"), palette="realistic")
+    mix = bsdf.inputs["Base Color"].links[0].from_socket.node
+    assert mix.inputs[6].default_value == (*mod.style_for("tour")["base"], 1.0)                      # couleur de mur réaliste, pas la couleur de classe
 
 
 def test_apply_skips_environment_materials_and_reports_failures():

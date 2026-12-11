@@ -9,7 +9,8 @@ import math
 FLOOR_H, BAY_W = 3.5, 3.2
 U0, U1, Z0, Z1 = 0.18, 0.82, 0.25, 0.80                 # part de la travée et de l'étage occupée par la vitre
 MEAN_COVERAGE = (U1 - U0) * (Z1 - Z0)                   # 0,352 : proportion moyenne de vitre sur une façade
-FADE_NEAR, FADE_FAR = 150.0, 350.0                      # m : au-delà, le motif se fond dans sa moyenne (sinon moiré en vidéo)
+FADE_NEAR, FADE_FAR = 500.0, 1500.0                     # m : au-delà, le motif se fond dans sa moyenne (moiré). À 24 mm / 1080p un pixel couvre ~0,23 m à 300 m :
+                                                        # une fenêtre de 1,7 m reste nette bien au-delà de 150 m (réglage 150-350 de la 0.7.2 : tours lointaines lisses)
 
 
 def fract(x):
@@ -20,9 +21,9 @@ def along_wall(nx, ny, x, y):
     return nx * y - ny * x
 
 
-def window_mask(u, z, bay_w=BAY_W, floor_h=FLOOR_H):
+def window_mask(u, z, bay_w=BAY_W, floor_h=FLOOR_H, u0=U0, u1=U1, z0=Z0, z1=Z1):
     fu, fz = fract(u / bay_w), fract(z / floor_h)
-    return 1.0 if (U0 < fu < U1 and Z0 < fz < Z1) else 0.0
+    return 1.0 if (u0 < fu < u1 and z0 < fz < z1) else 0.0
 
 
 def wall_factor(nz, thresh=0.5):

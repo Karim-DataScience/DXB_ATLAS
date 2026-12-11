@@ -1,91 +1,60 @@
-# PASSATION — dxb-atlas (version 0.7.2, 9 décembre 2026)
+# PASSATION : dxb-atlas (version 0.7.3, 9 décembre 2026)
 
 ## A. Message à coller au début de la nouvelle conversation
 ```
-Tu reprends un projet en cours : dxb-atlas, un atlas spatial open data de Dubaï (bâtiments, routes, arbres, photos de rue, monuments,
-hauteurs), classifié et relié entre sources. Je te joins l'archive du projet (code, config, docs, labels humains) et mes derniers
-résultats. LIS D'ABORD docs/HANDOFF.md, README.md, CHANGELOG.md et docs/*.md : tout le contexte, les décisions et les pièges y sont.
+Tu reprends un projet en cours : dxb-atlas. Objectif réel : produire des PLANS DE DRONE en 3D qui descendent de la cime des tours de Dubaï jusqu'au sol,
+avec bâtiments, végétation, routes, eau, puis circulation et foule, pour des vidéos immobilières (Stake Immo Invest). Zone pilote : Dubai Marina.
+Je joins l'archive du projet et mes derniers rapports. LIS D'ABORD docs/HANDOFF.md, docs/PLAN.md, docs/SOURCES.md, README.md, CHANGELOG.md et docs/*.md.
 
 Règles de travail :
-- Réponds en français, de façon directe et chiffrée. Je suis sous Windows 11, PowerShell 5.1, venv Python 3.13 (.venv), GPU RTX 5070 Ti
-  portable (12 Go VRAM), 32 Go de RAM. Projet : D:\DXB_ATLAS ; dépôt GitHub Karim-DataScience/DXB_ATLAS.
-- Tu es le chef d'orchestre : quand je dis « Continuer », tu choisis l'étape la plus utile et tu la livres. Je ne veux pas de questions
-  inutiles ; une seule question quand une décision m'appartient (licence, priorité).
-- Tu ne peux ni exécuter DuckDB ni accéder à mon réseau : tout ce que tu écris est NON TESTÉ tant que je n'ai pas lancé
-  `.\run.ps1 test` puis `.\run.ps1 run`. Ne prétends jamais le contraire. Teste hors ligne ce qui est testable (fonctions pures).
-- Chaque livraison = une archive zip du projet (sans data/logs/reports/labels), un numéro de version, un CHANGELOG, et les commandes
-  PowerShell exactes : test, run, status, puis git add / commit / push / tag.
-- Je te renvoie mes logs et rapports (pipeline_runs.jsonl, reports/*.json|csv). Lis-les avant d'agir ; ne devine pas ce qu'ils contiennent.
-- Sois honnête sur l'incertitude (intervalles de confiance, baseline, effectifs). Pas d'optimisme sur 48 labels.
-- Jamais de secret dans le code, les logs ou la conversation. Mon jeton Mapillary a été collé dans une ancienne conversation : il doit être régénéré.
+- Français, direct, chiffré. Windows 11, PowerShell 5.1, venv Python 3.13 (.venv ; ses lanceurs .exe sont cassés : toujours `python -m ...`), RTX 5070 Ti
+  (12 Go de VRAM), Blender 5.1.1 (D:\Program Files\Blender Foundation\Blender 5.1\blender.exe), ffmpeg installé. Projet D:\DXB_ATLAS ; dépôt Karim-DataScience/DXB_ATLAS.
+- Tu es le chef d'orchestre : quand je dis « Continuer », tu choisis l'étape la plus utile et tu la livres. Une seule question quand une décision m'appartient.
+- Tout ce que tu écris est NON TESTÉ tant que je n'ai pas lancé `.\run.ps1 test` puis `.\run.ps1 run` (et Blender pour le rendu). Tu ne peux exécuter ni DuckDB ni Blender :
+  teste hors ligne les fonctions pures et dis clairement ce qui ne l'est pas.
+- Chaque livraison = zip du projet (sans data/logs/reports/labels/exports) + version + CHANGELOG + commandes PowerShell (test, run, status, git add/commit/push/tag).
+- Lis mes logs et captures avant d'agir ; ne devine pas. Sois honnête sur l'incertitude. Jamais de secret dans la conversation.
+- Les étiquettes de Claude et de ChatGPT ne sont PAS des étiquettes humaines (labels_tool.py, labels/ai_labels.csv).
 
-Première action : lis la passation, dis-moi en 10 lignes ce que tu as compris de l'état du projet et de la priorité n°1, puis
-fais-la.
+Première action : lis la passation, dis-moi en 10 lignes l'état du projet et la priorité n°1, puis fais-la.
 ```
 
-## B. Contexte détaillé
-
+## B. Où en est le projet (9 décembre 2026)
 ### Objectif
-Atlas de Dubaï à partir de sources ouvertes : empreintes et hauteurs de tous les bâtiments, classes (tour, villa, immeuble, commercial…),
-routes, arbres, photos de rue reliées aux façades, monuments Wikidata, puis rendu 3D (Blender / glTF). Usage **non commercial**
-(confirmé : vidéos immobilières Stake Immo Invest, projet perso). Zone pilote : Dubai Marina (55.125,25.065 → 55.160,25.100), 2 658 bâtiments.
+Plans de drone de la cime des tours jusqu'au sol (bâtiments, végétation, routes, eau, circulation, foule) ; première cible : **Time Place** (Dubai Marina), trouvée dans les données :
+classe `tour`, 158 m (OSM/Overture, non vérifié ailleurs), est 181,7 m / nord -220,5 m du centre, rayon 22,8 m. Niveaux de détail et points de contrôle : `docs/PLAN.md`. Sources futures et
+niveau de réalisme atteignable : `docs/SOURCES.md`.
 
-### État du code (tags poussés : v0.2 … v0.5.0 ; v0.5.2 poussé ; v0.6.0 poussé ; v0.6.1 poussé ; v0.6.2 poussé ; v0.6.3 poussé ; v0.6.4 poussé ; v0.6.5 poussé ; v0.6.6 poussé ; v0.6.7 poussé ; v0.6.8 poussé ; v0.6.9 poussé ; v0.7.0 poussé ; v0.7.1 poussé ; v0.7.2 à pousser)
-| Étape | Rôle | Statut sur le pilote |
-|---|---|---|
-| 01_ingest_overture | bâtiments + routes Overture (CLI `overturemaps`) | ok, en cache |
-| 02_ingest_osm | OSM via Overpass (bâtiments, routes, arbres) | ok, en cache ; Overpass exige un User-Agent |
-| 03_build_db | fusion Overture+OSM, aire, classes par règles, labels humains | ok |
-| 12_ingest_heights | hauteurs GlobalBuildingAtlas (GBA) | ok, voir mesures |
-| 13_ingest_dewa | hauteurs de toit de la couche 3D DEWA (SLPK) | calibré (v0.5.2) : 0,667 dans max(5 m ; 15 %), borne basse 0,617 ; 1 780 hauteurs DEWA |
-| 14_export_3d | emprises extrudées -> GLB / OBJ (Blender) | validé visuellement dans Blender 5.1 (2 658 bâtiments, 47 712 triangles, 4 Mo) ; chevauchements mesurés en 0.6.1 |
-| 04_harvest_media | Mapillary (mode `vector` : tuiles z14), Panoramax, Wikidata | ok : 415 533 photos |
-| 10_verify_mapillary | contrôle d'intégrité (rappel sur petites tuiles) | 100 % |
-| 05_link_media | photo -> façade (rayon cap+position), monument -> bâtiment | 171 836 photos liées, 1 642 bâtiments avec photo |
-| 11_vision_classify | CLIP ViT-L/14, 4 variantes de photos x zero-shot/sonde, comparaison appariée | ~60 % sur 48 labels, non appliqué |
-| 08_ml_classify | classifieur sur la géométrie | non appliqué (audit 17 %) |
-| 06_quality_checks / 07_manifest | contrôles + traçabilité | ok |
-Outils manuels : `run_pipeline.py --status|--steps|--area`, `09_audit_sample.py`, `audit_score.py`, `fetch_gba.py`, `inspect_slpk.py`.
-Fichiers clés : `config.yaml` (zones, seuils, variantes, chemins), `src/common.py` (logs JSON, secrets masqués, `step()`), `src/logic.py`
-(SQL testable : classification, liaisons, hauteurs), `labels/human_labels.csv` (**données précieuses, versionnées**).
+### Ce qui marche (validé par ses logs et captures)
+- Pipeline 13 étapes en ~4 min, 121 tests au vert (9 décembre). Export `exports/pilot_marina_lod1.glb` : 2 587 bâtiments LoD1 + **sol, eau Overture (151 polygones), routes (3 142) et sentiers (1 517), arbres (518)**, 133 k triangles, 11 Mo.
+- `blender/drone_scene.py` : descente en spirale (maths testées), import GLB, ciel, soleil, caméra animée, `--still N`, `--preview`, `--render`, `--tower "nom"` (index de 541 bâtiments nommés),
+  `--lonlat/--height/--radius` pour un bâtiment absent. Rendu EEVEE 1080p : ~0,4 s par image (600 images ~4 min). Vidéo : `ffmpeg -framerate 30 -i exports\drone\frame_%04d.png -c:v libx264 -pix_fmt yuv420p video.mp4`.
+- `blender/facades.py` : fenêtres procédurales par étage (12 matériaux, 0 échec dans Blender 5.1.1), styles par classe, palette `realistic` (défaut) ou `class` (couleurs de débogage).
+  Corrigé en 0.7.3 (non revu dans Blender) : fondu anti-moiré de 500 à 1 500 m (il commençait à 150 m : tours lointaines lisses) ; tours en mur-rideau, villas, chantier sans fenêtres.
+- Hauteurs : DEWA (prismes ~2019, 66 % dans la tolérance max(5 m ; 15 %), erreur médiane 8 m) + OSM/Overture ; GBA inutilisable pour les tours.
+- Étiquettes : 60 « humaines » (auteur des 60 à confirmer) ; Claude 100 (`ia_claude`), ChatGPT 100 (`audit_100_complete.csv`, **à ré-exporter : fichier vide à l'import**).
 
-### Résultats à connaître
-- **Classes** : 60 % des bâtiments restent `inconnu` (1 592 / 2 658).
-- **ML géométrique** : 86 % en validation croisée mais **17 % (IC 9-28 %)** à l'audit humain (60 bâtiments) : biais de sélection.
-- **Vision** (48 bâtiments étiquetés appariés) : meilleure cellule 60 % (zero-shot, 3 photos proches) contre 41,7 % pour « toujours autre » ;
-  **aucun écart entre variantes n'est significatif**. Sur les 28 vrais bâtiments : zero-shot 32 %, sonde 46-54 % (tours 10-11/13). Le
-  recadrage sur le bâtiment visé et la pondération par visibilité n'ont pas aidé (la pondération a nui).
-- **Labels humains** : 60 (23 « autre », 15 tours, 9 immeubles, 6 villas, 5 commerces, 2 chantiers). Signification de « autre » = à
-  clarifier (« bâtiment non visible sur la photo » ou « autre type » ?). L'audit de 100-150 bâtiments n'a pas été fait (l'ancien CSV est relu).
-- **GBA vs hauteurs connues** (338 bâtiments) : 0-12 m biais +0,9 / MAE 3,2 ; 12-50 m biais -0,2 / MAE 12,8 ; 50-100 m biais -30 ;
-  plus de 100 m biais -99 m. Fiable sous ~50 m, inutilisable pour les tours.
-- **DEWA** (`Rooftops3_WM`, 3DObject I3S 1.6, EPSG:3857, 5 232 nœuds, **un seul attribut OBJECTID** : la hauteur est dans la géométrie) :
-  21 444 facettes sur le pilote, 2 149 bâtiments couverts. Le z absolu (centre du nœud + z) colle à la hauteur : erreur médiane 8,6 m,
-  64 % dans max(5 m ; 15 %) sans étalonnage. Le R2 de 0,65 était faussé par ~10 % de paires aberrantes (tours dont le sommet manque,
-  podiums, étiquettes OSM douteuses). v0.5.2 : régression robuste + validation croisée ; `dewa_in_classes: false`.
-  Faiblesses mesurées : tours > 100 m (22/182 sous-estimées de > 40 m), bande 12-50 m (18 % dans la tolérance).
-- **Mapillary** : les requêtes par boîtes renvoyaient des résultats partiels (rappel 32 %) ; les tuiles vectorielles z14 sont complètes.
+### Questions ouvertes
+1. **Saut 445 <-> 516 m** du plus haut bâtiment d'un run à l'autre (Six Senses Residences, chantier, 516 m OSM, contre Aeternitas 445 m) sans changement de code ni de l'empreinte des hauteurs connues
+   (`known_heights_digest` 56d9c6ffef37 constant). `export_digest` (maintenant au mètre) et `tallest5` (id, nom, hauteur, source des 5 plus hauts) ont été ajoutés pour le localiser : comparer deux runs de sens opposé.
+2. Mesure vision 0,37 contre une IA, non applicable ; première classe prometteuse : `villa_maison` (audit ciblé non fait : seulement 14 bâtiments prédits « villa » avec photo).
+3. Licences avant publication d'une vidéo promotionnelle : GBA CC BY-NC (retirer ou licencier), DEWA non vérifiée, Mapillary CC BY-SA, OSM/Overture ODbL.
+4. FABDEM est CC BY-NC-SA : pour un usage promotionnel, préférer Copernicus DEM GLO-30 (Dubaï est très plat : faible enjeu).
+
+### Prochaines étapes recommandées (ordre)
+1. Valider visuellement 0.7.3 (palette réaliste, fondu) puis **rendre Time Place** : `--tower "Time Place" --still 300` puis `--render`.
+2. Réalisme des formes : parties de bâtiments (podium + tour) via Overture `building_part` et tags OSM (`roof:shape`, `building:part`), couronnements des ~10-30 tours repères.
+3. Rue : circulation et foule (SUMO + instances Blender), mobilier urbain, ciel/HDRI Poly Haven (CC0), matériaux PBR (ambientCG/Poly Haven, CC0).
+4. Étiquettes : définitions écrites des classes, arbitrage humain des seuls désaccords, audit ciblé `villa_maison` ; ré-exporter l'audit ChatGPT.
+5. 2e zone (Downtown ou JLT) sans changer le code : `--area`.
 
 ### Décisions déjà prises (ne pas rediscuter)
-- Une hauteur connue (OSM/Overture) n'est jamais remplacée. Les hauteurs GBA sont **ignorées par les règles de classe**.
-- Une prédiction (ML, vision) n'est écrite dans `class` que si la **borne basse de l'IC 95 % de l'exactitude auditée atteint 0,70**.
-- Les labels humains ont priorité absolue (`class_method = human`), réappliqués après tout reclassement.
-- Un test échoue = on corrige avant de poursuivre ; chaque module = fonctions pures testées.
-
-### Backlog priorisé
-1. **DEWA** : couche de prismes (murs 82 %), millésime ~2019 confirmé (22 tours récentes absentes) ; v0.6.4 a testé les estimateurs de hauteur de prisme : aucun gain (base à z = 0, hauteur = altitude du toit), régression 516 m corrigée en 0.6.5. Prochaine étape probable : export direct des prismes DEWA (parties podium + tour) complété par Overture pour les bâtiments récents. (calibré, marge de 0,017 sur la borne 0,60) : comprendre les tours sous-estimées (sommet absent :
-   dédoublonnage « nœud le plus profond » par fid ? facettes hors emprise ?). Auditer des bâtiments SANS hauteur connue avant
-   `dewa_in_classes: true`. Terrain (FABDEM) pour le décalage au sol à l'échelle de la ville.
-2. **Audit humain** (100 faits le 7 décembre : vision 0,37 ; seule `villa_maison` prometteuse ; 2 jeux d'étiquettes à 55 % d'accord : fixer des définitions de classes écrites avant d'en auditer plus). Étape suivante : `09_audit_sample.py --pred villa_maison --n 30` puis `audit_score.py --source vision` ; si >= 28/30, porte par classe dans 11. Ancien texte : `09_audit_sample.py --n 100` -> étiqueter dans le navigateur -> `audit_score.py` ; viser 300 labels ; fixer la définition de « autre ».
-3. **Export 3D** : livré en v0.6.0 (GLB/OBJ). Reste : ouvrir dans Blender et juger le rendu, terrain FABDEM, CityJSON, découpage par quartier.
-4. **Passage à l'échelle** (Dubaï entier) : Overture via CLI sur l'emprise `dubai`, OSM via extrait Geofabrik (pas Overpass), Mapillary en
-   tuiles vectorielles (~1 100 tuiles), GBA (tuile déjà couverte), DEWA (couvre l'émirat) ; traiter par quartiers ; taille de la base.
-5. **Satellite** (objectif d'origine : routes, arbres, bâtiments par segmentation) : Sentinel-2 (10 m) ; attention, les conditions d'Esri
-   World Imagery interdisent le moissonnage de masse et l'entraînement.
-6. Plus tard : KartaView (non intégré), Panoramax (aucune couverture), images Commons, MLflow/DVC, Docker, dépôt public (licences).
+- Une hauteur connue (OSM/Overture) n'est jamais remplacée. Les hauteurs GBA sont ignorées par les règles de classe ; `dewa_in_classes: false` tant qu'aucun audit sur des bâtiments sans hauteur connue.
+- Une prédiction (ML, vision) n'est écrite dans `class` que si la borne basse de l'IC 95 % de l'exactitude auditée atteint 0,70, mesurée contre des étiquettes HUMAINES.
+- Un test qui échoue = on corrige avant de poursuivre ; chaque module = fonctions pures testées.
+- Les rapports CSV et `exports/` ne sont pas versionnés.
 
 ### Pièges rencontrés (déjà corrigés, à ne pas refaire)
-- OBJECTIF RÉEL (dit le 8 décembre) : plans de drone de la cime des tours au sol avec bâtiments, végétation, routes, eau, circulation, foule : voir `docs/PLAN.md` (niveaux de détail, plans de contrôle S0-S3).
 - audit_labels_100.csv = étiquettes de Claude ; audit_100_complete.csv = étiquettes de ChatGPT (dit par l'utilisateur) : annotateurs IA, pas des humains.
 - Un label n'est « humain » que s'il vient d'un humain. Claude, ChatGPT ou un modèle local = annotateur IA (`audit_score.py --labeler ia_xxx`, `labels_tool.py`). Plan : `docs/PLAN.md`.
 - `audit_score` ne doit jamais supposer la source : sans colonne `source`, passer `--source vision|ml` (sinon la porte du ML géométrique est écrasée).

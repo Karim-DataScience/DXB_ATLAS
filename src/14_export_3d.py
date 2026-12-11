@@ -45,7 +45,7 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
             m["max_height_m"], m["tallest"] = hv, [_id, src, "defaut" if dflt else "mesuree"]
         src_count["defaut" if dflt else src] += 1
         tall.append((hv, _id, name, cls, "defaut" if dflt else src))
-        drawn.append((_id, round(hv, 1)))
+        drawn.append((_id, int(round(hv))))                 # au mètre : des écarts de 0,1 m (flottants DuckDB) ne changent pas l'empreinte
         for outer, holes in polys:
             v, t, ok = mesh3d.extrude(outer, holes, hv)
             m["polygons"] += 1
@@ -116,6 +116,7 @@ def main():
             return
         extent = m.pop("_extent")
         drawn = m.pop("_drawn")
+        m["tallest5"] = [[t[1], t[2], round(t[0], 1), t[4]] for t in m["_tall"][:5]]      # id, nom, hauteur, source : à comparer d'un run à l'autre (saut 445 <-> 516 m)
         m["export_digest"] = hashlib.md5(json.dumps(drawn).encode()).hexdigest()[:12]            # empreinte (id, hauteur) des bâtiments dessinés
         m["hidden_digest"] = hashlib.md5(",".join(sorted(hidden)).encode()).hexdigest()[:12]     # empreinte des emprises écartées
         layer_m = {}

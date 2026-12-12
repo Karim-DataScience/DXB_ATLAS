@@ -1,0 +1,6 @@
+# Corrections manuelles de hauteur (dernier mot : s'appliquent après OSM, DEWA et Wikidata). Copier ce fichier vers labels\height_overrides.csv puis supprimer les # des lignes voulues.
+# id = identifiant du bâtiment (prioritaire, voir reports\tallest.csv) ; name = nom exact si l'id manque (refusé si plusieurs bâtiments portent ce nom). height_m : mètres, point décimal.
+# Les lignes sans bâtiment trouvé, ambiguës ou illisibles sont signalées dans les avertissements de l'étape 05 (reports\quality / logs\pipeline_runs.jsonl).
+id,name,height_m,note
+#fa065f2e-2ea3-41e0-9833-84a2e5936d47,,516,Six Senses Residences : hauteur prévue (chantier) ; mettre 84 pour l'état actuel
+#,Time Place,158,à confirmer avec le promoteur

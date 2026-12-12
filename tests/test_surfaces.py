@@ -109,3 +109,22 @@ def test_apply_ignores_buildings_and_reports_failures():
     ok, ko = mod.apply()
     assert ok == ["tree.001"] and [m for m, _ in ko] == ["trunk"]
     assert not tower.node_tree.nodes[1:]                                       # bâtiment : intact
+
+
+def test_textures_replace_noise_when_color_map_exists_and_fall_back_otherwise(tmp_path):
+    (tmp_path / "road").mkdir()
+    (tmp_path / "road" / "color.jpg").write_bytes(b"x")
+    (tmp_path / "road" / "normal.png").write_bytes(b"x")
+    (tmp_path / "road" / "tile_m.txt").write_text("4,0")
+    mat, bsdf = make_material("road")
+    other, bsdf2 = make_material("ground")                                  # pas de dossier ground : bruit
+    mod = load([mat, other])
+    mod.bpy.data.images = types.SimpleNamespace(load=lambda f: types.SimpleNamespace(filepath=f, colorspace_settings=types.SimpleNamespace(name="")))
+    ok, ko = mod.apply(texture_dir=str(tmp_path))
+    assert ok == ["road", "ground"] and not ko
+    kinds = [n.kind for n in mat.node_tree.nodes]
+    assert kinds.count("ShaderNodeTexImage") == 2 and "ShaderNodeNormalMap" in kinds and "ShaderNodeTexNoise" not in kinds      # color + normal, pas de roughness
+    imgs = [n.image for n in mat.node_tree.nodes if n.kind == "ShaderNodeTexImage"]
+    assert {i.colorspace_settings.name for i in imgs} == {"sRGB", "Non-Color"}
+    assert [n for n in mat.node_tree.nodes if n.kind == "ShaderNodeMapping"][0].inputs["Scale"].default_value == (0.25, 0.25, 0.25)
+    assert [n.kind for n in other.node_tree.nodes].count("ShaderNodeTexNoise") == 2

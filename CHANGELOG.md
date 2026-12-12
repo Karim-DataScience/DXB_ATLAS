@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.10
+- **`labels/height_overrides.csv`** : corrections manuelles de hauteur, appliquées à la fin de l'étape 05 (après OSM, DEWA, Wikidata), `height_source = 'manual'` (jaune avec `--color-by source`). Colonnes `id` (prioritaire) ou `name`,
+  `height_m`, `note` ; `#` = commentaire. Gabarit : `docs/height_overrides.example.csv`. Lignes illisibles, hors 1-1000 m, sans bâtiment ou ambiguës (nom partagé) : avertissement, jamais d'écriture silencieuse.
+  Métriques `height_overrides_applied/missing/ambiguous`. 2 tests purs (lecture) ; l'application SQL n'a pas pu tourner côté Claude.
+- `blender/surfaces.py` : textures optionnelles `assets/textures/<ground|road|path>/color|normal|roughness.(jpg|png)` + `tile_m.txt`, projetées en coordonnées monde ; repli sur le bruit procédural si `color.*` est absent.
+  `assets/textures/README.md`, `.gitignore` (images et HDRI non versionnés). NON TESTÉ dans Blender ; test avec fausse API.
+- Vu sur `still_42` / `still_595` : eau OK (reflets de ciel, variations) ; sable presque blanc (surexposé) ; trottoir sans joints ; horizon du HDRI gris et bande de sol rectiligne au loin.
+
 ## 0.7.9
 - **0.7.8 validée sur 2 runs** : `export_digest` a4c5ba164b54 identique, Six Senses Residences 516 m (source `wikidata`) en tête, `tallest5` stable. 18 hauteurs remplacées par Wikidata (15 `osm_overture`, 3 `dewa`).
   Conséquence : Six Senses a des parties OSM (~84 m, état du chantier) maintenant rejetées (`hauteur_incoherente`, 3 -> 4), la tour est donc dessinée en boîte de 516 m (hauteur prévue).

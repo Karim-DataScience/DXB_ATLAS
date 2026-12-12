@@ -317,6 +317,50 @@ def export_parts(con):
     return out
 
 
+def parse_height_overrides(lines):
+    """CSV de corrections manuelles de hauteur : colonnes `id` ou `name` (au moins une), `height_m`, `note` (libre). Lignes vides et commençant par # ignorées.
+    Retourne (liste de (id|None, nom|None, hauteur), [erreurs de lecture])."""
+    import csv
+    rows, errs = [], []
+    body = [ln for ln in lines if ln.strip() and not ln.lstrip().startswith("#")]
+    if not body:
+        return rows, errs
+    for i, r in enumerate(csv.DictReader(body), start=2):
+        if None in r:                                    # colonnes en trop : typiquement une virgule décimale non protégée (300,5 lu comme 300)
+            errs.append(f"ligne {i} : trop de colonnes (virgule décimale ? écrire 300.5 ou \"300,5\")")
+            continue
+        bid, name = (r.get("id") or "").strip() or None, (r.get("name") or "").strip() or None
+        try:
+            h = float((r.get("height_m") or "").replace(",", "."))
+        except ValueError:
+            errs.append(f"ligne {i} : height_m illisible ({r.get('height_m')!r})")
+            continue
+        if not (bid or name) or not 1.0 <= h <= 1000.0:
+            errs.append(f"ligne {i} : id/name manquant ou hauteur hors de 1-1000 m ({h})")
+            continue
+        rows.append((bid, name, h))
+    return rows, errs
+
+
+def apply_height_overrides(con, rows):
+    """Applique les corrections (dernier mot sur la hauteur : source `manual`). Un `id` prime sur un `name` ; un nom partagé par plusieurs bâtiments est refusé (ambigu).
+    Retourne (nb appliquées, [introuvables], [ambigus])."""
+    applied, missing, ambiguous = 0, [], []
+    for bid, name, h in rows:
+        if bid:
+            ids = [r[0] for r in con.execute("SELECT id FROM buildings WHERE id = ?", [bid]).fetchall()]
+        else:
+            ids = [r[0] for r in con.execute("SELECT id FROM buildings WHERE lower(name) = lower(?)", [name]).fetchall()]
+        if not ids:
+            missing.append(bid or name)
+        elif len(ids) > 1:
+            ambiguous.append(f"{name} ({len(ids)} bâtiments : utiliser l'id)")
+        else:
+            con.execute("UPDATE buildings SET height = ?, height_source = 'manual' WHERE id = ?", [h, ids[0]])
+            applied += 1
+    return applied, missing, ambiguous
+
+
 def overlap_pairs(con, min_ratio=0.1):
     """Paires d'emprises qui se chevauchent : (id de la plus petite, id de la plus grande, part de la plus petite recouverte, rapport des aires
     petite/grande). Aires en degrés carrés : sans importance pour des rapports. Égalité d'aires : la plus petite est celle de plus petit id."""

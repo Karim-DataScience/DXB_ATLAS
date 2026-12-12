@@ -157,7 +157,7 @@ def main():
     if not a.no_surfaces:
         try:
             import surfaces
-            ok, ko = surfaces.apply(gloss=bool(a.hdri))
+            ok, ko = surfaces.apply(gloss=bool(a.hdri), texture_dir=os.path.join(ROOT, "assets", "textures"))
             print(f"Surfaces procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Surfaces non appliquées :", repr(e))

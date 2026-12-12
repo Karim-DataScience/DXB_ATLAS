@@ -21,3 +21,9 @@ reports/ml_metrics.json
 reports/audit_sample.html
 reports/*.csv
 exports/
+
+# Textures et HDRI telechargeables (CC0) : non versionnes
+assets/hdri/
+assets/textures/**/*.jpg
+assets/textures/**/*.jpeg
+assets/textures/**/*.png

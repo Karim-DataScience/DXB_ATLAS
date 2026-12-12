@@ -7,6 +7,8 @@ du ciel uni ; avec un HDRI (gloss=True) elle devient brillante.
 NON TESTÉ dans Blender 5.1 (structure testée avec une fausse API dans tests/test_surfaces.py). Un matériau en échec est laissé tel quel et signalé ;
 `--no-surfaces` désactive tout.
 """
+import os
+
 import bpy
 
 # a/b : deux couleurs entre lesquelles le bruit « patch » (taches de ~1/patch m) fait varier ; grain : fréquence du relief fin ; bump : force du relief.
@@ -19,6 +21,12 @@ RECIPES = {
 }
 WATER = dict(color=(0.02, 0.22, 0.30), wave=0.12, ripple=1.5, bump=0.35, rough_gloss=0.04, rough_matte=0.30)
 NAMES = set(RECIPES) | {"water"}
+
+# Textures optionnelles (Poly Haven / ambientCG, CC0) : assets/textures/<couche>/color.jpg|png, normal.jpg|png (OpenGL), roughness.jpg|png, tile_m.txt (taille d'une répétition en mètres).
+# Si le dossier de la couche contient au moins color.*, il remplace le bruit ; sinon repli sur le bruit procédural. Couches : ground, road, path (eau, arbres : procédural).
+TEXTURE_LAYERS = ("ground", "road", "path")
+DEFAULT_TILE_M = {"ground": 6.0, "road": 5.0, "path": 2.0}
+EXTS = (".jpg", ".jpeg", ".png")
 
 
 def _noise(nt, vector, scale, detail):
@@ -74,7 +82,60 @@ def build_water(nt, bsdf, gloss):
     _bump(nt, waves.outputs[0], w["bump"], bsdf)
 
 
-def apply(gloss=False):
+def find_texture(folder, stem):
+    for ext in EXTS:
+        f = os.path.join(folder, stem + ext)
+        if os.path.exists(f):
+            return f
+    return None
+
+
+def tile_size(folder, layer):
+    try:
+        with open(os.path.join(folder, "tile_m.txt"), encoding="utf-8") as f:
+            v = float(f.read().strip().replace(",", "."))
+        if v > 0:
+            return v
+    except (OSError, ValueError):
+        pass
+    return DEFAULT_TILE_M[layer]
+
+
+def build_textured(nt, bsdf, folder, layer):
+    """Texture projetée en coordonnées monde (X, Y) : pas besoin de UV sur le sol et les routes."""
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    s = 1.0 / tile_size(folder, layer)
+    mp.inputs["Scale"].default_value = (s, s, s)
+    nt.links.new(geo.outputs["Position"], mp.inputs["Vector"])
+
+    def image(stem, srgb):
+        f = find_texture(folder, stem)
+        if not f:
+            return None
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = bpy.data.images.load(f)
+        n.image.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
+        nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
+        return n
+
+    col = image("color", True)
+    _free(nt, bsdf.inputs["Base Color"])
+    nt.links.new(col.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Metallic"].default_value = 0.0
+    rough = image("roughness", False)
+    if rough:
+        nt.links.new(rough.outputs["Color"], bsdf.inputs["Roughness"])
+    else:
+        bsdf.inputs["Roughness"].default_value = RECIPES[layer]["rough"]
+    nor = image("normal", False)
+    if nor:
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(nor.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def apply(gloss=False, texture_dir=None):
     """Applique les matériaux d'environnement. Retourne (réussis, [(matériau, erreur)])."""
     ok, ko = [], []
     for mat in list(bpy.data.materials):
@@ -85,8 +146,11 @@ def apply(gloss=False):
             bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             if bsdf is None:
                 continue
+            folder = os.path.join(texture_dir, key) if texture_dir and key in TEXTURE_LAYERS else None
             if key == "water":
                 build_water(mat.node_tree, bsdf, gloss)
+            elif folder and find_texture(folder, "color"):
+                build_textured(mat.node_tree, bsdf, folder, key)
             else:
                 build_land(mat.node_tree, bsdf, RECIPES[key])
             ok.append(mat.name)

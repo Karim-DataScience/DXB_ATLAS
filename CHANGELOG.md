@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.8
+- **Cause trouvée du saut 445 <-> 516 m** (Six Senses Residences) : l'étape 05 (`link_landmarks`) écrasait la hauteur d'un bâtiment par celle de Wikidata via `UPDATE ... FROM`, et quand plusieurs repères visaient
+  le même bâtiment DuckDB en retenait un au hasard. Elle tourne après l'étape 13, d'où `known_heights_digest` constant. Preuve : requête du 12 décembre, après un run : Six Senses = 84 m, classe `chantier`,
+  source `osm_overture` (donc 84 m = OSM/Overture ; 516 m = Wikidata, apparu seulement quand ce repère était retenu). Les 4 autres sauts de hauteur (Ciel Tower 377 <-> 366 m en 0.6.4) viennent probablement du même mécanisme.
+- Correction : un repère -> son bâtiment le plus proche (puis plus petit id) ; un bâtiment -> un seul repère (celui qui porte une hauteur d'abord, puis le plus proche, puis plus petit qid). La hauteur Wikidata
+  remplace toujours celle du bâtiment, mais `height_source` devient `wikidata` (couleur violette avec `--color-by source`). Test `test_landmarks_on_same_building_pick_one_deterministically` (NON EXÉCUTÉ côté Claude :
+  extension spatial indisponible). Effet attendu : Six Senses fixé à 516 m (le repère porte une hauteur) ou à 84 m selon les repères Wikidata de la zone ; `tallest5` et `export_digest` stables d'un run à l'autre.
+- Décision à prendre (la tienne) : 516 m est la hauteur prévue (tour en construction, classe `chantier`), 84 m l'état d'avancement OSM. Pour une vidéo promotionnelle des biens de Stake Immo Invest, c'est un choix éditorial.
+
 ## 0.7.7
 - **Run 0.7.6 (12 décembre)** : 110 parties Overture, 110 rattachées ; 60 bâtiments en ont ; 16 dessinés en parties (41 volumes : Princess Tower, Ciel Tower, Six Senses, Address Jumeirah...),
   44 repliés en LoD1 (33 couverture < 70 %, 8 sans hauteur, 3 hauteur incohérente : Cavalli Tower, Verde, Marina Shores). **Time Place n'a aucune partie** : sa forme reste une boîte.

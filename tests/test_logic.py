@@ -73,6 +73,21 @@ def test_landmark_enriches_name_and_height(con):
     assert name == "Tour Test" and h == 300.0
 
 
+def test_landmarks_on_same_building_pick_one_deterministically(con):
+    """Deux repères visent le même bâtiment : toujours le même résultat (avant 0.7.8, DuckDB en retenait un au hasard : 516 m ou 84 m)."""
+    make_buildings(con, [("b1", None, None, None, 84.0, None, square(55.14, 25.08))])
+    con.execute("""CREATE TABLE landmarks (qid VARCHAR, label VARCHAR, lon DOUBLE, lat DOUBLE,
+                   height_m DOUBLE, image VARCHAR, type_label VARCHAR)""")
+    con.execute("INSERT INTO landmarks VALUES ('Q2','Sans hauteur',55.14005,25.08005,NULL,NULL,NULL), ('Q1','Avec hauteur',55.1401,25.0801,516.0,NULL,NULL), "
+                "('Q3','Autre hauteur',55.1402,25.0802,300.0,NULL,NULL)")
+    logic.add_area(con, CRS)
+    logic.classify_buildings(con)
+    for _ in range(5):
+        con.execute("UPDATE buildings SET height = 84.0, height_source = 'osm_overture'")
+        logic.link_landmarks(con, CRS, 60)
+        assert con.execute("SELECT height, height_source FROM buildings").fetchone() == (516.0, "wikidata")   # a une hauteur, puis le plus proche
+
+
 def test_enrich_from_osm_fills_missing_attributes_and_ignores_yes(con):
     con.execute("""CREATE TABLE buildings (id VARCHAR, source VARCHAR, raw_class VARCHAR, raw_subtype VARCHAR,
                    height DOUBLE, num_floors INTEGER, name VARCHAR, geom GEOMETRY)""")

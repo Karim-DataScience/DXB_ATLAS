@@ -103,7 +103,13 @@ def link_photos(con, crs, max_d, min_d):
 
 
 def link_landmarks(con, crs, radius):
-    """Monument Wikidata -> bâtiment le plus proche ; enrichit nom, hauteur, confiance."""
+    """Monument Wikidata -> bâtiment le plus proche ; enrichit nom, hauteur, confiance.
+
+    Déterministe : un repère -> un bâtiment (le plus proche, puis plus petit id) ; un bâtiment -> UN repère (celui qui porte une hauteur d'abord, puis le plus
+    proche, puis plus petit qid). Avant (<= 0.7.7), plusieurs repères pouvaient viser le même bâtiment dans un UPDATE ... FROM : DuckDB en retenait un au hasard,
+    d'où la hauteur de Six Senses Residences qui valait 516 m (Wikidata) ou 84 m (OSM) d'un run à l'autre. La hauteur Wikidata remplace toujours la hauteur du bâtiment
+    (valeur publiée) mais la source devient `wikidata`, pour que ce soit visible dans les rapports.
+    """
     con.execute(f"""
     CREATE OR REPLACE TABLE landmark_building AS
     WITH l AS (
@@ -112,16 +118,19 @@ def link_landmarks(con, crs, radius):
     b AS (SELECT id, ST_Transform(geom, 'EPSG:4326', '{crs}', always_xy := true) AS g FROM buildings)
     SELECT qid, building_id, dist_m FROM (
       SELECT l.qid, b.id AS building_id, ST_Distance(l.pt, b.g) AS dist_m,
-             row_number() OVER (PARTITION BY l.qid ORDER BY ST_Distance(l.pt, b.g)) AS rk
+             row_number() OVER (PARTITION BY l.qid ORDER BY ST_Distance(l.pt, b.g), b.id) AS rk
       FROM l JOIN b ON ST_DWithin(l.pt, b.g, {radius})
     ) WHERE rk = 1;
 
     UPDATE buildings SET
       name   = coalesce(buildings.name, x.label),
       height = coalesce(x.height_m, buildings.height),
+      height_source = CASE WHEN x.height_m IS NOT NULL THEN 'wikidata' ELSE buildings.height_source END,
       confidence = least(1.0, coalesce(buildings.confidence, 0.5) + 0.3)
-    FROM (SELECT lb.building_id, l.label, l.height_m
-          FROM landmark_building lb JOIN landmarks l USING (qid)) x
+    FROM (SELECT building_id, label, height_m FROM (
+            SELECT lb.building_id, l.label, l.height_m,
+                   row_number() OVER (PARTITION BY lb.building_id ORDER BY (l.height_m IS NULL), lb.dist_m, lb.qid) AS rk
+            FROM landmark_building lb JOIN landmarks l USING (qid)) WHERE rk = 1) x
     WHERE buildings.id = x.building_id;
     """)
     return con.execute("SELECT count(*) FROM landmark_building").fetchone()[0]

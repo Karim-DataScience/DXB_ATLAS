@@ -1,0 +1,95 @@
+"""Matériaux procéduraux du sol, de l'eau, des routes, des sentiers et des arbres (remplacent les aplats de couleur du GLB).
+
+Pas de texture à télécharger : variations de couleur par bruit en coordonnées monde (mètres), grain en relief (bump), eau à vaguelettes.
+Les valeurs sont des points de départ à régler à l'œil. Sans `--hdri` (gloss=False) l'eau reste assez rugueuse pour ne pas dessiner d'horizon dans le reflet
+du ciel uni ; avec un HDRI (gloss=True) elle devient brillante.
+
+NON TESTÉ dans Blender 5.1 (structure testée avec une fausse API dans tests/test_surfaces.py). Un matériau en échec est laissé tel quel et signalé ;
+`--no-surfaces` désactive tout.
+"""
+import bpy
+
+# a/b : deux couleurs entre lesquelles le bruit « patch » (taches de ~1/patch m) fait varier ; grain : fréquence du relief fin ; bump : force du relief.
+RECIPES = {
+    "ground": dict(a=(0.70, 0.62, 0.48), b=(0.87, 0.80, 0.65), patch=0.05, grain=3.0, rough=0.95, bump=0.15),      # sable
+    "road": dict(a=(0.035, 0.035, 0.040), b=(0.085, 0.085, 0.090), patch=0.25, grain=6.0, rough=0.88, bump=0.25),    # asphalte
+    "path": dict(a=(0.50, 0.47, 0.42), b=(0.66, 0.63, 0.57), patch=0.40, grain=5.0, rough=0.90, bump=0.20),         # dalles, sentiers
+    "tree": dict(a=(0.10, 0.30, 0.12), b=(0.26, 0.50, 0.20), patch=0.35, grain=2.0, rough=0.80, bump=0.0),          # feuillage
+    "trunk": dict(a=(0.25, 0.17, 0.11), b=(0.38, 0.28, 0.19), patch=1.0, grain=4.0, rough=0.90, bump=0.10),
+}
+WATER = dict(color=(0.02, 0.22, 0.30), wave=0.12, ripple=1.5, bump=0.35, rough_gloss=0.04, rough_matte=0.30)
+NAMES = set(RECIPES) | {"water"}
+
+
+def _noise(nt, vector, scale, detail):
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    nt.links.new(vector, n.inputs["Vector"])
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = detail
+    return n.outputs["Fac"]
+
+
+def _bump(nt, height, strength, bsdf):
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = strength
+    b.inputs["Distance"].default_value = 0.05
+    nt.links.new(height, b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def _free(nt, sock):
+    """Retire un lien existant (couleur importée du GLB) avant d'en poser un nouveau."""
+    for link in list(sock.links):
+        nt.links.remove(link)
+
+
+def build_land(nt, bsdf, r):
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    pos = geo.outputs["Position"]
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(_noise(nt, pos, r["patch"], 4.0), mix.inputs[0])
+    mix.inputs[6].default_value = (*r["a"], 1.0)
+    mix.inputs[7].default_value = (*r["b"], 1.0)
+    _free(nt, bsdf.inputs["Base Color"])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = r["rough"]
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if r["bump"] > 0:
+        _bump(nt, _noise(nt, pos, r["grain"], 2.0), r["bump"], bsdf)
+
+
+def build_water(nt, bsdf, gloss):
+    w = WATER
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    pos = geo.outputs["Position"]
+    _free(nt, bsdf.inputs["Base Color"])
+    bsdf.inputs["Base Color"].default_value = (*w["color"], 1.0)
+    bsdf.inputs["Roughness"].default_value = w["rough_gloss"] if gloss else w["rough_matte"]
+    bsdf.inputs["Metallic"].default_value = 0.0
+    waves = nt.nodes.new("ShaderNodeMath")                              # grandes ondulations + vaguelettes
+    waves.operation = "ADD"
+    nt.links.new(_noise(nt, pos, w["wave"], 3.0), waves.inputs[0])
+    nt.links.new(_noise(nt, pos, w["ripple"], 2.0), waves.inputs[1])
+    _bump(nt, waves.outputs[0], w["bump"], bsdf)
+
+
+def apply(gloss=False):
+    """Applique les matériaux d'environnement. Retourne (réussis, [(matériau, erreur)])."""
+    ok, ko = [], []
+    for mat in list(bpy.data.materials):
+        key = mat.name.split(".")[0]
+        if key not in NAMES or getattr(mat, "node_tree", None) is None:
+            continue
+        try:
+            bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if bsdf is None:
+                continue
+            if key == "water":
+                build_water(mat.node_tree, bsdf, gloss)
+            else:
+                build_land(mat.node_tree, bsdf, RECIPES[key])
+            ok.append(mat.name)
+        except Exception as e:                       # noqa: BLE001
+            ko.append((mat.name, repr(e)))
+    return ok, ko

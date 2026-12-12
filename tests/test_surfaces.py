@@ -1,0 +1,111 @@
+import importlib.util
+import os
+import sys
+import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+class Sock:
+    def __init__(self, node, name, is_output):
+        self.node, self.name, self.is_output, self.default_value, self.links = node, name, is_output, 0.0, []
+
+    @property
+    def is_linked(self):
+        return bool(self.links)
+
+
+class Socks(dict):
+    def __init__(self, node, is_output):
+        super().__init__()
+        self.node, self.is_output = node, is_output
+
+    def __getitem__(self, k):                                   # fausse API permissive : tout nom de prise existe
+        if k not in self:
+            self[k] = Sock(self.node, k, self.is_output)
+        return super().__getitem__(k)
+
+
+class Node:
+    def __init__(self, kind):
+        self.kind = kind
+        self.type = "BSDF_PRINCIPLED" if kind == "BSDF_PRINCIPLED" else kind
+        self.inputs, self.outputs = Socks(self, False), Socks(self, True)
+        self.operation = self.data_type = None
+
+
+class Links(list):
+    def new(self, out, inp):
+        assert out.is_output and not inp.is_output
+        assert not inp.links, f"entrée « {inp.name} » déjà liée"
+        inp.links.append(types.SimpleNamespace(from_socket=out, to_socket=inp))
+        self.append((out, inp))
+
+    def remove(self, link):
+        link.to_socket.links.remove(link)
+
+
+class Nodes(list):
+    def new(self, kind):
+        n = Node(kind)
+        self.append(n)
+        return n
+
+
+class Tree:
+    def __init__(self):
+        self.nodes, self.links = Nodes(), Links()
+
+
+def make_material(name, linked_color=False):
+    t = Tree()
+    bsdf = t.nodes.new("BSDF_PRINCIPLED")
+    if linked_color:
+        t.links.new(Sock(None, "src", True), bsdf.inputs["Base Color"])
+    return types.SimpleNamespace(name=name, node_tree=t), bsdf
+
+
+def load(materials):
+    bpy = types.ModuleType("bpy")
+    bpy.data = types.SimpleNamespace(materials=materials)
+    sys.modules["bpy"] = bpy
+    spec = importlib.util.spec_from_file_location("surfaces_under_test", os.path.join(HERE, "..", "blender", "surfaces.py"))
+    mod = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.modules.pop("bpy", None)
+    return mod
+
+
+def test_land_materials_get_noise_colour_roughness_and_bump():
+    mat, bsdf = make_material("road", linked_color=True)                  # couleur importée du GLB : doit être remplacée
+    mod = load([mat])
+    ok, ko = mod.apply()
+    assert ok == ["road"] and not ko
+    kinds = [n.kind for n in mat.node_tree.nodes]
+    assert kinds.count("ShaderNodeTexNoise") == 2 and "ShaderNodeBump" in kinds and "ShaderNodeMix" in kinds
+    assert bsdf.inputs["Base Color"].links[0].from_socket.node.kind == "ShaderNodeMix"
+    assert bsdf.inputs["Roughness"].default_value == mod.RECIPES["road"]["rough"]
+    assert bsdf.inputs["Normal"].is_linked
+
+
+def test_water_is_matte_without_hdri_and_glossy_with_it():
+    for gloss, key in ((False, "rough_matte"), (True, "rough_gloss")):
+        mat, bsdf = make_material("water")
+        mod = load([mat])
+        assert mod.apply(gloss=gloss)[0] == ["water"]
+        assert bsdf.inputs["Roughness"].default_value == mod.WATER[key]
+        assert bsdf.inputs["Normal"].is_linked
+
+
+def test_apply_ignores_buildings_and_reports_failures():
+    tower, _ = make_material("tour")
+    tree2, _ = make_material("tree.001")
+    broken = types.SimpleNamespace(name="ground", node_tree=None)
+    bad, bsdf_bad = make_material("trunk")
+    bsdf_bad.inputs["Normal"].links.append(object())                          # entrée déjà liée -> échec sur ce matériau seulement
+    mod = load([tower, tree2, broken, bad])
+    ok, ko = mod.apply()
+    assert ok == ["tree.001"] and [m for m, _ in ko] == ["trunk"]
+    assert not tower.node_tree.nodes[1:]                                       # bâtiment : intact

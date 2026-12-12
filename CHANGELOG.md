@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.9
+- **0.7.8 validée sur 2 runs** : `export_digest` a4c5ba164b54 identique, Six Senses Residences 516 m (source `wikidata`) en tête, `tallest5` stable. 18 hauteurs remplacées par Wikidata (15 `osm_overture`, 3 `dewa`).
+  Conséquence : Six Senses a des parties OSM (~84 m, état du chantier) maintenant rejetées (`hauteur_incoherente`, 3 -> 4), la tour est donc dessinée en boîte de 516 m (hauteur prévue).
+- `blender/surfaces.py` : sol (sable), routes (asphalte), sentiers, arbres, troncs et eau procéduraux (bruit en coordonnées monde, relief fin, vaguelettes), à la place des aplats du GLB.
+  Eau mate sans `--hdri` (évite un horizon dans le reflet du ciel uni), brillante avec. `--no-surfaces` pour revenir aux aplats. NON TESTÉ dans Blender 5.1 ; 3 tests avec fausse API (`tests/test_surfaces.py`).
+
 ## 0.7.8
 - **Cause trouvée du saut 445 <-> 516 m** (Six Senses Residences) : l'étape 05 (`link_landmarks`) écrasait la hauteur d'un bâtiment par celle de Wikidata via `UPDATE ... FROM`, et quand plusieurs repères visaient
   le même bâtiment DuckDB en retenait un au hasard. Elle tourne après l'étape 13, d'où `known_heights_digest` constant. Preuve : requête du 12 décembre, après un run : Six Senses = 84 m, classe `chantier`,

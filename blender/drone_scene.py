@@ -46,6 +46,7 @@ def parse():
     ap.add_argument("--no-facades", action="store_true", help="désactive les fenêtres procédurales (blender/facades.py)")
     ap.add_argument("--palette", choices=["realistic", "class"], default="realistic",
                     help="realistic : couleurs de mur et de vitrage par type de bâtiment ; class : couleurs de débogage par classe (tours roses...)")
+    ap.add_argument("--no-surfaces", action="store_true", help="garde les aplats de couleur du sol, de l'eau, des routes et des arbres (blender/surfaces.py)")
     ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
     ap.add_argument("--hdri-rotation", type=float, default=0.0, help="rotation Z du ciel HDRI (degrés)")
     ap.add_argument("--preview", action="store_true", help="une image sur 20")
@@ -153,6 +154,13 @@ def main():
             print(f"Façades procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Façades non appliquées :", repr(e))
+    if not a.no_surfaces:
+        try:
+            import surfaces
+            ok, ko = surfaces.apply(gloss=bool(a.hdri))
+            print(f"Surfaces procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
+        except Exception as e:                      # noqa: BLE001
+            print("Surfaces non appliquées :", repr(e))
     if a.hdri:
         a.hdri = a.hdri if os.path.isabs(a.hdri) else os.path.join(ROOT, a.hdri)     # Blender ne résout pas les chemins relatifs depuis le dossier courant
         if not os.path.exists(a.hdri):

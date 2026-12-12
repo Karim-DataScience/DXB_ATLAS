@@ -52,8 +52,10 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
         shapes = [(o, hl, 0.0, hv) for o, hl in polys]
         if parts_by and _id in parts_by:                    # podium + tour : volumes séparés si les données sont cohérentes, sinon LoD1
             cov, prow = parts_by[_id]
-            used, why = parts.select(parts.prepare(prow, lon0, lat0, max_h), hv, not dflt, cov)
-            m["_parts_log"].append((_id, name, len(prow), round(cov, 2) if cov is not None else None, why))
+            prep = parts.prepare(prow, lon0, lat0, max_h)
+            used, why = parts.select(prep, hv, not dflt, cov)
+            m["_parts_log"].append((_id, name, len(prow), round(cov, 2) if cov is not None else None, why, round(hv, 1),
+                                    round(max(p[3] for p in prep), 1) if prep else None))
             if used:
                 shapes = used
                 m["buildings_with_parts"] += 1
@@ -136,8 +138,8 @@ def main():
         m["parts_rejected"] = dict(m["parts_rejected"])
         if parts_log:
             with open(path("reports", "parts_used.csv"), "w", encoding="utf-8") as f:            # quels bâtiments ont des parties, et pourquoi acceptées ou non
-                f.write("id,name,n_parts,coverage,decision\n" + "".join(
-                    f'{i},"{(n or "").replace(chr(34), "")}",{k},{c},{w}\n' for i, n, k, c, w in parts_log))
+                f.write("id,name,n_parts,coverage,decision,building_height_m,parts_top_m\n" + "".join(
+                    f'{i},"{(n or "").replace(chr(34), "")}",{k},{c},{w},{hb},{pt}\n' for i, n, k, c, w, hb, pt in parts_log))
         if not m["buildings"]:
             con.close()
             rec["warnings"].append("Aucun bâtiment exporté")

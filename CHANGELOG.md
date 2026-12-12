@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.7
+- **Run 0.7.6 (12 décembre)** : 110 parties Overture, 110 rattachées ; 60 bâtiments en ont ; 16 dessinés en parties (41 volumes : Princess Tower, Ciel Tower, Six Senses, Address Jumeirah...),
+  44 repliés en LoD1 (33 couverture < 70 %, 8 sans hauteur, 3 hauteur incohérente : Cavalli Tower, Verde, Marina Shores). **Time Place n'a aucune partie** : sa forme reste une boîte.
+- `reports/parts_used.csv` : colonnes `building_height_m` et `parts_top_m`, pour savoir si un rejet « hauteur incohérente » vient de la partie ou de la hauteur du bâtiment.
+- **Saut 445 <-> 516 m : encore là** (516 aux runs 77bada17, 1fdb2b8c...; 445 au run 40827d45). Ce run : Six Senses (516 en OSM/Overture dans les runs 516) absente du top 5 ; `chantier_above_suspect_height` 1 -> 0.
+  Wikidata (145 -> 157 repères) n'est pas en cause : 145 dans les runs 516 comme 445. Piste : hauteur ou classe de `fa065f2e...` qui varie d'un run à l'autre dans la base (voir la requête de la passation).
+
 ## 0.7.6
 - **Parties de bâtiment (niveau 2, première brique)** : l'étape 01 télécharge aussi `building_part` (facultatif, une panne n'arrête rien) ; l'étape 03 crée la table `building_parts`
   (id, building_id, height, min_height, roof_shape, geom ; métriques `building_parts`, `building_parts_linked`) ; l'étape 14 dessine les parties (podium + tour : murs de `min_height` à `height`)

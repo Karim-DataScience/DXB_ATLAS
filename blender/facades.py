@@ -42,7 +42,7 @@ def _math(nt, op, *args):
     return n.outputs[0]
 
 
-def build(nt, bsdf, style, palette="realistic"):
+def build(nt, bsdf, style, palette="realistic", gloss=False):
     floor_h, bay_w, u0, u1, z0, z1 = style["floor"], style["bay"], style["u0"], style["u1"], style["z0"], style["z1"]
     mean_cov = max((u1 - u0) * (z1 - z0), 0.0)
     glass = (*style["glass"], 1.0)
@@ -75,17 +75,18 @@ def build(nt, bsdf, style, palette="realistic"):
         mix.inputs[6].default_value = tuple(base.default_value)
     mix.inputs[7].default_value = glass
     nt.links.new(mix.outputs[2], base)
-    # 0.7.4 : verre moins miroir (rugosité 0,45 au lieu de 0,08, métal 0,1, reflet spéculaire réduit) : sans HDRI,
-    # le ciel uni reflété dessinait une bande d'horizon identique sur toutes les tours.
-    nt.links.new(_math(nt, "MULTIPLY_ADD", cov, -0.25, 0.7), bsdf.inputs["Roughness"])
-    nt.links.new(_math(nt, "MULTIPLY", cov, 0.1), bsdf.inputs["Metallic"])
+    # gloss=False (sans HDRI) : verre mat, sinon le ciel uni reflété dessine une bande d'horizon (0.7.4).
+    # gloss=True (avec --hdri) : verre brillant, les vrais reflets du ciel HDRI le rendent crédible.
+    r_k, m_k, spec = (-0.62, 0.5, 0.5) if gloss else (-0.25, 0.1, 0.2)
+    nt.links.new(_math(nt, "MULTIPLY_ADD", cov, r_k, 0.7), bsdf.inputs["Roughness"])
+    nt.links.new(_math(nt, "MULTIPLY", cov, m_k), bsdf.inputs["Metallic"])
     for name in ("Specular IOR Level", "Specular"):          # nom selon la version de Blender
         if name in bsdf.inputs:
-            bsdf.inputs[name].default_value = 0.2
+            bsdf.inputs[name].default_value = spec
             break
 
 
-def apply(palette="realistic"):
+def apply(palette="realistic", gloss=False):
     """Applique les façades à tous les matériaux de bâtiments. Retourne (réussis, [(matériau, erreur)])."""
     ok, ko = [], []
     for mat in list(bpy.data.materials):
@@ -95,7 +96,7 @@ def apply(palette="realistic"):
             bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             if bsdf is None:
                 continue
-            build(mat.node_tree, bsdf, style_for(mat.name), palette)
+            build(mat.node_tree, bsdf, style_for(mat.name), palette, gloss)
             ok.append(mat.name)
         except Exception as e:                       # noqa: BLE001
             ko.append((mat.name, repr(e)))

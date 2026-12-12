@@ -46,6 +46,8 @@ def parse():
     ap.add_argument("--no-facades", action="store_true", help="désactive les fenêtres procédurales (blender/facades.py)")
     ap.add_argument("--palette", choices=["realistic", "class"], default="realistic",
                     help="realistic : couleurs de mur et de vitrage par type de bâtiment ; class : couleurs de débogage par classe (tours roses...)")
+    ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
+    ap.add_argument("--hdri-rotation", type=float, default=0.0, help="rotation Z du ciel HDRI (degrés)")
     ap.add_argument("--preview", action="store_true", help="une image sur 20")
     ap.add_argument("--still", type=int, default=0, help="rendre uniquement cette image")
     ap.add_argument("--render", action="store_true")
@@ -78,7 +80,7 @@ def choose_target(a):
     return m["name"], m["east_m"], m["north_m"], m["height_m"], m["radius_m"]
 
 
-def setup_world(scene):
+def setup_world(scene, hdri="", rotation=0.0):
     world = bpy.data.worlds.new("Dubai")
     scene.world = world
     try:
@@ -86,6 +88,16 @@ def setup_world(scene):
     except Exception:                               # noqa: BLE001
         pass
     nodes = world.node_tree.nodes
+    if hdri:
+        env = nodes.new("ShaderNodeTexEnvironment")
+        env.image = bpy.data.images.load(hdri)
+        mp, tc = nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexCoord")
+        mp.inputs["Rotation"].default_value[2] = math.radians(rotation)
+        world.node_tree.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+        world.node_tree.links.new(mp.outputs["Vector"], env.inputs["Vector"])
+        bg = nodes.get("Background") or nodes.new("ShaderNodeBackground")
+        world.node_tree.links.new(env.outputs["Color"], bg.inputs["Color"])
+        return
     sky = nodes.new("ShaderNodeTexSky")
     try:
         sky.sky_type = "NISHITA"
@@ -137,11 +149,13 @@ def main():
     if not a.no_facades:
         try:
             import facades
-            ok, ko = facades.apply(a.palette)
+            ok, ko = facades.apply(a.palette, gloss=bool(a.hdri))
             print(f"Façades procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Façades non appliquées :", repr(e))
-    setup_world(scene)
+    if a.hdri and not os.path.exists(a.hdri):
+        raise SystemExit(f"HDRI introuvable : {a.hdri}")
+    setup_world(scene, a.hdri, a.hdri_rotation)
     setup_sun(scene, a.sun)
     setup_look(scene, a.exposure)
 

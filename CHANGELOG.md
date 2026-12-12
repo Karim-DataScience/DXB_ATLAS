@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.5
+- **Bande d'horizon dans le verre (0.7.4) : cause confirmée par rendu** : reflet spéculaire du ciel uni (Nishita) dans un verre très lisse (rugosité 0,08, métal 0,5). Corrigé en rendant le verre plus mat
+  (rugosité 0,45, métal 0,1, spéculaire 0,2) : `still_300` sans bande. Un premier essai à métal 0 seul ne suffisait pas (le spéculaire restait).
+- `--hdri fichier.hdr` (Poly Haven, CC0) : ciel et reflets réels (rotation `--hdri-rotation`), active `gloss` (verre brillant) dans `facades.apply`. Sans `--hdri`, comportement 0.7.4 (verre mat).
+  NON TESTÉ dans Blender. Avec un HDRI qui contient un soleil, mettre `--sun 0` pour éviter une double lumière.
+
 ## 0.7.3
 - **Rendu validé (Time Place, 9 décembre)** : `still_300.png` et `frame_0100.png` : fenêtres procédurales visibles et alignées par étage (12 matériaux, 0 en échec dans Blender 5.1.1), canaux de la Marina en bleu
   (eau Overture : 151 polygones, 0 échec de triangulation). Défauts relevés : (1) le fondu anti-moiré commençait à 150 m et rendait les tours lointaines lisses ; (2) la palette par classe

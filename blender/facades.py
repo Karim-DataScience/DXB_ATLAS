@@ -10,7 +10,7 @@ import bpy
 
 import facade_math as fm
 
-SKIP = {"ground", "water", "road", "path", "tree", "trunk"}
+SKIP = {"ground", "water", "road", "path", "tree", "trunk", "beach", "plaza", "grass"}
 
 # Style par classe de bâtiment. `base` = couleur du mur (palette « realistic ») ; `glass` = vitrage ; bay = travée (m) ; floor = étage (m) ;
 # u0/u1, z0/z1 = part de la travée / de l'étage occupée par la vitre (u0 = u1 : pas de fenêtres). Valeurs de départ à ajuster à l'œil, pas des mesures.

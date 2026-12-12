@@ -21,7 +21,7 @@ def main():
         con = connect(cfg)
         con.execute("""DROP TABLE IF EXISTS buildings; DROP TABLE IF EXISTS roads;
                        DROP TABLE IF EXISTS roads_osm; DROP TABLE IF EXISTS trees;
-                       DROP TABLE IF EXISTS water; DROP TABLE IF EXISTS building_parts;""")
+                       DROP TABLE IF EXISTS water; DROP TABLE IF EXISTS building_parts; DROP TABLE IF EXISTS land_areas;""")
 
         g = geom_from_parquet_expr(con, ov_b)
         con.execute(f"""
@@ -84,6 +84,23 @@ def main():
                 rec["metrics"]["water"] = con.execute("SELECT count(*) FROM water").fetchone()[0]
             except Exception as e:              # noqa: BLE001
                 rec["warnings"].append(f"table water non créée : {type(e).__name__}: {str(e)[:120]}")
+        try:                                    # usage du sol Overture (land_use + land) : plages, herbe, places piétonnes ; best effort, colonnes absentes = NULL
+            made = False
+            for typ in ("land_use", "land"):
+                f_land = path("data", "raw", f"overture_{typ}_{area}.parquet")
+                if not os.path.exists(f_land):
+                    continue
+                cols = {r[0] for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{f_land}')").fetchall()}
+                sub = "CAST(subtype AS VARCHAR)" if "subtype" in cols else "CAST(NULL AS VARCHAR)"
+                cl = "CAST(class AS VARCHAR)" if "class" in cols else "CAST(NULL AS VARCHAR)"
+                gl = geom_from_parquet_expr(con, f_land)
+                head = "INSERT INTO land_areas" if made else "CREATE TABLE land_areas AS"
+                con.execute(f"{head} SELECT id, '{typ}' AS layer, {sub} AS subtype, {cl} AS class, {gl} AS geom FROM read_parquet('{f_land}');")
+                made = True
+            if made:
+                rec["metrics"]["land_areas"] = con.execute("SELECT count(*) FROM land_areas").fetchone()[0]
+        except Exception as e:                  # noqa: BLE001
+            rec["warnings"].append(f"table land_areas non créée : {type(e).__name__}: {str(e)[:120]}")
         ov_p = path("data", "raw", f"overture_building_part_{area}.parquet")
         if os.path.exists(ov_p):                # parties de bâtiment (podium, tour) : best effort, colonnes absentes = NULL
             try:

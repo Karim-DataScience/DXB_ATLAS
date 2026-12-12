@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+- **Couche d'usage du sol** : l'étape 01 télécharge aussi Overture `land_use` et `land` (facultatif) ; l'étape 03 crée `land_areas` (id, layer, subtype, class, geom) ; l'étape 14 dessine trois nouvelles couches plates entre le sol et l'eau :
+  `beach` (z -0,20), `plaza` (-0,15), `grass` (-0,10) selon `scene_layers.land_kind` (sous-types/classes Overture). `reports/land_used.csv` liste chaque zone et le type retenu ; métriques `land_areas`, `land_polygons`, `land_ignored`.
+  `export.layers` du config : `[ground, land, water, roads, trees]` (retirer `land` pour désactiver).
+- `blender/surfaces.py` : matériaux `beach`, `plaza`, `grass` (bruit procédural) ; `beach` réutilise les textures de `ground/`, `plaza` celles de `path/` (ou leur propre dossier `assets/textures/beach|plaza/`) ; `grass/` : sa propre texture ou bruit.
+- NON TESTÉ côté Claude : téléchargement Overture, SQL (`land_areas`, `scene_land`), rendu Blender. La correspondance sous-types/classes Overture -> beach/plaza/grass vient du schéma tel que je le connais : lire `land_used.csv` et corriger `LAND_*` dans `scene_layers.py` si des zones attendues ne sont pas retenues.
+
 ## 0.7.11
 - Textures Poly Haven vérifiées (textures.zip : ground = aerial_beach_01, road = asphalt_03, path = square_tiles_03 ; noms de fichiers et dossiers corrects, tile_m 6 / 4 / 2). Couleur moyenne RVB : road 82, 67, 56 et path 110, 97, 85,
   donc brunes : explique les routes brunes vues d'en haut sur `still_42`. Nouveau : saturation/valeur appliquées à `color.*` (défaut road 0.35, path 0.6), réglables par `tone.txt` dans le dossier de la couche. Test ajouté.

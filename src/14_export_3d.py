@@ -17,7 +17,7 @@ import parts
 import scene_layers
 from common import bbox, connect, get_logger, load_config, path, step, table_exists
 import logic
-from logic import export_rows, overlap_pairs, scene_roads, scene_trees, scene_water
+from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_trees, scene_water
 
 log = get_logger("14_export_3d")
 
@@ -107,7 +107,7 @@ def main():
             rec["warnings"].append(f"diagnostic de chevauchement indisponible : {type(e).__name__}: {e}")
         b = bbox(cfg)
         lon0, lat0 = (b["west"] + b["east"]) / 2, (b["south"] + b["north"]) / 2
-        layers = [] if args.buildings_only else ec.get("layers", ["ground", "water", "roads", "trees"])
+        layers = [] if args.buildings_only else ec.get("layers", ["ground", "land", "water", "roads", "trees"])
         scene = {}
         for name in layers:                     # chaque couche est isolée : l'absence d'une table (eau non téléchargée...) n'arrête pas l'export
             try:
@@ -117,7 +117,9 @@ def main():
                     scene["trees"] = scene_trees(con)
                 elif name == "water" and table_exists(con, "water"):
                     scene["water"] = scene_water(con, b["west"], b["south"], b["east"], b["north"])
-                elif name in ("roads", "trees", "water"):
+                elif name == "land" and table_exists(con, "land_areas"):
+                    scene["land"] = scene_land(con, b["west"], b["south"], b["east"], b["north"])
+                elif name in ("roads", "trees", "water", "land"):
                     rec["warnings"].append(f"couche « {name} » absente de la base (table manquante) : ignorée")
             except Exception as e:              # noqa: BLE001
                 rec["warnings"].append(f"couche « {name} » indisponible : {type(e).__name__}: {str(e)[:120]}")
@@ -153,6 +155,8 @@ def main():
         layer_m = {}
         if "ground" in layers:
             layer_m.update(scene_layers.build_ground(meshes, extent, margin=float(ec.get("ground_margin_m", 1500.0))))
+        if "land" in scene:
+            layer_m.update(scene_layers.build_land(meshes, scene["land"], lon0, lat0))
         if "water" in scene:
             layer_m.update(scene_layers.build_water(meshes, scene["water"], lon0, lat0))
         if "roads" in scene:
@@ -160,6 +164,9 @@ def main():
         if "trees" in scene:
             layer_m.update(scene_layers.build_trees(meshes, scene["trees"], lon0, lat0))
         m["triangles"] = sum(x.n_tris for x in meshes.values())
+        if scene.get("land"):                                          # quels sous-types / classes Overture sont retenus (les dessiner ou non dépend de scene_layers.land_kind)
+            with open(path("reports", "land_used.csv"), "w", encoding="utf-8") as f:
+                f.write("id,subtype,class,kind\n" + "".join(f"{i},{st or ''},{c or ''},{scene_layers.land_kind(st, c) or ''}\n" for i, st, c, _ in scene["land"]))
         if layer_m.get("water_skipped"):
             rec["warnings"].append(f"{layer_m['water_skipped']} polygone(s) d'eau de plus de {scene_layers.MAX_POLY_VERTICES} sommets ignoré(s)")
         suffix = "" if mode == "class" else f"_{mode}"

@@ -15,6 +15,7 @@ ROAD_WIDTH_M = {"motorway": 14.0, "trunk": 12.0, "primary": 10.0, "secondary": 8
 PATH_CLASSES = {"pedestrian", "footway", "steps", "path", "cycleway", "bridleway", "track"}
 ROAD_RANK = {"motorway": 4, "trunk": 4, "primary": 3, "secondary": 2, "tertiary": 1}
 Z_GROUND, Z_WATER, Z_PATH, Z_ROAD = -0.30, 0.0, 0.20, 0.35
+Z_LAND = {"beach": -0.20, "plaza": -0.15, "grass": -0.10}       # sous l'eau (0.0), au-dessus du sol ; l'herbe recouvre une plage ou une place qui la chevauche
 WATER_LINE_WIDTH_M = 20.0
 MAX_POLY_VERTICES = 4000
 
@@ -122,6 +123,48 @@ def build_water(meshes, features, lon0, lat0):
             v, t = ribbon(line, WATER_LINE_WIDTH_M, Z_WATER)
             mesh.add(v, t)
             m["water_lines"] += 1
+    return m
+
+
+# Usage du sol Overture -> trois types dessinés (le reste du sol reste « ground »). Sous-types / classes d'après le schéma Overture (land_use, land) : À VÉRIFIER sur les
+# données réelles (reports/land_used.csv liste ce qui est retenu).
+LAND_GRASS_SUBTYPES = {"grass", "park", "golf"}
+LAND_GRASS_CLASSES = {"grass", "park", "garden", "golf_course", "village_green", "meadow", "recreation_ground", "playground"}
+LAND_BEACH_SUBTYPES = {"sand", "desert"}
+LAND_BEACH_CLASSES = {"beach", "sand", "dune", "desert"}
+LAND_PLAZA_SUBTYPES = {"pedestrian"}
+LAND_PLAZA_CLASSES = {"pedestrian", "plaza", "square"}
+
+
+def land_kind(subtype, cls):
+    """'grass' | 'beach' | 'plaza' | None selon le sous-type et la classe Overture (minuscules)."""
+    st, c = (subtype or "").lower(), (cls or "").lower()
+    if st in LAND_PLAZA_SUBTYPES or c in LAND_PLAZA_CLASSES:
+        return "plaza"
+    if st in LAND_BEACH_SUBTYPES or c in LAND_BEACH_CLASSES:
+        return "beach"
+    if st in LAND_GRASS_SUBTYPES or c in LAND_GRASS_CLASSES:
+        return "grass"
+    return None
+
+
+def build_land(meshes, features, lon0, lat0):
+    """features : (id, sous-type, classe, GeoJSON). Polygones plats par type (beach, plaza, grass) ; types inconnus ignorés. Retourne des métriques."""
+    m = {"land_polygons": {}, "land_ignored": 0, "land_skipped": 0, "land_triangulation_failures": 0}
+    for _id, subtype, cls, gj in features:
+        kind = land_kind(subtype, cls)
+        if kind is None:
+            m["land_ignored"] += 1
+            continue
+        mesh = _mesh(meshes, kind)
+        for outer, holes in mesh3d.polygons_from_geojson(gj, lon0, lat0):
+            if len(outer) + sum(len(h) for h in holes) > MAX_POLY_VERTICES:
+                m["land_skipped"] += 1
+                continue
+            v, t, ok = flat_polygon(outer, holes, Z_LAND[kind])
+            mesh.add(v, t)
+            m["land_polygons"][kind] = m["land_polygons"].get(kind, 0) + 1
+            m["land_triangulation_failures"] += int(not ok)
     return m
 
 

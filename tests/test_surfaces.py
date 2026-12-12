@@ -144,3 +144,19 @@ def test_texture_tone_desaturates_asphalt_by_default_and_reads_tone_txt(tmp_path
     hs_ground = b_ground.inputs["Base Color"].links[0].from_socket.node
     assert hs_road.kind == "ShaderNodeHueSaturation" and hs_road.inputs["Saturation"].default_value == 0.35
     assert (hs_ground.inputs["Saturation"].default_value, hs_ground.inputs["Value"].default_value) == (0.5, 0.8)
+
+
+def test_land_zone_materials_reuse_ground_and_path_textures_and_grass_falls_back_to_noise(tmp_path):
+    for layer in ("ground", "path"):
+        (tmp_path / layer).mkdir()
+        (tmp_path / layer / "color.jpg").write_bytes(b"x")
+    beach, _ = make_material("beach")
+    plaza, _ = make_material("plaza.001")
+    grass, _ = make_material("grass")
+    mod = load([beach, plaza, grass])
+    mod.bpy.data.images = types.SimpleNamespace(load=lambda f: types.SimpleNamespace(filepath=f, colorspace_settings=types.SimpleNamespace(name="")))
+    ok, ko = mod.apply(texture_dir=str(tmp_path))
+    assert ok == ["beach", "plaza.001", "grass"] and not ko
+    kinds = lambda m: [n.kind for n in m.node_tree.nodes]                        # noqa: E731
+    assert "ShaderNodeTexImage" in kinds(beach) and "ShaderNodeTexImage" in kinds(plaza) and "ShaderNodeTexImage" not in kinds(grass)
+    assert kinds(grass).count("ShaderNodeTexNoise") == 2

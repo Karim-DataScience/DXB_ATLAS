@@ -18,18 +18,22 @@ RECIPES = {
     "path": dict(a=(0.50, 0.47, 0.42), b=(0.66, 0.63, 0.57), patch=0.40, grain=5.0, rough=0.90, bump=0.20),         # dalles, sentiers
     "tree": dict(a=(0.10, 0.30, 0.12), b=(0.26, 0.50, 0.20), patch=0.35, grain=2.0, rough=0.80, bump=0.0),          # feuillage
     "trunk": dict(a=(0.25, 0.17, 0.11), b=(0.38, 0.28, 0.19), patch=1.0, grain=4.0, rough=0.90, bump=0.10),
+    "beach": dict(a=(0.78, 0.70, 0.54), b=(0.90, 0.83, 0.66), patch=0.05, grain=3.0, rough=0.95, bump=0.15),         # zones d'usage du sol (scene_layers.land_kind)
+    "plaza": dict(a=(0.58, 0.56, 0.52), b=(0.72, 0.70, 0.65), patch=0.30, grain=5.0, rough=0.88, bump=0.15),
+    "grass": dict(a=(0.22, 0.38, 0.14), b=(0.38, 0.55, 0.22), patch=0.20, grain=4.0, rough=0.92, bump=0.10),
 }
 WATER = dict(color=(0.02, 0.22, 0.30), wave=0.12, ripple=1.5, bump=0.35, rough_gloss=0.04, rough_matte=0.30)
 NAMES = set(RECIPES) | {"water"}
 
 # Textures optionnelles (Poly Haven / ambientCG, CC0) : assets/textures/<couche>/color.jpg|png, normal.jpg|png (OpenGL), roughness.jpg|png, tile_m.txt (taille d'une répétition en mètres).
 # Si le dossier de la couche contient au moins color.*, il remplace le bruit ; sinon repli sur le bruit procédural. Couches : ground, road, path (eau, arbres : procédural).
-TEXTURE_LAYERS = ("ground", "road", "path")
-DEFAULT_TILE_M = {"ground": 6.0, "road": 5.0, "path": 2.0}
+TEXTURE_LAYERS = ("ground", "road", "path", "beach", "plaza", "grass")
+TEXTURE_FALLBACK = {"beach": "ground", "plaza": "path"}          # pas de dossier beach/ : on réutilise ground/ (idem plaza -> path/) ; grass : sa propre texture ou bruit
+DEFAULT_TILE_M = {"ground": 6.0, "road": 5.0, "path": 2.0, "beach": 6.0, "plaza": 2.0, "grass": 3.0}
 EXTS = (".jpg", ".jpeg", ".png")
 # (saturation, valeur) appliqués à color.* : 1.0 = inchangé. L'asphalte et les dalles Poly Haven tirent sur le brun (moyenne RVB de asphalt_03 : 82, 67, 56) ; à Dubaï la
 # chaussée est grise, donc on désature. Réglable par couche dans `tone.txt` (deux nombres : saturation valeur, ex. « 0.3 0.9 »).
-DEFAULT_TONE = {"ground": (1.0, 1.0), "road": (0.35, 1.0), "path": (0.6, 1.0)}
+DEFAULT_TONE = {"ground": (1.0, 1.0), "road": (0.35, 1.0), "path": (0.6, 1.0), "beach": (1.0, 1.0), "plaza": (0.6, 1.0), "grass": (1.0, 1.0)}
 
 
 def _noise(nt, vector, scale, detail):
@@ -168,7 +172,12 @@ def apply(gloss=False, texture_dir=None):
             bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             if bsdf is None:
                 continue
-            folder = os.path.join(texture_dir, key) if texture_dir and key in TEXTURE_LAYERS else None
+            folder = None
+            if texture_dir and key in TEXTURE_LAYERS:
+                for cand in (key, TEXTURE_FALLBACK.get(key)):
+                    if cand and find_texture(os.path.join(texture_dir, cand), "color"):
+                        folder = os.path.join(texture_dir, cand)
+                        break
             if key == "water":
                 build_water(mat.node_tree, bsdf, gloss)
             elif folder and find_texture(folder, "color"):

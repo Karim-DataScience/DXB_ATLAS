@@ -393,6 +393,15 @@ def scene_trees(con):
     return con.execute("SELECT ST_X(geom), ST_Y(geom) FROM trees WHERE geom IS NOT NULL").fetchall()
 
 
+def scene_land(con, west, south, east, north, simplify_deg=0.00002):
+    """Usage du sol Overture rogné à la zone et simplifié : (id, sous-type, classe, GeoJSON). Le tri plage/herbe/place est fait côté Python (scene_layers.land_kind)."""
+    env = "ST_MakeEnvelope(?, ?, ?, ?)"
+    return con.execute(f"""SELECT id, subtype, class, ST_AsGeoJSON(g) FROM (
+                             SELECT id, subtype, class, ST_Simplify(ST_Intersection(geom, {env}), ?) AS g FROM land_areas
+                             WHERE geom IS NOT NULL AND ST_Intersects(geom, {env}))
+                           WHERE g IS NOT NULL AND NOT ST_IsEmpty(g) ORDER BY id""", [west, south, east, north, simplify_deg, west, south, east, north]).fetchall()
+
+
 def scene_water(con, west, south, east, north, simplify_deg=0.00002):
     """Eau Overture rognée à la zone et simplifiée (~2 m) : (id, GeoJSON). Sans rognage, l'océan entier (milliers de sommets) bloquerait la triangulation."""
     env = "ST_MakeEnvelope(?, ?, ?, ?)"

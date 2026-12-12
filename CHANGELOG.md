@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.11
+- Textures Poly Haven vérifiées (textures.zip : ground = aerial_beach_01, road = asphalt_03, path = square_tiles_03 ; noms de fichiers et dossiers corrects, tile_m 6 / 4 / 2). Couleur moyenne RVB : road 82, 67, 56 et path 110, 97, 85,
+  donc brunes : explique les routes brunes vues d'en haut sur `still_42`. Nouveau : saturation/valeur appliquées à `color.*` (défaut road 0.35, path 0.6), réglables par `tone.txt` dans le dossier de la couche. Test ajouté.
+
 ## 0.7.10
 - **`labels/height_overrides.csv`** : corrections manuelles de hauteur, appliquées à la fin de l'étape 05 (après OSM, DEWA, Wikidata), `height_source = 'manual'` (jaune avec `--color-by source`). Colonnes `id` (prioritaire) ou `name`,
   `height_m`, `note` ; `#` = commentaire. Gabarit : `docs/height_overrides.example.csv`. Lignes illisibles, hors 1-1000 m, sans bâtiment ou ambiguës (nom partagé) : avertissement, jamais d'écriture silencieuse.

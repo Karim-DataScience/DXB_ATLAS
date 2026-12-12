@@ -27,6 +27,9 @@ NAMES = set(RECIPES) | {"water"}
 TEXTURE_LAYERS = ("ground", "road", "path")
 DEFAULT_TILE_M = {"ground": 6.0, "road": 5.0, "path": 2.0}
 EXTS = (".jpg", ".jpeg", ".png")
+# (saturation, valeur) appliqués à color.* : 1.0 = inchangé. L'asphalte et les dalles Poly Haven tirent sur le brun (moyenne RVB de asphalt_03 : 82, 67, 56) ; à Dubaï la
+# chaussée est grise, donc on désature. Réglable par couche dans `tone.txt` (deux nombres : saturation valeur, ex. « 0.3 0.9 »).
+DEFAULT_TONE = {"ground": (1.0, 1.0), "road": (0.35, 1.0), "path": (0.6, 1.0)}
 
 
 def _noise(nt, vector, scale, detail):
@@ -101,6 +104,17 @@ def tile_size(folder, layer):
     return DEFAULT_TILE_M[layer]
 
 
+def tone(folder, layer):
+    try:
+        with open(os.path.join(folder, "tone.txt"), encoding="utf-8") as f:
+            sat, val = (float(x.replace(",", ".")) for x in f.read().split()[:2])
+        if sat >= 0 and val > 0:
+            return sat, val
+    except (OSError, ValueError):
+        pass
+    return DEFAULT_TONE[layer]
+
+
 def build_textured(nt, bsdf, folder, layer):
     """Texture projetée en coordonnées monde (X, Y) : pas besoin de UV sur le sol et les routes."""
     geo = nt.nodes.new("ShaderNodeNewGeometry")
@@ -121,7 +135,15 @@ def build_textured(nt, bsdf, folder, layer):
 
     col = image("color", True)
     _free(nt, bsdf.inputs["Base Color"])
-    nt.links.new(col.outputs["Color"], bsdf.inputs["Base Color"])
+    sat, val = tone(folder, layer)
+    if (sat, val) != (1.0, 1.0):
+        hs = nt.nodes.new("ShaderNodeHueSaturation")
+        hs.inputs["Saturation"].default_value = sat
+        hs.inputs["Value"].default_value = val
+        nt.links.new(col.outputs["Color"], hs.inputs["Color"])
+        nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+    else:
+        nt.links.new(col.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Metallic"].default_value = 0.0
     rough = image("roughness", False)
     if rough:

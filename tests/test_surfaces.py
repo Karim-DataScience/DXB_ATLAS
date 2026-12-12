@@ -128,3 +128,19 @@ def test_textures_replace_noise_when_color_map_exists_and_fall_back_otherwise(tm
     assert {i.colorspace_settings.name for i in imgs} == {"sRGB", "Non-Color"}
     assert [n for n in mat.node_tree.nodes if n.kind == "ShaderNodeMapping"][0].inputs["Scale"].default_value == (0.25, 0.25, 0.25)
     assert [n.kind for n in other.node_tree.nodes].count("ShaderNodeTexNoise") == 2
+
+
+def test_texture_tone_desaturates_asphalt_by_default_and_reads_tone_txt(tmp_path):
+    for layer in ("road", "ground"):
+        (tmp_path / layer).mkdir()
+        (tmp_path / layer / "color.jpg").write_bytes(b"x")
+    (tmp_path / "ground" / "tone.txt").write_text("0,5 0.8")
+    road, b_road = make_material("road")
+    ground, b_ground = make_material("ground")
+    mod = load([road, ground])
+    mod.bpy.data.images = types.SimpleNamespace(load=lambda f: types.SimpleNamespace(filepath=f, colorspace_settings=types.SimpleNamespace(name="")))
+    assert mod.apply(texture_dir=str(tmp_path))[0] == ["road", "ground"]
+    hs_road = b_road.inputs["Base Color"].links[0].from_socket.node
+    hs_ground = b_ground.inputs["Base Color"].links[0].from_socket.node
+    assert hs_road.kind == "ShaderNodeHueSaturation" and hs_road.inputs["Saturation"].default_value == 0.35
+    assert (hs_ground.inputs["Saturation"].default_value, hs_ground.inputs["Value"].default_value) == (0.5, 0.8)

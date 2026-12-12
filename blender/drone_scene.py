@@ -153,8 +153,10 @@ def main():
             print(f"Façades procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Façades non appliquées :", repr(e))
-    if a.hdri and not os.path.exists(a.hdri):
-        raise SystemExit(f"HDRI introuvable : {a.hdri}")
+    if a.hdri:
+        a.hdri = a.hdri if os.path.isabs(a.hdri) else os.path.join(ROOT, a.hdri)     # Blender ne résout pas les chemins relatifs depuis le dossier courant
+        if not os.path.exists(a.hdri):
+            raise SystemExit(f"HDRI introuvable : {a.hdri}")
     setup_world(scene, a.hdri, a.hdri_rotation)
     setup_sun(scene, a.sun)
     setup_look(scene, a.exposure)

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.6
+- **Parties de bâtiment (niveau 2, première brique)** : l'étape 01 télécharge aussi `building_part` (facultatif, une panne n'arrête rien) ; l'étape 03 crée la table `building_parts`
+  (id, building_id, height, min_height, roof_shape, geom ; métriques `building_parts`, `building_parts_linked`) ; l'étape 14 dessine les parties (podium + tour : murs de `min_height` à `height`)
+  à la place de l'emprise unique, UNIQUEMENT si la couverture de l'emprise par les parties avec hauteur est >= 70 % et si leur sommet est à moins de 25 % de la hauteur connue du bâtiment
+  (`parts.py`, fonctions pures). Sinon repli LoD1 (maillage identique). `--no-parts` ou `export.use_parts: false` pour désactiver. `reports/parts_used.csv` : bâtiment, nombre de parties, couverture, décision.
+  Métriques : `buildings_with_parts`, `parts_drawn`, `parts_rejected` (couverture / hauteur_incoherente / sans_hauteur). Les hauteurs, `tallest5` et `export_digest` ne dépendent pas des parties.
+- `mesh3d.extrude(..., z0)` : murs à partir d'une altitude (défaut 0, comportement inchangé). 5 tests (`tests/test_parts.py`).
+- NON TESTÉ : les requêtes SQL (`logic.export_parts`, création de `building_parts`) n'ont pas pu tourner hors ligne (extension spatial de DuckDB indisponible côté Claude). Couverture réelle d'Overture `building_part`
+  sur Dubai Marina et pour Time Place : inconnue, `parts_used.csv` le dira. Toits inclinés (`roof_shape`) : colonne conservée, pas encore dessinée.
+- `drone_scene.py` : le chemin `--hdri` relatif est résolu depuis la racine du projet.
+
 ## 0.7.5
 - **Bande d'horizon dans le verre (0.7.4) : cause confirmée par rendu** : reflet spéculaire du ciel uni (Nishita) dans un verre très lisse (rugosité 0,08, métal 0,5). Corrigé en rendant le verre plus mat
   (rugosité 0,45, métal 0,1, spéculaire 0,2) : `still_300` sans bande. Un premier essai à métal 0 seul ne suffisait pas (le spéculaire restait).

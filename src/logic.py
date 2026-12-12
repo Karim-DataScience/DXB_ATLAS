@@ -291,6 +291,23 @@ def export_rows(con):
                           FROM buildings WHERE geom IS NOT NULL ORDER BY id""").fetchall()
 
 
+def export_parts(con):
+    """Parties de bâtiment pour l'export 3D : {id du bâtiment: (couverture 0-1, [(id, hauteur, hauteur_min, GeoJSON)])}. Couverture = part de l'emprise
+    couverte par l'union des parties AVEC hauteur ; repli sur la somme des aires (plafonnée à 1) si l'union échoue."""
+    def cover(expr):
+        return con.execute(f"""SELECT p.building_id, {expr} FROM building_parts p JOIN buildings b ON b.id = p.building_id
+                               WHERE p.geom IS NOT NULL AND b.geom IS NOT NULL AND p.height > 0 GROUP BY p.building_id""").fetchall()
+    try:
+        cov = dict(cover("least(1.0, ST_Area(ST_Intersection(ST_Union_Agg(p.geom), any_value(b.geom))) / nullif(ST_Area(any_value(b.geom)), 0))"))
+    except Exception:                                   # noqa: BLE001 : union invalide ou fonction absente
+        cov = dict(cover("least(1.0, sum(ST_Area(p.geom)) / nullif(ST_Area(any_value(b.geom)), 0))"))
+    out = {}
+    for bid, pid, h, h0, gj in con.execute("""SELECT p.building_id, p.id, p.height, p.min_height, ST_AsGeoJSON(p.geom) FROM building_parts p
+                                              WHERE p.geom IS NOT NULL AND p.building_id IN (SELECT id FROM buildings) ORDER BY p.building_id, p.id""").fetchall():
+        out.setdefault(bid, (cov.get(bid), []))[1].append((pid, h, h0, gj))
+    return out
+
+
 def overlap_pairs(con, min_ratio=0.1):
     """Paires d'emprises qui se chevauchent : (id de la plus petite, id de la plus grande, part de la plus petite recouverte, rapport des aires
     petite/grande). Aires en degrés carrés : sans importance pour des rapports. Égalité d'aires : la plus petite est celle de plus petit id."""

@@ -196,8 +196,8 @@ class Mesh:
         return len(self.t)
 
 
-def extrude(outer, holes, height):
-    """Prisme sans plancher : toit à z = height (triangulé) + murs verticaux. Retourne (sommets 3D, triangles, ok)."""
+def extrude(outer, holes, height, z0=0.0):
+    """Prisme sans plancher : toit à z = height (triangulé) + murs verticaux de z = z0 à z = height. Retourne (sommets 3D, triangles, ok)."""
     poly, tris, ok = triangulate(outer, holes)
     verts = [(x, y, height) for x, y in poly]
     out = list(tris)
@@ -207,7 +207,7 @@ def extrude(outer, holes, height):
         for k in range(len(r)):
             a, b = r[k], r[(k + 1) % len(r)]
             base = len(verts)
-            verts.extend([(a[0], a[1], 0.0), (b[0], b[1], 0.0), (b[0], b[1], height), (a[0], a[1], height)])
+            verts.extend([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], height), (a[0], a[1], height)])
             out.extend([(base, base + 1, base + 2), (base, base + 2, base + 3)])
     return verts, out, ok
 

@@ -13,17 +13,20 @@ import os
 from collections import Counter
 
 import mesh3d
+import parts
 import scene_layers
 from common import bbox, connect, get_logger, load_config, path, step, table_exists
+import logic
 from logic import export_rows, overlap_pairs, scene_roads, scene_trees, scene_water
 
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
-    m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None}
+    m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None,
+         "buildings_with_parts": 0, "parts_drawn": 0, "parts_rejected": Counter(), "_parts_log": []}
     xs, ys = [], []
     tall, drawn = [], []
     for row in rows:
@@ -46,8 +49,19 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=()):
         src_count["defaut" if dflt else src] += 1
         tall.append((hv, _id, name, cls, "defaut" if dflt else src))
         drawn.append((_id, int(round(hv))))                 # au mètre : des écarts de 0,1 m (flottants DuckDB) ne changent pas l'empreinte
-        for outer, holes in polys:
-            v, t, ok = mesh3d.extrude(outer, holes, hv)
+        shapes = [(o, hl, 0.0, hv) for o, hl in polys]
+        if parts_by and _id in parts_by:                    # podium + tour : volumes séparés si les données sont cohérentes, sinon LoD1
+            cov, prow = parts_by[_id]
+            used, why = parts.select(parts.prepare(prow, lon0, lat0, max_h), hv, not dflt, cov)
+            m["_parts_log"].append((_id, name, len(prow), round(cov, 2) if cov is not None else None, why))
+            if used:
+                shapes = used
+                m["buildings_with_parts"] += 1
+                m["parts_drawn"] += len(used)
+            else:
+                m["parts_rejected"][why] += 1
+        for outer, holes, z0, z1 in shapes:
+            v, t, ok = mesh3d.extrude(outer, holes, z1, z0)
             m["polygons"] += 1
             m["triangulation_failures"] += int(not ok)
             mesh.add(v, t)
@@ -67,6 +81,7 @@ def main():
     ap.add_argument("--color-by", choices=["class", "source"])
     ap.add_argument("--default-height", type=float)
     ap.add_argument("--no-obj", action="store_true")
+    ap.add_argument("--no-parts", action="store_true", help="ignorer les parties de bâtiment (LoD1 pur)")
     ap.add_argument("--buildings-only", action="store_true", help="n'exporter que les bâtiments (sans sol, eau, routes, arbres)")
     args = ap.parse_args()
     cfg = load_config()
@@ -77,6 +92,7 @@ def main():
         if not table_exists(con, "buildings"):
             raise RuntimeError("Table buildings absente : lance 03_build_db.py")
         rows = export_rows(con)
+        has_parts, con_parts = table_exists(con, "building_parts"), con
         pairs = []
         try:                                    # diagnostic (murs superposés = scintillement en 3D) : une panne ici ne bloque pas l'export
             pairs = overlap_pairs(con, 0.1)
@@ -103,17 +119,30 @@ def main():
                     rec["warnings"].append(f"couche « {name} » absente de la base (table manquante) : ignorée")
             except Exception as e:              # noqa: BLE001
                 rec["warnings"].append(f"couche « {name} » indisponible : {type(e).__name__}: {str(e)[:120]}")
-        con.close()
         dflt, mn, mx = ec.get("default_height", 6.0), ec.get("min_height", 3.0), ec.get("max_height", 600.0)
         if args.default_height is not None:
             dflt = args.default_height
         hidden = set()
         if pairs and ec.get("prune_hidden", True):
             hidden = mesh3d.hidden_inner(pairs, {r[0]: mesh3d.resolve_height(r[2], dflt, mn, mx)[0] for r in rows})
-        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden)
+        parts_by = None
+        if ec.get("use_parts", True) and not args.no_parts and has_parts:
+            try:
+                parts_by = logic.export_parts(con_parts)
+            except Exception as e:                  # noqa: BLE001
+                rec["warnings"].append(f"parties de bâtiment indisponibles : {type(e).__name__}: {str(e)[:120]}")
+        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by)
+        parts_log = m.pop("_parts_log")
+        m["parts_rejected"] = dict(m["parts_rejected"])
+        if parts_log:
+            with open(path("reports", "parts_used.csv"), "w", encoding="utf-8") as f:            # quels bâtiments ont des parties, et pourquoi acceptées ou non
+                f.write("id,name,n_parts,coverage,decision\n" + "".join(
+                    f'{i},"{(n or "").replace(chr(34), "")}",{k},{c},{w}\n' for i, n, k, c, w in parts_log))
         if not m["buildings"]:
+            con.close()
             rec["warnings"].append("Aucun bâtiment exporté")
             return
+        con.close()
         extent = m.pop("_extent")
         drawn = m.pop("_drawn")
         m["tallest5"] = [[t[1], t[2], round(t[0], 1), t[4]] for t in m["_tall"][:5]]      # id, nom, hauteur, source : à comparer d'un run à l'autre (saut 445 <-> 516 m)

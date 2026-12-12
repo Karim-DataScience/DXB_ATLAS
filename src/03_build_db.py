@@ -21,7 +21,7 @@ def main():
         con = connect(cfg)
         con.execute("""DROP TABLE IF EXISTS buildings; DROP TABLE IF EXISTS roads;
                        DROP TABLE IF EXISTS roads_osm; DROP TABLE IF EXISTS trees;
-                       DROP TABLE IF EXISTS water;""")
+                       DROP TABLE IF EXISTS water; DROP TABLE IF EXISTS building_parts;""")
 
         g = geom_from_parquet_expr(con, ov_b)
         con.execute(f"""
@@ -84,6 +84,18 @@ def main():
                 rec["metrics"]["water"] = con.execute("SELECT count(*) FROM water").fetchone()[0]
             except Exception as e:              # noqa: BLE001
                 rec["warnings"].append(f"table water non créée : {type(e).__name__}: {str(e)[:120]}")
+        ov_p = path("data", "raw", f"overture_building_part_{area}.parquet")
+        if os.path.exists(ov_p):                # parties de bâtiment (podium, tour) : best effort, colonnes absentes = NULL
+            try:
+                cols = {r[0] for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{ov_p}')").fetchall()}
+                sel = ", ".join(c if c in cols else f"NULL AS {c}" for c in ("building_id", "height", "min_height", "roof_shape"))
+                gp = geom_from_parquet_expr(con, ov_p)
+                con.execute(f"CREATE TABLE building_parts AS SELECT id, {sel}, {gp} AS geom FROM read_parquet('{ov_p}');")
+                rec["metrics"]["building_parts"] = con.execute("SELECT count(*) FROM building_parts").fetchone()[0]
+                rec["metrics"]["building_parts_linked"] = con.execute(
+                    "SELECT count(*) FROM building_parts WHERE building_id IN (SELECT id FROM buildings)").fetchone()[0]
+            except Exception as e:              # noqa: BLE001
+                rec["warnings"].append(f"table building_parts non créée : {type(e).__name__}: {str(e)[:120]}")
         rec["metrics"]["buildings"] = con.execute("SELECT count(*) FROM buildings").fetchone()[0]
         rec["metrics"]["roads"] = con.execute("SELECT count(*) FROM roads").fetchone()[0]
         rec["metrics"]["classes"] = dict(con.execute(

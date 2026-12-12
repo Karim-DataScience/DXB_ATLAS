@@ -32,7 +32,7 @@ def main():
             if res.returncode != 0:
                 raise RuntimeError(f"overturemaps a échoué ({typ}) : {res.stderr[-400:]}")
             rec["metrics"][f"{typ}_bytes"] = os.path.getsize(out)
-        for typ in ["water"]:                   # couches de décor : une panne (réseau, type inconnu de la CLI) n'arrête pas le pipeline
+        for typ in ["water", "building_part"]:                   # couches de décor : une panne (réseau, type inconnu de la CLI) n'arrête pas le pipeline
             out = path("data", "raw", f"overture_{typ}_{cfg['area']}.parquet")
             if os.path.exists(out) and not args.force:
                 rec["metrics"][f"{typ}_cached"] = True

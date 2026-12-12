@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+- **0.8.0 validée** (run a50d97b1) : `land_areas` 1 003 ; dessinés : `grass` 242 polygones (parcs bien visibles sur `still_42`), `beach` 12 ; 694 zones ignorées, **aucune `plaza`** : sous-types/classes à examiner (`reports/land_used.csv`).
+- Brume d'horizon (`surfaces.add_haze`) : le sol se mélange à `HAZE_COLOR` entre 2 500 et 6 000 m de la caméra, pour effacer la bande rectiligne de fin de sol vue au loin. Couleur estimée à l'œil sur la capture ; NON TESTÉ dans Blender.
+
 ## 0.8.0
 - **Couche d'usage du sol** : l'étape 01 télécharge aussi Overture `land_use` et `land` (facultatif) ; l'étape 03 crée `land_areas` (id, layer, subtype, class, geom) ; l'étape 14 dessine trois nouvelles couches plates entre le sol et l'eau :
   `beach` (z -0,20), `plaza` (-0,15), `grass` (-0,10) selon `scene_layers.land_kind` (sous-types/classes Overture). `reports/land_used.csv` liste chaque zone et le type retenu ; métriques `land_areas`, `land_polygons`, `land_ignored`.

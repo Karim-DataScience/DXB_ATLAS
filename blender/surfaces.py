@@ -25,6 +25,12 @@ RECIPES = {
 WATER = dict(color=(0.02, 0.22, 0.30), wave=0.12, ripple=1.5, bump=0.35, rough_gloss=0.04, rough_matte=0.30)
 NAMES = set(RECIPES) | {"water"}
 
+# Brume d'horizon : le sol (`ground`) se fond dans la couleur de l'horizon entre HAZE_NEAR et HAZE_FAR mètres de la caméra, pour que la fin du sol (bande rectiligne au loin) disparaisse.
+# HAZE_COLOR est une estimation à l'œil de l'horizon du HDRI kloofendal (linéaire) : à régler si l'horizon change de teinte.
+HAZE_LAYERS = {"ground"}
+HAZE_NEAR, HAZE_FAR = 2500.0, 6000.0
+HAZE_COLOR = (0.21, 0.21, 0.27)
+
 # Textures optionnelles (Poly Haven / ambientCG, CC0) : assets/textures/<couche>/color.jpg|png, normal.jpg|png (OpenGL), roughness.jpg|png, tile_m.txt (taille d'une répétition en mètres).
 # Si le dossier de la couche contient au moins color.*, il remplace le bruit ; sinon repli sur le bruit procédural. Couches : ground, road, path (eau, arbres : procédural).
 TEXTURE_LAYERS = ("ground", "road", "path", "beach", "plaza", "grass")
@@ -161,6 +167,29 @@ def build_textured(nt, bsdf, folder, layer):
         nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
 
+def add_haze(nt, bsdf):
+    """Insère, devant la couleur de base, un mélange vers HAZE_COLOR en fonction de la profondeur de vue."""
+    sock = bsdf.inputs["Base Color"]
+    src = sock.links[0].from_socket if sock.is_linked else None
+    base = None if src else tuple(sock.default_value)
+    _free(nt, sock)
+    cam = nt.nodes.new("ShaderNodeCameraData")
+    rng = nt.nodes.new("ShaderNodeMapRange")
+    rng.clamp = True
+    rng.inputs["From Min"].default_value, rng.inputs["From Max"].default_value = HAZE_NEAR, HAZE_FAR
+    rng.inputs["To Min"].default_value, rng.inputs["To Max"].default_value = 0.0, 1.0
+    nt.links.new(cam.outputs["View Z Depth"], rng.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(rng.outputs["Result"], mix.inputs[0])
+    if src is not None:
+        nt.links.new(src, mix.inputs[6])
+    else:
+        mix.inputs[6].default_value = base
+    mix.inputs[7].default_value = (*HAZE_COLOR, 1.0)
+    nt.links.new(mix.outputs[2], sock)
+
+
 def apply(gloss=False, texture_dir=None):
     """Applique les matériaux d'environnement. Retourne (réussis, [(matériau, erreur)])."""
     ok, ko = [], []
@@ -184,6 +213,8 @@ def apply(gloss=False, texture_dir=None):
                 build_textured(mat.node_tree, bsdf, folder, key)
             else:
                 build_land(mat.node_tree, bsdf, RECIPES[key])
+            if key in HAZE_LAYERS:
+                add_haze(mat.node_tree, bsdf)
             ok.append(mat.name)
         except Exception as e:                       # noqa: BLE001
             ko.append((mat.name, repr(e)))

@@ -75,8 +75,14 @@ def build(nt, bsdf, style, palette="realistic"):
         mix.inputs[6].default_value = tuple(base.default_value)
     mix.inputs[7].default_value = glass
     nt.links.new(mix.outputs[2], base)
-    nt.links.new(_math(nt, "MULTIPLY_ADD", cov, -0.62, 0.7), bsdf.inputs["Roughness"])
-    nt.links.new(_math(nt, "MULTIPLY", cov, 0.5), bsdf.inputs["Metallic"])
+    # 0.7.4 : verre moins miroir (rugosité 0,45 au lieu de 0,08, métal 0,1, reflet spéculaire réduit) : sans HDRI,
+    # le ciel uni reflété dessinait une bande d'horizon identique sur toutes les tours.
+    nt.links.new(_math(nt, "MULTIPLY_ADD", cov, -0.25, 0.7), bsdf.inputs["Roughness"])
+    nt.links.new(_math(nt, "MULTIPLY", cov, 0.1), bsdf.inputs["Metallic"])
+    for name in ("Specular IOR Level", "Specular"):          # nom selon la version de Blender
+        if name in bsdf.inputs:
+            bsdf.inputs[name].default_value = 0.2
+            break
 
 
 def apply(palette="realistic"):

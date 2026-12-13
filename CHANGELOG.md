@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+- **Modèles 3D externes** : `assets/models/models.json` + `src/models.py` + `blender/landmark_models.py`. Un GLB remplace la boîte LoD1 d'un bâtiment nommé : l'étape 14 ne le dessine plus (`replaced_by_model`, `--no-models`, `export.use_models`),
+  Blender place le modèle sur le centre du corps du bâtiment de l'index, au sol, mis à l'échelle de la hauteur de l'index (sauf écart < 2 %), avec rotation/décalage/matériaux réglables. Exemple fourni : Princess Tower (414 m natif,
+  matériaux sans textures donc recolorés). 6 tests purs. NON TESTÉ dans Blender 5.1 : import, parentage, matériaux.
+- `still_42` (0.8.2) : brume d'horizon insuffisante (bande taupe toujours nette) -> début à 1 200 m, fin à 4 000 m ; béton `urban` assombri (il ressortait presque blanc).
+
 ## 0.8.2
 - Tri de l'usage du sol corrigé d'après `land_used.csv` (run a50d97b1, 694 zones ignorées) : 518 `tree/tree` + 19 `tree_row` ignorés (points et lignes, déjà couverts par la couche arbres) ; `recreation/pitch` (26), `forest` -> `grass` ;
   `beach_resort`, `shingle` -> `beach` ; nouveau type `urban` (béton gris procédural, z -0,25) pour `residential` (53), `developed` (industrial, commercial, brownfield, retail), `education`, `entertainment`.

@@ -1,0 +1,69 @@
+"""Place dans la scène les modèles GLB du manifeste assets/models/models.json à la position du bâtiment repère (voir src/models.py).
+
+Le GLB importé est en Y haut (glTF) : l'importateur de Blender le convertit en Z haut. Le centre du corps du modèle est posé sur le centre du bâtiment de l'index,
+le pied au sol, avec l'échelle qui ramène le modèle à la hauteur de l'index (sauf écart < 2 % ou `height_m: "native"`). NON TESTÉ dans Blender 5.1.
+"""
+import os
+
+import bpy
+import models
+
+
+def _world_points(objs):
+    pts = []
+    for o in objs:
+        if o.type != "MESH":
+            continue
+        mw = o.matrix_world
+        pts.extend(tuple(mw @ v.co) for v in o.data.vertices)
+    return pts
+
+
+def _style(materials, spec):
+    for mat in bpy.data.materials:
+        for key, s in spec.items():
+            if mat.name == key or mat.name.startswith(key + "."):
+                bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if mat.node_tree else None
+                if bsdf is None:
+                    continue
+                if "color" in s:
+                    bsdf.inputs["Base Color"].default_value = (*s["color"], 1.0)
+                if "metallic" in s:
+                    bsdf.inputs["Metallic"].default_value = s["metallic"]
+                if "roughness" in s:
+                    bsdf.inputs["Roughness"].default_value = s["roughness"]
+
+
+def apply(manifest_path, index, models_dir, log=print):
+    """Retourne (placés, [(bâtiment, raison du refus)])."""
+    if not os.path.exists(manifest_path):
+        return [], []
+    with open(manifest_path, encoding="utf-8-sig") as f:
+        entries, errs = models.load_manifest(f.read())
+    placed, skipped = [], [("manifeste", e) for e in errs]
+    for e in entries:
+        b = models.resolve_building(index, e["building"])
+        f = os.path.join(models_dir, e["file"])
+        if b is None:
+            skipped.append((e["building"], "absent de l'index"))
+            continue
+        if not os.path.exists(f):
+            skipped.append((e["building"], f"fichier introuvable : {f}"))
+            continue
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=f)
+        new = [o for o in bpy.data.objects if o not in before]
+        center, zmin, native_h = models.body_metrics(_world_points(new))
+        target_h = b["height_m"] if e["height_m"] is None else (native_h if e["height_m"] == "native" else e["height_m"])
+        scale = models.choose_scale(native_h, target_h)
+        p = models.placement(center, zmin, (b["east_m"], b["north_m"]), scale, e["rotation_deg"], e["offset_m"])
+        root = bpy.data.objects.new("model_" + "".join(c if c.isalnum() else "_" for c in e["building"]), None)
+        bpy.context.scene.collection.objects.link(root)
+        for o in new:
+            if o.parent is None:
+                o.parent = root
+        root.location, root.scale, root.rotation_euler = p["location"], (scale,) * 3, (0.0, 0.0, p["rotation_z"])
+        _style(None, e["materials"])
+        placed.append(f"{b['name']} : {native_h:.0f} m -> échelle {scale:.3f}")
+        log(f"Modèle placé : {placed[-1]}")
+    return placed, skipped

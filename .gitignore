@@ -27,3 +27,6 @@ assets/hdri/
 assets/textures/**/*.jpg
 assets/textures/**/*.jpeg
 assets/textures/**/*.png
+assets/models/**/*.glb
+assets/models/**/*.gltf
+assets/models/**/*.bin

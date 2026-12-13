@@ -13,6 +13,7 @@ import os
 from collections import Counter
 
 import mesh3d
+import models
 import parts
 import scene_layers
 from common import bbox, connect, get_logger, load_config, path, step, table_exists
@@ -22,11 +23,11 @@ from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_tre
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None):
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=()):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None,
-         "buildings_with_parts": 0, "parts_drawn": 0, "parts_rejected": Counter(), "_parts_log": []}
+         "buildings_with_parts": 0, "parts_drawn": 0, "replaced_by_model": 0, "parts_rejected": Counter(), "_parts_log": []}
     xs, ys = [], []
     tall, drawn = [], []
     for row in rows:
@@ -49,6 +50,9 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
         src_count["defaut" if dflt else src] += 1
         tall.append((hv, _id, name, cls, "defaut" if dflt else src))
         drawn.append((_id, int(round(hv))))                 # au mètre : des écarts de 0,1 m (flottants DuckDB) ne changent pas l'empreinte
+        if _id in skip_ids:                                 # remplacé par un modèle 3D (assets/models) : compté, hauteur gardée dans les statistiques, pas dessiné
+            m["replaced_by_model"] += 1
+            continue
         shapes = [(o, hl, 0.0, hv) for o, hl in polys]
         if parts_by and _id in parts_by:                    # podium + tour : volumes séparés si les données sont cohérentes, sinon LoD1
             cov, prow = parts_by[_id]
@@ -83,6 +87,7 @@ def main():
     ap.add_argument("--color-by", choices=["class", "source"])
     ap.add_argument("--default-height", type=float)
     ap.add_argument("--no-obj", action="store_true")
+    ap.add_argument("--no-models", action="store_true", help="ne pas retirer les bâtiments remplacés par un modèle 3D (assets/models/models.json)")
     ap.add_argument("--no-parts", action="store_true", help="ignorer les parties de bâtiment (LoD1 pur)")
     ap.add_argument("--buildings-only", action="store_true", help="n'exporter que les bâtiments (sans sol, eau, routes, arbres)")
     args = ap.parse_args()
@@ -135,7 +140,16 @@ def main():
                 parts_by = logic.export_parts(con_parts)
             except Exception as e:                  # noqa: BLE001
                 rec["warnings"].append(f"parties de bâtiment indisponibles : {type(e).__name__}: {str(e)[:120]}")
-        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by)
+        skip_ids = set()
+        man_path = path("assets", "models", "models.json")
+        if ec.get("use_models", True) and not args.no_models and os.path.exists(man_path):
+            with open(man_path, encoding="utf-8-sig") as f:
+                manifest, man_errs = models.load_manifest(f.read())
+            skip_ids = models.replaced_ids(rows, manifest)
+            rec["warnings"].extend(f"models.json : {x}" for x in man_errs)
+            rec["warnings"].extend(f"models.json : « {e['building']} » absent des bâtiments nommés, boîte conservée" for e in manifest
+                                   if not any(len(r) > 5 and r[5] and r[0] in skip_ids and models.buildings_index.normalize(r[5]) == models.buildings_index.normalize(e["building"]) for r in rows))
+        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids)
         parts_log = m.pop("_parts_log")
         m["parts_rejected"] = dict(m["parts_rejected"])
         if parts_log:

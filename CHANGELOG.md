@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.4
+- **Princess Tower texturée validée** (run 274ff222 du 13 décembre : 600 images en 17 min, export `replaced_by_model: 1`, vidéo `princess_tower_v093.mp4`) : façades, podium avec arche et enseigne, couronne complète. Défaut à traiter : le modèle porte
+  des affiches de démonstration (« Coffee shop », numéro +1234567890, « New York », « GROCERIES ») sur les vitrines du podium, à remplacer avant publication.
+- `src/models_scan.py` : repère les dossiers de modèles de `assets/models/`, les rapproche par nom de l'index des bâtiments (suffixes « - Dubai Marina », « The », accents ; chiffres différents = jamais une correspondance sûre) et ajoute au manifeste
+  les correspondances sûres (`--write`), jamais en écrasant ; les douteuses sont listées. 3 tests.
+
 ## 0.9.3
 - Validé sur `still_413` / `still_152` (run du 13 décembre) : le noyau vitré montre des fenêtres derrière les balcons ; la couronne (dôme, anneaux) est visible mais reste ouverte entre l'anneau et le dôme (géométrie du fichier) et un disque blanc (toit du noyau, à 86 % de la hauteur) se voit sous les anneaux.
 - Les modèles fournis avec textures ne sont plus recolorés sur les entrées déjà liées à une texture. `info.json` du modèle actuel : `textures_skipped: true` (aucune texture dans le fichier).

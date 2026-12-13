@@ -26,12 +26,9 @@ def _style(materials, spec):
                 bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if mat.node_tree else None
                 if bsdf is None:
                     continue
-                if "color" in s:
-                    bsdf.inputs["Base Color"].default_value = (*s["color"], 1.0)
-                if "metallic" in s:
-                    bsdf.inputs["Metallic"].default_value = s["metallic"]
-                if "roughness" in s:
-                    bsdf.inputs["Roughness"].default_value = s["roughness"]
+                for key, sock in (("color", "Base Color"), ("metallic", "Metallic"), ("roughness", "Roughness")):
+                    if key in s and not bsdf.inputs[sock].is_linked:          # une entrée liée à une texture (modèle fourni avec ses textures) n'est pas écrasée
+                        bsdf.inputs[sock].default_value = (*s[key], 1.0) if key == "color" else s[key]
 
 
 def _proxy(root, spec, pts, center, zmin, native_h, label):

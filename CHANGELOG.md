@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+- Validé sur `still_413` / `still_152` (run du 13 décembre) : le noyau vitré montre des fenêtres derrière les balcons ; la couronne (dôme, anneaux) est visible mais reste ouverte entre l'anneau et le dôme (géométrie du fichier) et un disque blanc (toit du noyau, à 86 % de la hauteur) se voit sous les anneaux.
+- Les modèles fournis avec textures ne sont plus recolorés sur les entrées déjà liées à une texture. `info.json` du modèle actuel : `textures_skipped: true` (aucune texture dans le fichier).
+
 ## 0.9.2
 - **Modèle Princess Tower placé et visible** (frames 152, 413, 520, 585 : dôme et aiguille, terrasse avec palmiers et piscines, arche du podium). Le fichier était nommé autrement ; `check_models.py` l'a détecté.
 - Le modèle téléchargé est **creux** : ses 9 matériaux sont opaques, les vitres étaient dans des textures absentes du fichier, donc on voit le ciel à travers les ouvertures. Ajout d'un **noyau vitré** (`proxy` dans le manifeste) : cylindre ou pavé

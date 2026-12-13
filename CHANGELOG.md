@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.2
+- **Modèle Princess Tower placé et visible** (frames 152, 413, 520, 585 : dôme et aiguille, terrasse avec palmiers et piscines, arche du podium). Le fichier était nommé autrement ; `check_models.py` l'a détecté.
+- Le modèle téléchargé est **creux** : ses 9 matériaux sont opaques, les vitres étaient dans des textures absentes du fichier, donc on voit le ciel à travers les ouvertures. Ajout d'un **noyau vitré** (`proxy` dans le manifeste) : cylindre ou pavé
+  posé dans le modèle (rayon = 88 % du rayon du corps, hauteur = 86 % du modèle), avec le matériau de façade `tour` de la scène. À régler à l'œil : `radius_scale`, `height_ratio`, `radius_m`, `material`. 1 test géométrie + validation. NON TESTÉ dans Blender.
+
+## 0.9.1
+- `still_42` après 0.9.0 : la Princess Tower a disparu (boîte retirée par l'export, modèle non visible) : cause non établie, pas de sortie Blender. L'export ne retire désormais un bâtiment QUE si le fichier du modèle existe (avertissement sinon, boîte conservée) ;
+  `python src\check_models.py` liste fichier / bâtiment / hauteur pour chaque modèle du manifeste. Brume d'horizon visible (bande mauve) : réglage conservé.
+
 ## 0.9.0
 - **Modèles 3D externes** : `assets/models/models.json` + `src/models.py` + `blender/landmark_models.py`. Un GLB remplace la boîte LoD1 d'un bâtiment nommé : l'étape 14 ne le dessine plus (`replaced_by_model`, `--no-models`, `export.use_models`),
   Blender place le modèle sur le centre du corps du bâtiment de l'index, au sol, mis à l'échelle de la hauteur de l'index (sauf écart < 2 %), avec rotation/décalage/matériaux réglables. Exemple fourni : Princess Tower (414 m natif,

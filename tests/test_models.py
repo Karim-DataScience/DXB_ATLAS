@@ -51,3 +51,24 @@ def test_build_meshes_skips_replaced_buildings_but_counts_them():
     _, m = ex.build_meshes(rows, tp.LON0, tp.LAT0, 6.0, 3.0, 600.0, "class", (), None, {"b1"})
     assert m["replaced_by_model"] == 1 and m["triangles"] < base["triangles"] and base["replaced_by_model"] == 0
     assert m["max_height_m"] == 150.0                                           # la hauteur reste dans les statistiques (tallest5, export_digest)
+
+
+def test_split_by_file_keeps_building_boxes_whose_model_file_is_missing():
+    man = [{"building": "A", "file": "a/model.glb"}, {"building": "B", "file": "b/model.glb"}]
+    ok, missing = models.split_by_file(man, lambda rel: rel.startswith("a/"))
+    assert [e["building"] for e in ok] == ["A"] and [e["building"] for e in missing] == ["B"]
+
+
+def test_proxy_geometry_is_closed_outward_and_validated():
+    v, f = models.cylinder_mesh((10.0, 5.0), 0.0, 100.0, 20.0, segments=8)
+    assert len(v) == 16 and len(f) == 9 and max(p[2] for p in v) == 100.0
+    assert all(abs(math.hypot(x - 10.0, y - 5.0) - 20.0) < 1e-9 for x, y, _ in v)
+    x0, y0, x1, y1 = v[0][0], v[0][1], v[1][0], v[1][1]                              # face latérale 0 : normale (e_z x ...) dirigée vers l'extérieur
+    nx, ny = (y1 - y0), -(x1 - x0)
+    assert nx * (x0 - 10.0) + ny * (y0 - 5.0) > 0
+    bv, bf = models.box_mesh((0.0, 0.0), 0.0, 10.0, 3.0, 2.0)
+    assert len(bv) == 8 and len(bf) == 5
+    pts = [(math.cos(a) * 25.0, math.sin(a) * 25.0, z) for a in (0.0, 1.0, 2.0, 3.0) for z in (0.0, 50.0, 100.0)]
+    assert abs(models.body_radius(pts, (0.0, 0.0)) - 25.0) < 1e-9
+    ok, errs = models.load_manifest(json.dumps({"models": [{"building": "A", "file": "a", "proxy": {"shape": "cone"}}, {"building": "B", "file": "b", "proxy": {"radius_scale": 0.9}}]}))
+    assert [e["building"] for e in ok] == ["B"] and len(errs) == 1

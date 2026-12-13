@@ -33,8 +33,13 @@ def load_manifest(text):
         if not (isinstance(off, list) and len(off) == 2 and all(isinstance(v, (int, float)) for v in off)):
             errs.append(f"modèle {i} ({e['building']}) : offset_m doit être [dx, dy]")
             continue
+        px = e.get("proxy")
+        if px is not None and not (isinstance(px, dict) and px.get("shape", "cylinder") in ("cylinder", "box")
+                                   and 0.3 <= px.get("radius_scale", 0.88) <= 1.2 and 0.1 <= px.get("height_ratio", 0.86) <= 1.0):
+            errs.append(f"modèle {i} ({e['building']}) : proxy invalide (shape cylinder|box, radius_scale 0.3-1.2, height_ratio 0.1-1)")
+            continue
         out.append({"building": e["building"], "file": e["file"], "rotation_deg": float(e.get("rotation_deg", 0.0)), "height_m": h,
-                    "offset_m": [float(off[0]), float(off[1])], "materials": e.get("materials") or {}})
+                    "offset_m": [float(off[0]), float(off[1])], "materials": e.get("materials") or {}, "proxy": px})
     return out, errs
 
 
@@ -80,3 +85,38 @@ def placement(center_xy, zmin, target_xy, scale, rotation_deg, offset=(0.0, 0.0)
     rx = scale * (c * center_xy[0] - s * center_xy[1])
     ry = scale * (s * center_xy[0] + c * center_xy[1])
     return {"location": (target_xy[0] + offset[0] - rx, target_xy[1] + offset[1] - ry, ground_z - scale * zmin), "scale": scale, "rotation_z": th}
+
+
+def split_by_file(manifest, exists):
+    """(entrées dont le fichier existe, entrées dont le fichier manque). `exists` : fonction chemin relatif -> bool. Un bâtiment n'est retiré de l'export QUE si son modèle est présent."""
+    ok = [e for e in manifest if exists(e["file"])]
+    return ok, [e for e in manifest if e not in ok]
+
+
+def body_radius(points, center, percentile=0.95):
+    """Rayon horizontal du corps du modèle (distance au centre, percentile 95 %) mesuré dans la bande médiane de hauteur : balcons compris."""
+    zs = [p[2] for p in points]
+    zmin, height = min(zs), max(zs) - min(zs)
+    lo, hi = zmin + BODY_BAND[0] * height, zmin + BODY_BAND[1] * height
+    band = [p for p in points if lo <= p[2] <= hi] or points
+    d = sorted(math.hypot(p[0] - center[0], p[1] - center[1]) for p in band)
+    return d[min(len(d) - 1, int(percentile * len(d)))]
+
+
+def cylinder_mesh(center, z0, z1, radius, segments=72):
+    """Cylindre fermé (sommets, faces) à normales sortantes : noyau vitré posé à l'intérieur d'un modèle creux (vitres absentes du fichier téléchargé)."""
+    cx, cy = center
+    ring = [(cx + radius * math.cos(2 * math.pi * i / segments), cy + radius * math.sin(2 * math.pi * i / segments)) for i in range(segments)]
+    verts = [(x, y, z0) for x, y in ring] + [(x, y, z1) for x, y in ring]
+    faces = [(i, (i + 1) % segments, segments + (i + 1) % segments, segments + i) for i in range(segments)]
+    faces.append(tuple(range(segments, 2 * segments)))                                   # toit
+    return verts, faces
+
+
+def box_mesh(center, z0, z1, half_x, half_y):
+    """Pavé fermé aligné sur les axes du modèle (sommets, faces) à normales sortantes."""
+    cx, cy = center
+    xs, ys = (cx - half_x, cx + half_x), (cy - half_y, cy + half_y)
+    verts = [(xs[0], ys[0], z0), (xs[1], ys[0], z0), (xs[1], ys[1], z0), (xs[0], ys[1], z0),
+             (xs[0], ys[0], z1), (xs[1], ys[0], z1), (xs[1], ys[1], z1), (xs[0], ys[1], z1)]
+    return verts, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]

@@ -34,6 +34,32 @@ def _style(materials, spec):
                     bsdf.inputs["Roughness"].default_value = s["roughness"]
 
 
+def _proxy(root, spec, pts, center, zmin, native_h, label):
+    """Noyau vitré : cylindre (ou pavé) à l'intérieur du modèle, qui montre des fenêtres derrière les ouvertures. Matériau : celui de la scène nommé `material` (façade procédurale), sinon verre sombre."""
+    z1 = zmin + spec.get("height_ratio", 0.86) * native_h
+    if spec.get("shape", "cylinder") == "box":
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        k = spec.get("radius_scale", 0.88)
+        verts, faces = models.box_mesh(center, zmin, z1, k * (max(xs) - min(xs)) / 2, k * (max(ys) - min(ys)) / 2)
+    else:
+        r = spec.get("radius_m") or models.body_radius(pts, center) * spec.get("radius_scale", 0.88)
+        verts, faces = models.cylinder_mesh(center, zmin, z1, r)
+    mesh = bpy.data.meshes.new(f"proxy_{label}")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new(f"proxy_{label}", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = root
+    mat = bpy.data.materials.get(spec.get("material", "tour"))
+    if mat is None:
+        mat = bpy.data.materials.new(f"proxy_{label}")
+        mat.use_nodes = True
+        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        bsdf.inputs["Base Color"].default_value = (0.03, 0.06, 0.10, 1.0)
+        bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = 0.6, 0.1
+    mesh.materials.append(mat)
+
+
 def apply(manifest_path, index, models_dir, log=print):
     """Retourne (placés, [(bâtiment, raison du refus)])."""
     if not os.path.exists(manifest_path):
@@ -64,6 +90,8 @@ def apply(manifest_path, index, models_dir, log=print):
                 o.parent = root
         root.location, root.scale, root.rotation_euler = p["location"], (scale,) * 3, (0.0, 0.0, p["rotation_z"])
         _style(None, e["materials"])
+        if e.get("proxy") is not None:
+            _proxy(root, e["proxy"], _world_points(new), center, zmin, native_h, root.name)
         placed.append(f"{b['name']} : {native_h:.0f} m -> échelle {scale:.3f}")
         log(f"Modèle placé : {placed[-1]}")
     return placed, skipped

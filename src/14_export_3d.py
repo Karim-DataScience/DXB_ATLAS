@@ -145,6 +145,8 @@ def main():
         if ec.get("use_models", True) and not args.no_models and os.path.exists(man_path):
             with open(man_path, encoding="utf-8-sig") as f:
                 manifest, man_errs = models.load_manifest(f.read())
+            manifest, no_file = models.split_by_file(manifest, lambda rel: os.path.exists(path("assets", "models", rel)))
+            rec["warnings"].extend(f"models.json : fichier introuvable pour « {e['building']} » ({e['file']}) : boîte conservée" for e in no_file)
             skip_ids = models.replaced_ids(rows, manifest)
             rec["warnings"].extend(f"models.json : {x}" for x in man_errs)
             rec["warnings"].extend(f"models.json : « {e['building']} » absent des bâtiments nommés, boîte conservée" for e in manifest

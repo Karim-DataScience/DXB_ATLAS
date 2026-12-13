@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2
+- Tri de l'usage du sol corrigé d'après `land_used.csv` (run a50d97b1, 694 zones ignorées) : 518 `tree/tree` + 19 `tree_row` ignorés (points et lignes, déjà couverts par la couche arbres) ; `recreation/pitch` (26), `forest` -> `grass` ;
+  `beach_resort`, `shingle` -> `beach` ; nouveau type `urban` (béton gris procédural, z -0,25) pour `residential` (53), `developed` (industrial, commercial, brownfield, retail), `education`, `entertainment`.
+  `construction` (37) reste du sol nu. Aucun `pedestrian` n'existe dans les données Overture de la zone : le type `plaza` ne sert pas ici (la grande place de `still_595` est du `ground`, dans aucune zone).
+
 ## 0.8.1
 - **0.8.0 validée** (run a50d97b1) : `land_areas` 1 003 ; dessinés : `grass` 242 polygones (parcs bien visibles sur `still_42`), `beach` 12 ; 694 zones ignorées, **aucune `plaza`** : sous-types/classes à examiner (`reports/land_used.csv`).
 - Brume d'horizon (`surfaces.add_haze`) : le sol se mélange à `HAZE_COLOR` entre 2 500 et 6 000 m de la caméra, pour effacer la bande rectiligne de fin de sol vue au loin. Couleur estimée à l'œil sur la capture ; NON TESTÉ dans Blender.

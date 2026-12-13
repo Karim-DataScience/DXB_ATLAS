@@ -20,6 +20,7 @@ RECIPES = {
     "trunk": dict(a=(0.25, 0.17, 0.11), b=(0.38, 0.28, 0.19), patch=1.0, grain=4.0, rough=0.90, bump=0.10),
     "beach": dict(a=(0.78, 0.70, 0.54), b=(0.90, 0.83, 0.66), patch=0.05, grain=3.0, rough=0.95, bump=0.15),         # zones d'usage du sol (scene_layers.land_kind)
     "plaza": dict(a=(0.58, 0.56, 0.52), b=(0.72, 0.70, 0.65), patch=0.30, grain=5.0, rough=0.88, bump=0.15),
+    "urban": dict(a=(0.46, 0.45, 0.43), b=(0.60, 0.59, 0.56), patch=0.10, grain=4.0, rough=0.90, bump=0.10),        # zones bâties (béton), sans texture
     "grass": dict(a=(0.22, 0.38, 0.14), b=(0.38, 0.55, 0.22), patch=0.20, grain=4.0, rough=0.92, bump=0.10),
 }
 WATER = dict(color=(0.02, 0.22, 0.30), wave=0.12, ripple=1.5, bump=0.35, rough_gloss=0.04, rough_matte=0.30)

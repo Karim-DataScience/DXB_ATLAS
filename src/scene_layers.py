@@ -15,7 +15,7 @@ ROAD_WIDTH_M = {"motorway": 14.0, "trunk": 12.0, "primary": 10.0, "secondary": 8
 PATH_CLASSES = {"pedestrian", "footway", "steps", "path", "cycleway", "bridleway", "track"}
 ROAD_RANK = {"motorway": 4, "trunk": 4, "primary": 3, "secondary": 2, "tertiary": 1}
 Z_GROUND, Z_WATER, Z_PATH, Z_ROAD = -0.30, 0.0, 0.20, 0.35
-Z_LAND = {"beach": -0.20, "plaza": -0.15, "grass": -0.10}       # sous l'eau (0.0), au-dessus du sol ; l'herbe recouvre une plage ou une place qui la chevauche
+Z_LAND = {"urban": -0.25, "beach": -0.20, "plaza": -0.15, "grass": -0.10}       # sous l'eau (0.0), au-dessus du sol ; l'herbe recouvre une plage ou une place qui la chevauche
 WATER_LINE_WIDTH_M = 20.0
 MAX_POLY_VERTICES = 4000
 
@@ -128,16 +128,17 @@ def build_water(meshes, features, lon0, lat0):
 
 # Usage du sol Overture -> trois types dessinés (le reste du sol reste « ground »). Sous-types / classes d'après le schéma Overture (land_use, land) : À VÉRIFIER sur les
 # données réelles (reports/land_used.csv liste ce qui est retenu).
-LAND_GRASS_SUBTYPES = {"grass", "park", "golf"}
-LAND_GRASS_CLASSES = {"grass", "park", "garden", "golf_course", "village_green", "meadow", "recreation_ground", "playground"}
+LAND_GRASS_SUBTYPES = {"grass", "park", "golf", "forest"}
+LAND_GRASS_CLASSES = {"grass", "park", "garden", "golf_course", "village_green", "meadow", "recreation_ground", "playground", "pitch", "wood", "forest"}
 LAND_BEACH_SUBTYPES = {"sand", "desert"}
-LAND_BEACH_CLASSES = {"beach", "sand", "dune", "desert"}
+LAND_BEACH_CLASSES = {"beach", "sand", "dune", "desert", "beach_resort", "shingle"}
 LAND_PLAZA_SUBTYPES = {"pedestrian"}
 LAND_PLAZA_CLASSES = {"pedestrian", "plaza", "square"}
+LAND_URBAN_SUBTYPES = {"residential", "developed", "education", "entertainment"}          # zones bâties : béton gris plutôt que sable (les chantiers, `construction`, restent du sol nu)
 
 
 def land_kind(subtype, cls):
-    """'grass' | 'beach' | 'plaza' | None selon le sous-type et la classe Overture (minuscules)."""
+    """'grass' | 'beach' | 'plaza' | 'urban' | None selon le sous-type et la classe Overture (minuscules)."""
     st, c = (subtype or "").lower(), (cls or "").lower()
     if st in LAND_PLAZA_SUBTYPES or c in LAND_PLAZA_CLASSES:
         return "plaza"
@@ -145,6 +146,8 @@ def land_kind(subtype, cls):
         return "beach"
     if st in LAND_GRASS_SUBTYPES or c in LAND_GRASS_CLASSES:
         return "grass"
+    if st in LAND_URBAN_SUBTYPES:
+        return "urban"
     return None
 
 

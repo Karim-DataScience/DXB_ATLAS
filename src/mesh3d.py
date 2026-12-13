@@ -227,7 +227,7 @@ def color_key(cls, source, default_used, mode):
 
 LAYER_COLORS = {"ground": (0.80, 0.73, 0.58), "water": (0.10, 0.36, 0.56), "road": (0.17, 0.17, 0.18), "path": (0.58, 0.55, 0.50),
                 "tree": (0.20, 0.50, 0.22), "trunk": (0.33, 0.24, 0.16),
-                "beach": (0.86, 0.78, 0.60), "plaza": (0.66, 0.64, 0.60), "grass": (0.30, 0.48, 0.22)}
+                "beach": (0.86, 0.78, 0.60), "plaza": (0.66, 0.64, 0.60), "grass": (0.30, 0.48, 0.22), "urban": (0.55, 0.54, 0.52)}
 
 
 def key_color(key, mode):

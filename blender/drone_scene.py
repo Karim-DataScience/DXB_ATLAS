@@ -107,7 +107,24 @@ def setup_world(scene, hdri="", rotation=0.0):
         world.node_tree.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
         world.node_tree.links.new(mp.outputs["Vector"], env.inputs["Vector"])
         bg = nodes.get("Background") or nodes.new("ShaderNodeBackground")
-        world.node_tree.links.new(env.outputs["Color"], bg.inputs["Color"])
+        try:                                        # sous l'horizon, le HDRI montre un « sol » sombre : on le remplace par la couleur d'horizon, comme le lointain brumeux
+            import haze
+            hc = haze.image_horizon_color(env.image)
+            sep = nodes.new("ShaderNodeSeparateXYZ")
+            rng = nodes.new("ShaderNodeMapRange")
+            rng.clamp = True
+            rng.inputs["From Min"].default_value, rng.inputs["From Max"].default_value = 0.0, -0.04
+            mix = nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.inputs[7].default_value = (*hc, 1.0)
+            world.node_tree.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+            world.node_tree.links.new(sep.outputs["Z"], rng.inputs["Value"])
+            world.node_tree.links.new(rng.outputs["Result"], mix.inputs[0])
+            world.node_tree.links.new(env.outputs["Color"], mix.inputs[6])
+            world.node_tree.links.new(mix.outputs[2], bg.inputs["Color"])
+        except Exception as e:                      # noqa: BLE001
+            print("Ciel sous l'horizon non corrigé :", repr(e))
+            world.node_tree.links.new(env.outputs["Color"], bg.inputs["Color"])
         return env.image                            # pour mesurer la couleur d'horizon (blender/haze.py)
     sky = nodes.new("ShaderNodeTexSky")
     try:
@@ -222,7 +239,7 @@ def main():
 
     cam_data = bpy.data.cameras.new("Drone")
     cam_data.lens = 24
-    cam_data.clip_start, cam_data.clip_end = 1.0, 10000.0
+    cam_data.clip_start, cam_data.clip_end = 1.0, 60000.0          # le sol s'étend sur 30 km pour atteindre l'horizon
     cam = bpy.data.objects.new("Drone", cam_data)
     target = bpy.data.objects.new("Cible", None)
     scene.collection.objects.link(cam)

@@ -41,7 +41,8 @@ _COORD = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$")
 
 
 def parse_waypoints(text):
-    """« Marina 101@120 ; 430,684@60 ; Princess Tower » -> [(nom ou (est, nord), altitude ou None)]. `@alt` en mètres ; « est,nord » en mètres locaux."""
+    """« Marina 101@120 ; 430,684@60 ; Princess Tower[0,-120]@40 » -> [(point, altitude ou None)]. `@alt` en mètres ; « est,nord » en mètres locaux ; `Nom[dx,dy]` = centre du bâtiment
+    décalé de dx m vers l'est et dy m vers le nord (passer à côté d'une tour plutôt qu'au travers). point : nom, (est, nord) ou (nom, dx, dy)."""
     out = []
     for tok in (t.strip() for t in text.split(";")):
         if not tok:
@@ -56,7 +57,13 @@ def parse_waypoints(text):
             if not 2.0 <= alt <= 1500.0:
                 raise ValueError(f"altitude hors de 2-1500 m dans « {tok}@{a} »")
         m = _COORD.match(tok)
-        out.append(((float(m.group(1)), float(m.group(2))) if m else tok.strip(), alt))
+        off = re.match(r"^(.*?)\s*\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]\s*$", tok)
+        if m:
+            out.append(((float(m.group(1)), float(m.group(2))), alt))
+        elif off:
+            out.append(((off.group(1).strip(), float(off.group(2)), float(off.group(3))), alt))
+        else:
+            out.append((tok.strip(), alt))
     if len(out) < 2:
         raise ValueError("au moins deux points de passage sont nécessaires (séparés par ;)")
     return out
@@ -66,7 +73,12 @@ def resolve_waypoints(parsed, lookup, default_alt):
     """lookup(nom) -> (est, nord, hauteur) ou None. Retourne [(x, y, z)] ; un nom introuvable lève ValueError (jamais ignoré en silence)."""
     pts = []
     for where, alt in parsed:
-        if isinstance(where, tuple):
+        if isinstance(where, tuple) and len(where) == 3:
+            hit = lookup(where[0])
+            if hit is None:
+                raise ValueError(f"« {where[0]} » introuvable dans l'index des bâtiments")
+            x, y = hit[0] + where[1], hit[1] + where[2]
+        elif isinstance(where, tuple):
             x, y = where
         else:
             hit = lookup(where)

@@ -54,3 +54,16 @@ def test_collisions_lists_buildings_the_path_goes_through():
     pts = [(float(x), 0.0, 80.0) for x in range(0, 400, 5)]
     got = dp.collisions(pts, index)
     assert [n for n, _ in got] == ["Tour A"] and got[0][1] == 80.0 - 200.0         # Basse (30 m) est survolée, Tour B est loin
+
+
+def test_waypoint_offsets_move_the_point_beside_the_building():
+    got = dp.parse_waypoints("Marina 101[0,-120]@60 ; Princess Tower [ 15.5 , 30 ]")
+    assert got == [(("Marina 101", 0.0, -120.0), 60.0), (("Princess Tower", 15.5, 30.0), None)]
+    pts = dp.resolve_waypoints(got, {"Marina 101": (100.0, 200.0, 400.0), "Princess Tower": (0.0, 0.0, 414.0)}.get, 90.0)
+    assert pts == [(100.0, 80.0, 60.0), (15.5, 30.0, 90.0)]
+    try:
+        dp.resolve_waypoints([(("Inconnu", 1.0, 1.0), None)], lambda n: None, 90.0)
+    except ValueError as e:
+        assert "Inconnu" in str(e)
+    else:
+        raise AssertionError

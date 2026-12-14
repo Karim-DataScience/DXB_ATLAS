@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1
+- **0.10.0 validée** (158 tests ; `Brume : 39 matériaux, couleur d'horizon (0.318, 0.336, 0.412)`). Défaut constaté sur `still_42` : la bande d'horizon restait beige, car le bord du sol (3 km) était plus près que la fin de la brume (6 km) et le HDRI montrait un « sol » sombre sous l'horizon.
+  Corrigé : `ground_margin_m` 1 500 -> 30 000 (le sol atteint l'horizon), caméra `clip_end` 60 000 m, ciel sous l'horizon remplacé par la couleur d'horizon mesurée (nœuds du monde). NON TESTÉ dans Blender.
+- **Travelling** : l'exemple de la 0.10.0 (`Marina 101@150;Princess Tower@100`) plaçait les points AU CENTRE de tours de 414 m et 425 m : la trajectoire traversait les bâtiments (avertissement correct). Nouvelle syntaxe `Nom[dx,dy]@alt` (centre du bâtiment décalé en mètres).
+- `src/map_svg.py` : carte SVG de la zone (bâtiments, eau, grille de 250 m en coordonnées locales) avec aperçu de la trajectoire (vert = libre, rouge = traverse un bâtiment, points numérotés) : lire les coordonnées avant de rendre. 2 tests de forme (XML valide, nord en haut) ;
+  l'accès à la base n'a pas pu tourner côté Claude.
+
 ## 0.10.0
 - **Plan en travelling** : `drone_scene.py --shot travelling --waypoints "Marina 101@120;Princess Tower@80;300,-200@40"` vole le long de points de passage (noms de bâtiments ou `est,nord` en mètres, altitude `@m`),
   spline de Catmull-Rom centripète, vitesse constante avec départ/arrivée adoucis (`--no-ease`), regard `--look-ahead` m devant et `--pitch`° vers le bas ; avertit si la trajectoire traverse un bâtiment de l'index (`dronepath.collisions`).

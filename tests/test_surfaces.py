@@ -141,8 +141,7 @@ def test_texture_tone_desaturates_asphalt_by_default_and_reads_tone_txt(tmp_path
     mod.bpy.data.images = types.SimpleNamespace(load=lambda f: types.SimpleNamespace(filepath=f, colorspace_settings=types.SimpleNamespace(name="")))
     assert mod.apply(texture_dir=str(tmp_path))[0] == ["road", "ground"]
     hs_road = b_road.inputs["Base Color"].links[0].from_socket.node
-    haze = b_ground.inputs["Base Color"].links[0].from_socket.node                    # le sol passe par la brume d'horizon, la teinte est derrière
-    hs_ground = haze.inputs[6].links[0].from_socket.node
+    hs_ground = b_ground.inputs["Base Color"].links[0].from_socket.node
     assert hs_road.kind == "ShaderNodeHueSaturation" and hs_road.inputs["Saturation"].default_value == 0.35
     assert (hs_ground.inputs["Saturation"].default_value, hs_ground.inputs["Value"].default_value) == (0.5, 0.8)
 
@@ -162,16 +161,3 @@ def test_land_zone_materials_reuse_ground_and_path_textures_and_grass_falls_back
     assert "ShaderNodeTexImage" in kinds(beach) and "ShaderNodeTexImage" in kinds(plaza) and "ShaderNodeTexImage" not in kinds(grass)
     assert kinds(grass).count("ShaderNodeTexNoise") == 2
 
-
-def test_ground_gets_distance_haze_between_near_and_far_and_other_layers_do_not():
-    ground, bsdf = make_material("ground")
-    road, bsdf_r = make_material("road")
-    mod = load([ground, road])
-    assert mod.apply()[0] == ["ground", "road"]
-    kinds = [n.kind for n in ground.node_tree.nodes]
-    assert "ShaderNodeCameraData" in kinds and "ShaderNodeMapRange" in kinds and kinds.count("ShaderNodeMix") == 2
-    final = bsdf.inputs["Base Color"].links[0].from_socket.node                      # dernier mélange : terrain -> brume
-    assert final.inputs[7].default_value[:3] == mod.HAZE_COLOR and final.inputs[6].is_linked
-    rng = [n for n in ground.node_tree.nodes if n.kind == "ShaderNodeMapRange"][0]
-    assert (rng.inputs["From Min"].default_value, rng.inputs["From Max"].default_value) == (mod.HAZE_NEAR, mod.HAZE_FAR)
-    assert "ShaderNodeCameraData" not in [n.kind for n in road.node_tree.nodes]

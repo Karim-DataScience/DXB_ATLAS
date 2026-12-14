@@ -46,6 +46,15 @@ def parse():
     ap.add_argument("--no-facades", action="store_true", help="désactive les fenêtres procédurales (blender/facades.py)")
     ap.add_argument("--palette", choices=["realistic", "class"], default="realistic",
                     help="realistic : couleurs de mur et de vitrage par type de bâtiment ; class : couleurs de débogage par classe (tours roses...)")
+    ap.add_argument("--shot", choices=["spiral", "travelling"], default="spiral", help="spiral : descente autour d'une tour (--tower) ; travelling : vol le long de points de passage (--waypoints)")
+    ap.add_argument("--waypoints", default="", help="points de passage séparés par ; : nom de bâtiment ou est,nord en mètres, avec altitude optionnelle @m. Ex. \"Marina 101@120;Princess Tower@80;300,-200@40\"")
+    ap.add_argument("--alt", type=float, default=90.0, help="altitude (m) des points de passage sans @altitude")
+    ap.add_argument("--look-ahead", type=float, default=220.0, help="travelling : distance (m) du point visé, devant le drone")
+    ap.add_argument("--pitch", type=float, default=10.0, help="travelling : inclinaison du regard vers le bas (degrés)")
+    ap.add_argument("--no-ease", action="store_true", help="travelling : vitesse constante dès la première image (sans départ ni arrivée adoucis)")
+    ap.add_argument("--no-haze", action="store_true", help="désactive la brume atmosphérique (blender/haze.py)")
+    ap.add_argument("--haze-near", type=float, default=1000.0, help="distance (m) où la brume commence")
+    ap.add_argument("--haze-far", type=float, default=6000.0, help="distance (m) où tout est fondu dans la couleur de l'horizon")
     ap.add_argument("--no-models", action="store_true", help="ne pas placer les modèles 3D de assets/models/models.json")
     ap.add_argument("--no-surfaces", action="store_true", help="garde les aplats de couleur du sol, de l'eau, des routes et des arbres (blender/surfaces.py)")
     ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
@@ -99,7 +108,7 @@ def setup_world(scene, hdri="", rotation=0.0):
         world.node_tree.links.new(mp.outputs["Vector"], env.inputs["Vector"])
         bg = nodes.get("Background") or nodes.new("ShaderNodeBackground")
         world.node_tree.links.new(env.outputs["Color"], bg.inputs["Color"])
-        return
+        return env.image                            # pour mesurer la couleur d'horizon (blender/haze.py)
     sky = nodes.new("ShaderNodeTexSky")
     try:
         sky.sky_type = "NISHITA"
@@ -142,8 +151,21 @@ def main():
     glb = os.path.join(ROOT, "exports", f"{a.area}_lod1.glb")
     if not os.path.exists(glb):
         raise SystemExit(f"Manque {glb} : lance d'abord  .\\run.ps1 export")
-    name, cx, cy, h, rad = choose_target(a)
-    print(f"Cible : {name} | hauteur {h} m | est {cx} nord {cy} | rayon {rad} m")
+    if a.shot == "travelling":
+        name, cx, cy, h, rad = "travelling", 0.0, 0.0, 0.0, 0.0
+        index = buildings_index.load_index(os.path.join(ROOT, "exports", f"{a.area}_buildings_index.json"))
+        if not a.waypoints:
+            raise SystemExit("--shot travelling demande --waypoints \"A@alt;B@alt;...\" (noms de bâtiments ou est,nord en mètres)")
+        try:
+            import models
+            wp = dronepath.resolve_waypoints(dronepath.parse_waypoints(a.waypoints),
+                                             lambda nm: (lambda b: (b["east_m"], b["north_m"], b["height_m"]) if b else None)(models.resolve_building(index, nm)), a.alt)
+        except ValueError as e:
+            raise SystemExit(f"--waypoints : {e}") from e
+        print(f"Travelling : {len(wp)} points de passage, altitudes {[round(p[2]) for p in wp]} m")
+    else:
+        name, cx, cy, h, rad = choose_target(a)
+        print(f"Cible : {name} | hauteur {h} m | est {cx} nord {cy} | rayon {rad} m")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=glb)
@@ -176,13 +198,27 @@ def main():
         a.hdri = a.hdri if os.path.isabs(a.hdri) else os.path.join(ROOT, a.hdri)     # Blender ne résout pas les chemins relatifs depuis le dossier courant
         if not os.path.exists(a.hdri):
             raise SystemExit(f"HDRI introuvable : {a.hdri}")
-    setup_world(scene, a.hdri, a.hdri_rotation)
+    env_img = setup_world(scene, a.hdri, a.hdri_rotation)
+    if not a.no_haze:
+        try:
+            import haze
+            color = haze.image_horizon_color(env_img) if env_img is not None else haze.DEFAULT_COLOR
+            n_h, ko_h = haze.apply(color, a.haze_near, a.haze_far)
+            print(f"Brume : {n_h} matériaux, couleur d'horizon {tuple(round(c, 3) for c in color)}, {a.haze_near:.0f}-{a.haze_far:.0f} m, {len(ko_h)} en échec {ko_h[:3] if ko_h else ''}")
+        except Exception as e:                      # noqa: BLE001
+            print("Brume non appliquée :", repr(e))
     setup_sun(scene, a.sun)
     setup_look(scene, a.exposure)
 
     r = rad + a.margin
     n = dronepath.frames(a.duration, a.fps)
-    pts = dronepath.spiral_descent(cx, cy, h + a.top_over, a.end_height, r, r * 0.8, a.turns, n)
+    if a.shot == "travelling":
+        pts = dronepath.travelling(wp, n, ease=not a.no_ease)
+        hits = dronepath.collisions(pts, index)
+        if hits:
+            print("ATTENTION : la trajectoire traverse", ", ".join(f"{nm} ({c:+.0f} m sous/sur le toit)" for nm, c in hits[:6]), "- monter l'altitude (@alt) ou décaler les points.")
+    else:
+        pts = dronepath.spiral_descent(cx, cy, h + a.top_over, a.end_height, r, r * 0.8, a.turns, n)
 
     cam_data = bpy.data.cameras.new("Drone")
     cam_data.lens = 24
@@ -200,7 +236,7 @@ def main():
         frame = i + 1
         cam.location = p
         cam.keyframe_insert("location", frame=frame)
-        target.location = dronepath.look_target(p, cx, cy, h, 2.0)
+        target.location = dronepath.look_ahead(pts, i, a.look_ahead, a.pitch) if a.shot == "travelling" else dronepath.look_target(p, cx, cy, h, 2.0)
         target.keyframe_insert("location", frame=frame)
     scene.frame_start, scene.frame_end = 1, n
     scene.render.fps = a.fps

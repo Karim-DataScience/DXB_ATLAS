@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+- **Plan en travelling** : `drone_scene.py --shot travelling --waypoints "Marina 101@120;Princess Tower@80;300,-200@40"` vole le long de points de passage (noms de bâtiments ou `est,nord` en mètres, altitude `@m`),
+  spline de Catmull-Rom centripète, vitesse constante avec départ/arrivée adoucis (`--no-ease`), regard `--look-ahead` m devant et `--pitch`° vers le bas ; avertit si la trajectoire traverse un bâtiment de l'index (`dronepath.collisions`).
+  5 tests purs (`tests/test_travelling.py`). Un nom introuvable arrête le rendu au lieu d'être ignoré.
+- **Brume atmosphérique globale** (`blender/haze.py`) : remplace la brume du seul sol. Chaque matériau (bâtiments, modèles, sol, eau) est mélangé vers la couleur d'horizon (mesurée sur le HDRI : médiane de la bande équatoriale ;
+  repli bleu clair sans HDRI) entre `--haze-near` 1 000 m et `--haze-far` 6 000 m ; `--no-haze` pour désactiver. NON TESTÉ dans Blender 5.1 ; 3 tests avec fausse API.
+
 ## 0.9.4
 - **Princess Tower texturée validée** (run 274ff222 du 13 décembre : 600 images en 17 min, export `replaced_by_model: 1`, vidéo `princess_tower_v093.mp4`) : façades, podium avec arche et enseigne, couronne complète. Défaut à traiter : le modèle porte
   des affiches de démonstration (« Coffee shop », numéro +1234567890, « New York », « GROCERIES ») sur les vitrines du podium, à remplacer avant publication.

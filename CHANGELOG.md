@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2
+- **0.10.1 validée** (run 9eed00ff : `ground_extent_m` 63 630 x 64 196, 161 tests) : sur `still_42`, plus de bande dure à l'horizon, un dégradé brumeux. La plaine beige au-delà de la zone de données reste (aucune donnée au-delà de la zone) ;
+  le tracé d'essai `250,-300@50;250,200@60;400,600@80` traversait Marina Terrace, Marina Tower, Bayside Residence, Iris Blue et Marina Diamond 1 (carte SVG + collisions).
+- `src/route_planner.py` : trajet de vol bas SANS collision (A* sur une grille de 8 m, tours gonflées de 25 m, seuls les bâtiments dont le toit dépasse l'altitude - 8 m bloquent), simplifié en points de passage ; affiche la ligne `--waypoints` prête à coller et écrit `exports/map.svg`.
+  Départ/arrivée dans un bâtiment : ramenés à la case libre la plus proche ; trajet impossible : erreur explicite. 5 tests purs ; l'accès à la base n'a pas pu tourner côté Claude.
+
 ## 0.10.1
 - **0.10.0 validée** (158 tests ; `Brume : 39 matériaux, couleur d'horizon (0.318, 0.336, 0.412)`). Défaut constaté sur `still_42` : la bande d'horizon restait beige, car le bord du sol (3 km) était plus près que la fin de la brume (6 km) et le HDRI montrait un « sol » sombre sous l'horizon.
   Corrigé : `ground_margin_m` 1 500 -> 30 000 (le sol atteint l'horizon), caméra `clip_end` 60 000 m, ciel sous l'horizon remplacé par la couleur d'horizon mesurée (nœuds du monde). NON TESTÉ dans Blender.

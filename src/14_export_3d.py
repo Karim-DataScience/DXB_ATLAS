@@ -9,6 +9,7 @@ Import Blender : File > Import > glTF 2.0 (.glb) ; échelle : 1 unité = 1 m, ce
 import argparse
 import hashlib
 import json
+import math
 import os
 from collections import Counter
 
@@ -18,12 +19,12 @@ import parts
 import scene_layers
 from common import bbox, connect, get_logger, load_config, path, step, table_exists
 import logic
-from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_trees, scene_water
+from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_trees, scene_water, scene_water_outer
 
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=()):
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None,
@@ -42,6 +43,9 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
             continue
         hv, dflt = mesh3d.resolve_height(h, default_h, min_h, max_h)
         key = mesh3d.color_key(cls, src, dflt, mode)
+        if chantier_tower_m and mode == "class" and cls == "chantier" and hv >= chantier_tower_m:
+            key = "tour"                                    # grand chantier : rendu comme la tour achevée (fenêtres) plutôt qu'en béton nu aveugle
+            m["chantier_as_tower"] = m.get("chantier_as_tower", 0) + 1
         mesh = meshes.setdefault(key, mesh3d.Mesh())
         m["buildings"] += 1
         m["default_height_used"] += int(dflt)
@@ -122,6 +126,12 @@ def main():
                     scene["trees"] = scene_trees(con)
                 elif name == "water" and table_exists(con, "water"):
                     scene["water"] = scene_water(con, b["west"], b["south"], b["east"], b["north"])
+                    wm = ec.get("water_margin_m", 15000.0)                 # mer lointaine : l'eau Overture continue au-delà de la zone, plus grossièrement simplifiée
+                    if wm and wm > 0:
+                        dlat = wm / 111320.0
+                        dlon = wm / (111320.0 * math.cos(math.radians((b["south"] + b["north"]) / 2)))
+                        outer = (b["west"] - dlon, b["south"] - dlat, b["east"] + dlon, b["north"] + dlat)
+                        scene["water"] = scene["water"] + scene_water_outer(con, (b["west"], b["south"], b["east"], b["north"]), outer)
                 elif name == "land" and table_exists(con, "land_areas"):
                     scene["land"] = scene_land(con, b["west"], b["south"], b["east"], b["north"])
                 elif name in ("roads", "trees", "water", "land"):
@@ -151,7 +161,7 @@ def main():
             rec["warnings"].extend(f"models.json : {x}" for x in man_errs)
             rec["warnings"].extend(f"models.json : « {e['building']} » absent des bâtiments nommés, boîte conservée" for e in manifest
                                    if not any(len(r) > 5 and r[5] and r[0] in skip_ids and models.buildings_index.normalize(r[5]) == models.buildings_index.normalize(e["building"]) for r in rows))
-        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids)
+        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0))
         parts_log = m.pop("_parts_log")
         m["parts_rejected"] = dict(m["parts_rejected"])
         if parts_log:

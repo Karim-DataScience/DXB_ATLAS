@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+- **Tour grise de `frame_0030` expliquée** : Marina 101 est de classe `inconnu` (donc avec fenêtres, 425 m, source `wikidata`) ; la tour aveugle est un chantier (style « béton nu sans fenêtres »). Nouveau `export.chantier_as_tower_m: 100` : les chantiers de 100 m et plus sont rendus comme des tours achevées
+  (clé `tour`, fenêtres) ; 0 pour garder le béton nu. Métrique `chantier_as_tower`. Test ajouté.
+- **Mer lointaine** : `export.water_margin_m: 15000` : l'eau Overture est prolongée jusqu'à 15 km autour de la zone (simplification ~20 m, SQL `logic.scene_water_outer`), pour remplacer la plaine beige ; 0 pour désactiver. NON TESTÉ (SQL, données).
+  Si l'océan n'est pas dans la couche `water` d'Overture ou si ses polygones dépassent 4 000 sommets, rien ne change (voir `water_skipped`).
+- **Cycles** : `drone_scene.py --engine cycles --samples 128 --texture-limit 2048` (GPU OptiX puis CUDA, échantillonnage adaptatif, débruitage OptiX, arbre de lumière). NON TESTÉ ; EEVEE reste le défaut (aperçus).
+- `docs/ROADMAP_REALISME.md` : état des lieux et ordre des étapes pour le réalisme.
+
 ## 0.10.2
 - **0.10.1 validée** (run 9eed00ff : `ground_extent_m` 63 630 x 64 196, 161 tests) : sur `still_42`, plus de bande dure à l'horizon, un dégradé brumeux. La plaine beige au-delà de la zone de données reste (aucune donnée au-delà de la zone) ;
   le tracé d'essai `250,-300@50;250,200@60;400,600@80` traversait Marina Terrace, Marina Tower, Bayside Residence, Iris Blue et Marina Diamond 1 (carte SVG + collisions).

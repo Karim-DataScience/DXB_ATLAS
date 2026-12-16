@@ -52,6 +52,9 @@ def parse():
     ap.add_argument("--look-ahead", type=float, default=220.0, help="travelling : distance (m) du point visé, devant le drone")
     ap.add_argument("--pitch", type=float, default=10.0, help="travelling : inclinaison du regard vers le bas (degrés)")
     ap.add_argument("--no-ease", action="store_true", help="travelling : vitesse constante dès la première image (sans départ ni arrivée adoucis)")
+    ap.add_argument("--engine", choices=["eevee", "cycles"], default="eevee", help="eevee : rapide (aperçus) ; cycles : lumière réelle, reflets, ombres douces (rendu final, GPU OptiX si disponible)")
+    ap.add_argument("--samples", type=int, default=128, help="cycles : échantillons max par image (adaptatifs + débruitage)")
+    ap.add_argument("--texture-limit", default="2048", choices=["OFF", "512", "1024", "2048", "4096"], help="cycles : taille max des textures au rendu (comme les mips d'un jeu : 4K inutiles en 1080p)")
     ap.add_argument("--no-haze", action="store_true", help="désactive la brume atmosphérique (blender/haze.py)")
     ap.add_argument("--haze-near", type=float, default=1000.0, help="distance (m) où la brume commence")
     ap.add_argument("--haze-far", type=float, default=6000.0, help="distance (m) où tout est fondu dans la couleur de l'horizon")
@@ -163,6 +166,40 @@ def setup_look(scene, exposure):
     vs.exposure = exposure
 
 
+def configure_cycles(scene, samples, texture_limit):
+    """Cycles sur GPU (OptiX puis CUDA), échantillonnage adaptatif, débruitage OptiX (repli OpenImageDenoise), arbre de lumière, limite de texture."""
+    scene.render.engine = "CYCLES"
+    cy = scene.cycles
+    cy.samples = samples
+    cy.use_adaptive_sampling = True
+    cy.adaptive_threshold = 0.02
+    cy.use_denoising = True
+    for attr, val in (("denoiser", "OPTIX"), ("use_light_tree", True), ("texture_limit_render", texture_limit)):
+        try:
+            setattr(cy, attr, val)
+        except (TypeError, AttributeError) as e:
+            print(f"Cycles : réglage {attr} ignoré ({e})")
+    cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces = 6, 3, 4, 6
+    dev = "CPU"
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        for dt in ("OPTIX", "CUDA"):
+            try:
+                prefs.compute_device_type = dt
+                prefs.get_devices()
+                gpus = [d for d in prefs.devices if d.type != "CPU"]
+                if gpus:
+                    for d in prefs.devices:
+                        d.use = d.type != "CPU"
+                    cy.device, dev = "GPU", f"{dt} : {', '.join(d.name for d in gpus)}"
+                    break
+            except Exception:                       # noqa: BLE001
+                continue
+    except Exception as e:                          # noqa: BLE001
+        print("Cycles : GPU non configuré :", repr(e))
+    print(f"Moteur Cycles : {samples} échantillons max, périphérique {dev}, textures <= {texture_limit}")
+
+
 def main():
     a = parse()
     glb = os.path.join(ROOT, "exports", f"{a.area}_lod1.glb")
@@ -264,6 +301,8 @@ def main():
             break
         except TypeError:
             continue
+    if a.engine == "cycles":
+        configure_cycles(scene, a.samples, a.texture_limit)
     out_dir = os.path.join(ROOT, "exports", "drone")
     os.makedirs(out_dir, exist_ok=True)
     scene.render.filepath = os.path.join(out_dir, "frame_")

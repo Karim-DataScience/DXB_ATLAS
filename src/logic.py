@@ -393,6 +393,16 @@ def scene_trees(con):
     return con.execute("SELECT ST_X(geom), ST_Y(geom) FROM trees WHERE geom IS NOT NULL").fetchall()
 
 
+def scene_water_outer(con, inner, outer, simplify_deg=0.0002):
+    """Eau Overture AUTOUR de la zone : (id, GeoJSON) de l'anneau entre `inner` et `outer` (west, south, east, north), simplifié plus grossièrement (~20 m) : la mer lointaine
+    remplace la plaine beige. L'eau de la zone elle-même reste celle de scene_water (fine)."""
+    env = "ST_MakeEnvelope(?, ?, ?, ?)"
+    return con.execute(f"""SELECT id || '_outer', ST_AsGeoJSON(g) FROM (
+                             SELECT id, ST_Simplify(ST_Difference(ST_Intersection(geom, {env}), {env}), ?) AS g FROM water
+                             WHERE geom IS NOT NULL AND ST_Intersects(geom, {env}))
+                           WHERE g IS NOT NULL AND NOT ST_IsEmpty(g)""", [*outer, *inner, simplify_deg, *outer]).fetchall()
+
+
 def scene_land(con, west, south, east, north, simplify_deg=0.00002):
     """Usage du sol Overture rogné à la zone et simplifié : (id, sous-type, classe, GeoJSON). Le tri plage/herbe/place est fait côté Python (scene_layers.land_kind)."""
     env = "ST_MakeEnvelope(?, ?, ?, ?)"

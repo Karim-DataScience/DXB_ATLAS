@@ -66,3 +66,12 @@ def test_build_meshes_rejects_incoherent_parts():
     _, m = run({"b1": (0.4, PODIUM_TOWER)})
     assert m["buildings_with_parts"] == 0 and m["parts_rejected"]["couverture"] == 1
     assert m["triangles"] == base["triangles"]                               # repli LoD1 : maillage identique
+
+
+def test_tall_construction_sites_are_drawn_as_finished_towers_when_asked():
+    ex = _export()
+    rows = [("c1", "chantier", 200.0, "osm_overture", sq(), "Grand chantier"), ("c2", "chantier", 30.0, "osm_overture", sq(0.001), "Petit chantier")]
+    meshes, m = ex.build_meshes(rows, LON0, LAT0, 6.0, 3.0, 600.0, "class", (), None, (), 100.0)
+    assert set(meshes) == {"tour", "chantier"} and m["chantier_as_tower"] == 1
+    meshes0, m0 = ex.build_meshes(rows, LON0, LAT0, 6.0, 3.0, 600.0, "class", (), None, (), None)
+    assert set(meshes0) == {"chantier"} and "chantier_as_tower" not in m0

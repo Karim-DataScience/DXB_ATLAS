@@ -200,3 +200,187 @@ def plan(ring, height_m, photos, k=2, fov=75.0, cam_h=2.5, width=1024, height_px
         cands.sort(key=lambda c: (-c["score"], c["photo"]))
         chosen.extend(cands[:k])
     return chosen
+
+
+# ======================================================================================================================
+# Projection avec la POSE CALCULÉE (SfM) et la vraie caméra de Mapillary (remplace plan()/wall_quad(), qui supposaient cap brut, tangage 0 et 75 degrés).
+# Conventions VÉRIFIÉES sur 4 photos réelles (tests/test_facade_tex.py) : R = Rodrigues(computed_rotation) est monde -> caméra ; repère monde = (est, nord, haut) ;
+# repère caméra = (droite, bas, avant) ; l'axe de visée dans le monde est donc la 3e LIGNE de R ; son cap retrouve computed_compass_angle à 0,1 degré.
+# Intrinsèques OpenSfM : camera_parameters = [focale, k1, k2], focale NORMALISÉE par max(largeur, hauteur) ; modèles `perspective` et `fisheye`.
+# ======================================================================================================================
+def rotvec_to_matrix(v):
+    """Vecteur rotation (axe * angle, rad) -> matrice 3x3 (Rodrigues)."""
+    v = np.asarray(v, float)
+    a = float(np.linalg.norm(v))
+    if a < 1e-12:
+        return np.eye(3)
+    k = v / a
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * (K @ K)
+
+
+def rotation_from_heading_pitch(heading_deg, pitch_deg=0.0):
+    """Matrice monde -> caméra d'une caméra de cap `heading_deg` (degrés depuis le nord, horaire), tangage `pitch_deg` (> 0 = vers le haut), roulis nul."""
+    h, p = math.radians(heading_deg), math.radians(pitch_deg)
+    fwd = np.array([math.sin(h) * math.cos(p), math.cos(h) * math.cos(p), math.sin(p)])
+    right = np.array([math.cos(h), -math.sin(h), 0.0])
+    down = np.cross(fwd, right)
+    return np.vstack([right, down, fwd])
+
+
+def view_heading_pitch(R):
+    """(cap, tangage) en degrés de l'axe de visée d'une matrice monde -> caméra."""
+    f = np.asarray(R)[2, :]
+    return math.degrees(math.atan2(f[0], f[1])) % 360.0, math.degrees(math.asin(max(-1.0, min(1.0, f[2]))))
+
+
+def make_camera(info, cam_h=2.5):
+    """Caméra utilisable depuis la réponse JSON de l'API Graph, ou None (panorama, champs calculés absents, modèle inconnu)."""
+    try:
+        ctype = info["camera_type"]
+        f, k1, k2 = (float(x) for x in info["camera_parameters"][:3])
+        lon, lat = info["computed_geometry"]["coordinates"][:2]
+        rot = info["computed_rotation"]
+        w, h = int(info["width"]), int(info["height"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if ctype not in ("perspective", "fisheye") or w < 16 or h < 16 or f <= 0:
+        return None
+    return {"id": str(info.get("id", "")), "type": ctype, "f": f, "k1": k1, "k2": k2, "w": w, "h": h,
+            "R": rotvec_to_matrix(rot), "lon": lon, "lat": lat, "height": cam_h}
+
+
+def project_enu(cam, E, N, Z):
+    """Points (E, N, Z) en mètres, repère local centré sur la caméra au SOL (Z au-dessus du sol) -> (u, v, ok) en pixels ; tableaux numpy."""
+    E, N, Z = np.broadcast_arrays(np.asarray(E, float), np.asarray(N, float), np.asarray(Z, float))
+    P = np.stack([E, N, Z - cam["height"]], axis=-1)
+    Xc = P @ np.asarray(cam["R"]).T
+    x, y, z = Xc[..., 0], Xc[..., 1], Xc[..., 2]
+    s = max(cam["w"], cam["h"]) * cam["f"]
+    k1, k2 = cam["k1"], cam["k2"]
+    if cam["type"] == "perspective":
+        ok = z > 0.3
+        zz = np.where(ok, z, 1.0)
+        xn, yn = x / zz, y / zz
+        r2 = xn * xn + yn * yn
+        d = 1.0 + k1 * r2 + k2 * r2 * r2
+        xd, yd = xn * d, yn * d
+    else:                                                       # fisheye OpenSfM : theta = angle à l'axe, r_d = theta (1 + k1 theta^2 + k2 theta^4)
+        r = np.hypot(x, y)
+        theta = np.arctan2(r, z)
+        ok = theta < 1.9
+        rd = theta * (1.0 + k1 * theta ** 2 + k2 * theta ** 4)
+        scale = np.where(r > 1e-9, rd / np.where(r > 1e-9, r, 1.0), 1.0 / np.where(z > 0, z, 1.0))
+        xd, yd = x * scale, y * scale
+    return cam["w"] / 2.0 + s * xd, cam["h"] / 2.0 + s * yd, ok
+
+
+def wall_local(wall, cam):
+    """Extrémités du mur en mètres dans le repère local de la caméra : ((E0, N0), (E1, N1))."""
+    return (to_local(*wall["p0"], cam["lon"], cam["lat"]), to_local(*wall["p1"], cam["lon"], cam["lat"]))
+
+
+def visible_z_span(cam, wall, height_m, margin=0.03, min_span=6.0):
+    """Plus longue plage d'altitudes (z0, z1) où le mur ENTIER (largeur) tombe dans l'image, ou None. Pas de 1 m (2 m si bâtiment > 150 m)."""
+    (e0, n0), (e1, n1) = wall_local(wall, cam)
+    step = 1.0 if height_m <= 150 else 2.0
+    zs = np.arange(0.0, height_m + step, step)
+    zs = np.minimum(zs, height_m)
+    cols = [(e0 + (e1 - e0) * t, n0 + (n1 - n0) * t) for t in (0.0, 0.5, 1.0)]
+    good = np.ones(len(zs), bool)
+    for e, n in cols:
+        u, v, ok = project_enu(cam, e, n, zs)
+        good &= ok & (u > margin * cam["w"]) & (u < (1 - margin) * cam["w"]) & (v > margin * cam["h"]) & (v < (1 - margin) * cam["h"])
+    best, run_start = None, None
+    for i, g in enumerate(list(good) + [False]):
+        if g and run_start is None:
+            run_start = i
+        if not g and run_start is not None:
+            span = (zs[run_start], zs[i - 1])
+            if span[1] - span[0] >= min_span and (best is None or span[1] - span[0] > best[1] - best[0]):
+                best = span
+            run_start = None
+    return None if best is None else (float(best[0]), float(best[1]))
+
+
+def quad_area_frac(cam, wall, z0, z1):
+    """Part de l'image occupée par le mur entre z0 et z1 (formule du lacet sur les 4 coins) : plus c'est grand, plus la texture est fine."""
+    (e0, n0), (e1, n1) = wall_local(wall, cam)
+    u, v, ok = project_enu(cam, [e0, e1, e1, e0], [n0, n1, n1, n0], [z0, z0, z1, z1])
+    if not ok.all():
+        return 0.0
+    area = 0.5 * abs(sum(u[i] * v[(i + 1) % 4] - u[(i + 1) % 4] * v[i] for i in range(4)))
+    return float(area / (cam["w"] * cam["h"]))
+
+
+def plan_cameras(ring, height_m, cams, k=2, max_incidence_deg=65.0, min_area=0.02):
+    """Pour chaque mur, les `k` meilleures caméras : [{wall, photo, score, dist_m, z0, z1, area, cos_inc}]. Score = part d'image occupée x cos(incidence)."""
+    out = []
+    for i, w in enumerate(walls(ring)):
+        cands = []
+        for cam in cams:
+            (e0, n0), (e1, n1) = wall_local(w, cam)
+            mx, my = (e0 + e1) / 2, (n0 + n1) / 2
+            d = math.hypot(mx, my)
+            if d < 1.0:
+                continue
+            cos_inc = (-mx * w["normal"][0] - my * w["normal"][1]) / d
+            if cos_inc < math.cos(math.radians(max_incidence_deg)):
+                continue
+            span = visible_z_span(cam, w, height_m)
+            if span is None:
+                continue
+            area = quad_area_frac(cam, w, *span)
+            if area < min_area:
+                continue
+            cands.append({"wall": i, "photo": cam["id"], "score": area * cos_inc, "dist_m": d, "z0": span[0], "z1": span[1], "area": area, "cos_inc": cos_inc})
+        cands.sort(key=lambda c: (-c["score"], c["photo"]))
+        out.extend(cands[:k])
+    return out
+
+
+def sample_bilinear(img, u, v):
+    """Échantillonne un tableau (H, W, 3) uint8 en (u, v) flottants ; noir hors image."""
+    h, w = img.shape[:2]
+    inside = (u >= 0) & (u <= w - 1) & (v >= 0) & (v <= h - 1)
+    uc, vc = np.clip(u, 0, w - 1.001), np.clip(v, 0, h - 1.001)
+    u0, v0 = np.floor(uc).astype(int), np.floor(vc).astype(int)
+    fu, fv = (uc - u0)[..., None], (vc - v0)[..., None]
+    a = img[v0, u0] * (1 - fu) + img[v0, u0 + 1] * fu
+    b = img[v0 + 1, u0] * (1 - fu) + img[v0 + 1, u0 + 1] * fu
+    res = a * (1 - fv) + b * fv
+    res[~inside] = 0
+    return np.clip(res + 0.5, 0, 255).astype(np.uint8)
+
+
+def render_wall(img, cam, wall, z0, z1, out_w, out_h):
+    """Mur redressé (H, W, 3) uint8 : pour chaque pixel de sortie, point 3D du mur -> projection avec le VRAI modèle de caméra (distorsion comprise) -> couleur.
+    `img` : tableau de la photo. Si la photo a été réduite, on remet l'échelle des pixels (cam["w"], cam["h"] = taille d'origine)."""
+    (e0, n0), (e1, n1) = wall_local(wall, cam)
+    t = (np.arange(out_w) + 0.5) / out_w
+    zz = z1 - (np.arange(out_h) + 0.5) / out_h * (z1 - z0)
+    T, Z = np.meshgrid(t, zz)
+    u, v, ok = project_enu(cam, e0 + (e1 - e0) * T, n0 + (n1 - n0) * T, Z)
+    h, w = img.shape[:2]
+    u, v = u * (w / cam["w"]), v * (h / cam["h"])
+    res = sample_bilinear(img, u, v)
+    res[~ok] = 0
+    return res
+
+
+def draw_wall_outline(pil_img, cam, wall, z0, z1, color=(255, 0, 0), n=24):
+    """Contour du mur (courbe : la distorsion est respectée) sur une copie de la photo, pour contrôle visuel."""
+    from PIL import ImageDraw
+    img = pil_img.copy()
+    sx, sy = img.size[0] / cam["w"], img.size[1] / cam["h"]
+    (e0, n0), (e1, n1) = wall_local(wall, cam)
+    ts = np.linspace(0, 1, n)
+    pts = []
+    for e, nn, z in ([(e0 + (e1 - e0) * t, n0 + (n1 - n0) * t, z0) for t in ts] + [(e1, n1, z0 + (z1 - z0) * t) for t in ts]
+                     + [(e1 + (e0 - e1) * t, n1 + (n0 - n1) * t, z1) for t in ts] + [(e0, n0, z1 + (z0 - z1) * t) for t in ts]):
+        u, v, ok = project_enu(cam, e, nn, z)
+        if bool(ok):
+            pts.append((float(u) * sx, float(v) * sy))
+    if len(pts) > 1:
+        ImageDraw.Draw(img).line(pts + [pts[0]], fill=color, width=max(3, img.size[0] // 400))
+    return img

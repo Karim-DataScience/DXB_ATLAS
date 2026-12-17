@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.12.0 (en cours)
+## 0.12.1 (en cours)
+- **Échec du calage 0.12.0 constaté sur Marina 101** : murs redressés = ciel, asphalte, plusieurs tours. Cause mesurée avec `src/mly_info.py` sur 4 photos : le cap BRUT se trompe de 24, 96 et 198 degrés ; le tangage n'est pas nul (+19, +15, -36, +9 degrés) ; les caméras ont des champs de 86 à 130 degrés (pas 75) et deux sont déformées (fisheye).
+  Conséquence à garder en tête : `photo_building` (liaison par cap brut) et donc la classification par vision reposent sur des caps souvent faux.
+- **Pose calculée par l'API (SfM) + vraie caméra** : `facade_tex.make_camera / project_enu / visible_z_span / plan_cameras / render_wall / draw_wall_outline` (perspective et fisheye, distorsion k1 k2, panoramas écartés).
+  Convention de rotation VÉRIFIÉE sur 4 photos réelles : R = Rodrigues(computed_rotation) est monde -> caméra (est, nord, haut ; caméra droite, bas, avant) ; le cap de l'axe de visée retrouve `computed_compass_angle` à 0,1 degré (test de non-régression avec les valeurs réelles).
+  `facade_textures.py` réécrit : photos voisines dans une fenêtre de ~140 m (plus le cap brut), poses en cache `data\media\mapillary\<id>.json`, images 2048 px, murs redressés avec distorsion, contours courbes sur les photos. L'ancien `plan()` / `wall_quad()` reste dans le module mais n'est plus utilisé.
+- `mly_info.fetch_info` (cache JSON). Dépendances `numpy` et `pillow` déclarées dans `requirements.txt` ; test de redressement Pillow protégé par `importorskip` (la CI n'installait pas Pillow : cause probable de l'échec du run #64, reproduite hors ligne en bloquant Pillow).
+- 25 tests façade (dont 4 valeurs réelles de l'API), `ruff check .` ok. NON TESTÉ : SQL, réseau, rendu sur tes vraies photos, hauteur d'objectif supposée de 2,5 m.
+
+## 0.12.0
 - **0.11.0 validée** : 167 tests, run complet ok (191 s), mer jusqu'à l'horizon, `chantier_as_tower` = 1, Cycles 128 éch. = 16,7 s pour `still_42` (EEVEE : 23,4 s ; temps Cycles d'un plan bas encore à mesurer).
 - **Étape 2 : textures de façade Mapillary (premier incrément, UN bâtiment)** : `src/facade_tex.py` (fonctions pures : murs de l'empreinte avec normale extérieure, score photo/mur, projection sténopé, plage d'altitudes visible,
   homographie + redressement Pillow, contrôle `quad_in_image`) et `src/facade_textures.py` (outil : `python src\facade_textures.py --building "Marina 101"` -> `exports\facades\<nom>\` : murs redressés, `overlay_*.jpg`, `facades.csv`).

@@ -73,7 +73,7 @@ def _make_opaque(mat):
             pass
 
 
-def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_opaque=None):
+def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_opaque=None, extra_flip=None, extra_material_from=None):
     """Retourne (placés, [(bâtiment, raison du refus)])."""
     if not os.path.exists(manifest_path):
         return [], []
@@ -105,17 +105,36 @@ def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_op
         _style(None, e["materials"])
         hide = set(e.get("hide", [])) | set((extra_hide or {}).get(e["building"], []))
         opaque = set(e.get("opaque", [])) | set((extra_opaque or {}).get(e["building"], []))
+        flip = set(e.get("flip", [])) | set((extra_flip or {}).get(e["building"], []))
         for o in new:
             if models.base_name(o.name) in hide:
                 o.hide_render = o.hide_viewport = True
-                log(f"  masqué : {o.name}")
+                log(f"  hidden: {o.name}")
+            if o.type == "MESH" and models.base_name(o.name) in flip:
+                o.data.flip_normals()
+                log(f"  flipped: {o.name}")
             if o.type == "MESH" and opaque:
                 for slot in o.material_slots:
                     if slot.material and models.base_name(slot.material.name) in opaque:
                         _make_opaque(slot.material)
-                        log(f"  opaque : {slot.material.name}")
+                        log(f"  opaque: {slot.material.name}")
         if e.get("proxy") is not None:
             _proxy(root, e["proxy"], _world_points(new), center, zmin, native_h, root.name)
+        mat_from = {**e.get("material_from", {}), **(extra_material_from or {}).get(e["building"], {})}
+        if mat_from:
+            by_name = {}
+            for o in new:
+                if o.type == "MESH":
+                    by_name.setdefault(models.base_name(o.name), []).append(o)
+            for tgt, src in mat_from.items():
+                mat = next((sl.material for o in by_name.get(src, []) for sl in o.material_slots if sl.material), None)
+                if mat is None or not by_name.get(tgt):
+                    log(f"  material: {tgt} <- {src} impossible (objet ou matériau absent)")
+                    continue
+                for o in by_name[tgt]:
+                    for sl in o.material_slots:
+                        sl.material = mat
+                log(f"  material: {tgt} <- {src}")
         placed.append(f"{b['name']} : {native_h:.0f} m -> échelle {scale:.3f}")
         log(f"Modèle placé : {placed[-1]}")
     return placed, skipped

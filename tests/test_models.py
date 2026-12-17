@@ -76,12 +76,25 @@ def test_proxy_geometry_is_closed_outward_and_validated():
 
 def test_hide_opaque_manifest_keys_and_cli_pairs():
     ok, errs = models.load_manifest(json.dumps({"models": [
-        {"building": "A", "file": "a", "hide": ["mesh_17.001"], "opaque": ["mesh_15"]},
+        {"building": "A", "file": "a", "hide": ["mesh_17.001"], "opaque": ["mesh_15"], "flip": ["mesh_3.002"]},
         {"building": "B", "file": "b", "hide": "mesh_1"}]}))
-    assert len(ok) == 1 and ok[0]["hide"] == ["mesh_17"] and ok[0]["opaque"] == ["mesh_15"]
+    assert len(ok) == 1 and ok[0]["hide"] == ["mesh_17"] and ok[0]["opaque"] == ["mesh_15"] and ok[0]["flip"] == ["mesh_3"]
     assert len(errs) == 1 and "hide" in errs[0]
     assert models.base_name("mesh_17.003") == "mesh_17" and models.base_name("mesh_17") == "mesh_17" and models.base_name("a.b") == "a.b"
     assert models.parse_cli_pairs(["Princess Tower=mesh_17, mesh_16.001", "Princess Tower=mesh_15"]) == {"Princess Tower": ["mesh_17", "mesh_16", "mesh_15"]}
     import pytest
     with pytest.raises(ValueError):
         models.parse_cli_pairs(["Princess Tower"])
+
+
+def test_material_from_manifest_key_and_cli_map():
+    ok, errs = models.load_manifest(json.dumps({"models": [
+        {"building": "A", "file": "a", "material_from": {"mesh_2.001": "mesh_3"}},
+        {"building": "B", "file": "b", "material_from": ["mesh_2"]}]}))
+    assert len(ok) == 1 and ok[0]["material_from"] == {"mesh_2": "mesh_3"}
+    assert len(errs) == 1 and "material_from" in errs[0]
+    assert models.parse_cli_map(["Princess Tower=mesh_2:mesh_3,mesh_5:mesh_3.001"]) == {"Princess Tower": {"mesh_2": "mesh_3", "mesh_5": "mesh_3"}}
+    import pytest
+    for bad in ("Princess Tower", "Princess Tower=mesh_2", "Princess Tower=mesh_2:"):
+        with pytest.raises(ValueError):
+            models.parse_cli_map([bad])

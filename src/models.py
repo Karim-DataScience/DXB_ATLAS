@@ -31,6 +31,21 @@ def parse_cli_pairs(items):
     return out
 
 
+def parse_cli_map(items):
+    """Options répétables `Bâtiment=cible:source,cible2:source2` -> {bâtiment: {cible: source}}. Mal formée : ValueError."""
+    out = {}
+    for it in items or []:
+        building, sep, pairs = it.partition("=")
+        if not sep or not building.strip() or not pairs.strip():
+            raise ValueError(f"attendu « Bâtiment=mesh_2:mesh_3 », reçu : {it!r}")
+        for pair in pairs.split(","):
+            tgt, sep2, src = pair.partition(":")
+            if not sep2 or not tgt.strip() or not src.strip():
+                raise ValueError(f"attendu « cible:source », reçu : {pair!r}")
+            out.setdefault(building.strip(), {})[base_name(tgt.strip())] = base_name(src.strip())
+    return out
+
+
 def load_manifest(text):
     """Texte JSON -> (liste d'entrées valides, [erreurs]). Une entrée sans `building` ou `file` est refusée, jamais corrigée en silence."""
     try:
@@ -56,7 +71,7 @@ def load_manifest(text):
             errs.append(f"modèle {i} ({e['building']}) : proxy invalide (shape cylinder|box, radius_scale 0.3-1.2, height_ratio 0.1-1)")
             continue
         lists, bad = {}, False
-        for key in ("hide", "opaque"):
+        for key in ("hide", "opaque", "flip"):
             v = e.get(key) or []
             if not (isinstance(v, list) and all(isinstance(x, str) and x for x in v)):
                 errs.append(f"modèle {i} ({e['building']}) : `{key}` doit être une liste de noms (ex. [\"mesh_17\"])")
@@ -65,9 +80,14 @@ def load_manifest(text):
             lists[key] = [base_name(x) for x in v]
         if bad:
             continue
+        mf = e.get("material_from") or {}
+        if not (isinstance(mf, dict) and all(isinstance(k, str) and k and isinstance(v, str) and v for k, v in mf.items())):
+            errs.append(f"modèle {i} ({e['building']}) : `material_from` doit être {{\"mesh_2\": \"mesh_3\"}} (objet cible : objet source)")
+            continue
         out.append({"building": e["building"], "file": e["file"], "rotation_deg": float(e.get("rotation_deg", 0.0)), "height_m": h,
                     "offset_m": [float(off[0]), float(off[1])], "materials": e.get("materials") or {}, "proxy": px,
-                    "hide": lists["hide"], "opaque": lists["opaque"]})
+                    "hide": lists["hide"], "opaque": lists["opaque"], "flip": lists["flip"],
+                    "material_from": {base_name(k): base_name(v) for k, v in mf.items()}})
     return out, errs
 
 

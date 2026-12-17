@@ -1,9 +1,16 @@
 # Changelog
 
-## 0.12.2 (en cours)
+## 0.12.4 (en cours)
+- **Dôme de la Princess Tower : coupable identifié = `mesh_2`.** Masquer `mesh_2` fait disparaître les rayures noires et blanches (dôme lisse dessous) ; masquer `mesh_13`, `mesh_14` ne change rien, `mesh_3` presque rien. `mesh_2` utilise `cladding_glass_map.jpg` (1024x512) comme couleur : c'est un MASQUE noir/blanc (cladding / verre), pas une couleur. `mesh_3` porte `cladding_glass_color.jpg` (même taille).
+  Correctif testable : `material_from` (manifeste) / `--material-from "Princess Tower=mesh_2:mesh_3"` : `mesh_2` prend le matériau de `mesh_3` (hypothèse : mêmes UV, à confirmer sur le rendu). Repli : `hide: ["mesh_2"]`.
+- Les images « flip » du diagnostic précédent étaient des copies périmées (`--flip-mesh` n'existait pas encore dans la version lancée) : non testé.
+
+## 0.12.2
 - **5 modèles 3D de la Marina placés** (Marina 101, 23 Marina, Cayan Tower, The Torch, Ciel Tower) via `models_scan.py --write` : échelles 1,000 / 1,029 / 0,953 / 0,974 / 1,000 ; 0 ignoré. Rendu `still_42` : Marina 101 remplacée par son modèle (verre bleu, couronne ouverte). Licences et sources à noter dans `SOURCES.txt` de chaque dossier avant toute publication.
 - `facade_textures.py` : entonnoir de diagnostic. Marina 101 : 1 200 paires mur x photo, 914 du mauvais côté, 180 milieu hors image, 106 mur entier hors image, 0 retenue (murs de 56 à 62 m, vues de rue trop proches). Piste mise en pause (voir roadmap).
 - **Diagnostic du dôme de la Princess Tower** : `drone_scene.py --hide-mesh "Princess Tower=mesh_17"` et `--opaque-mesh "Princess Tower=mesh_16"` (répétables) ; clés `hide` / `opaque` possibles dans `models.json` (noms sans suffixe `.001`). Suspects : matériaux `BLENDED` à texture d'alpha seule (`mesh_15`, `mesh_16`, `mesh_17`).
+- **Dôme Princess Tower : première piste écartée.** Masquer ou rendre opaques `mesh_15`, `mesh_16`, `mesh_17` ne change RIEN au rendu (6 images identiques) : ce ne sont pas les grilles à alpha. Suspects suivants (d'après `inspect_glb.py`) : `mesh_3` (560 faces, 80 % de normales vers l'intérieur, textures couleur + métal/rugosité), `mesh_14`, `mesh_2`, `mesh_13`. Nouvelle option `--flip-mesh` / clé `flip` (inversion des normales) ; messages de log en ASCII (`hidden:`, `opaque:`, `flipped:`) car la console PowerShell casse les accents (`Select-String "masqué"` ne trouvait rien).
+- Lot 2 de modèles scanné : Emirates Crown, Marina Crown, Marina Pinnacle, Ocean Heights ajoutés au manifeste. À la main : Marina Heights (0,82, douteux). Hors zone pilote (absents de l'index Marina) : Burj Khalifa, Burj Al Arab, Address Boulevard, Dubai Mall -> nécessitent la 2e zone (`--area`, étape 6 de la roadmap).
 - Tests : `models.base_name`, `parse_cli_pairs`, clés `hide` / `opaque` du manifeste.
 
 ## 0.12.1 (en cours)

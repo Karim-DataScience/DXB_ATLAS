@@ -99,8 +99,11 @@ def main():
     cams = [c for c in (ft.make_camera(i, args.cam_h) for i in infos if i) if c]
     types = {t: sum(c["type"] == t for c in cams) for t in ("perspective", "fisheye")}
     print(f"  {len(cams)} caméras utilisables (panoramas et poses manquantes écartés) : {types}")
-    plan = ft.plan_cameras(ring, height, cams, k=args.k)
+    stats = {}
+    plan = ft.plan_cameras(ring, height, cams, k=args.k, stats=stats)
     if not plan:
+        print("  entonnoir (paires mur x photo) :", stats)
+        print("  longueurs de murs (m) :", [round(w['length']) for w in ft.walls(ring)])
         sys.exit("Aucun mur n'est entièrement visible sur une photo voisine (essaie --radius 0.002 ou --max-photos 600).")
 
     from PIL import Image

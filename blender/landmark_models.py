@@ -57,7 +57,23 @@ def _proxy(root, spec, pts, center, zmin, native_h, label):
     mesh.materials.append(mat)
 
 
-def apply(manifest_path, index, models_dir, log=print):
+def _make_opaque(mat):
+    """Coupe la transparence d'un matériau (alpha lié à une texture débranché, alpha 1) : diagnostic des grilles/vitres importées en mode BLEND."""
+    if not mat.node_tree:
+        return
+    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is not None:
+        for link in list(bsdf.inputs["Alpha"].links):
+            mat.node_tree.links.remove(link)
+        bsdf.inputs["Alpha"].default_value = 1.0
+    for attr, val in (("surface_render_method", "DITHERED"), ("blend_method", "OPAQUE")):
+        try:
+            setattr(mat, attr, val)
+        except (AttributeError, TypeError):
+            pass
+
+
+def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_opaque=None):
     """Retourne (placés, [(bâtiment, raison du refus)])."""
     if not os.path.exists(manifest_path):
         return [], []
@@ -87,6 +103,17 @@ def apply(manifest_path, index, models_dir, log=print):
                 o.parent = root
         root.location, root.scale, root.rotation_euler = p["location"], (scale,) * 3, (0.0, 0.0, p["rotation_z"])
         _style(None, e["materials"])
+        hide = set(e.get("hide", [])) | set((extra_hide or {}).get(e["building"], []))
+        opaque = set(e.get("opaque", [])) | set((extra_opaque or {}).get(e["building"], []))
+        for o in new:
+            if models.base_name(o.name) in hide:
+                o.hide_render = o.hide_viewport = True
+                log(f"  masqué : {o.name}")
+            if o.type == "MESH" and opaque:
+                for slot in o.material_slots:
+                    if slot.material and models.base_name(slot.material.name) in opaque:
+                        _make_opaque(slot.material)
+                        log(f"  opaque : {slot.material.name}")
         if e.get("proxy") is not None:
             _proxy(root, e["proxy"], _world_points(new), center, zmin, native_h, root.name)
         placed.append(f"{b['name']} : {native_h:.0f} m -> échelle {scale:.3f}")

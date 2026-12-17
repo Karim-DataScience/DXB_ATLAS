@@ -313,26 +313,37 @@ def quad_area_frac(cam, wall, z0, z1):
     return float(area / (cam["w"] * cam["h"]))
 
 
-def plan_cameras(ring, height_m, cams, k=2, max_incidence_deg=65.0, min_area=0.02):
+def plan_cameras(ring, height_m, cams, k=2, max_incidence_deg=65.0, min_area=0.02, stats=None):
     """Pour chaque mur, les `k` meilleures caméras : [{wall, photo, score, dist_m, z0, z1, area, cos_inc}]. Score = part d'image occupée x cos(incidence)."""
     out = []
+    st = stats if stats is not None else {}
     for i, w in enumerate(walls(ring)):
         cands = []
         for cam in cams:
+            st["paires"] = st.get("paires", 0) + 1
             (e0, n0), (e1, n1) = wall_local(w, cam)
             mx, my = (e0 + e1) / 2, (n0 + n1) / 2
             d = math.hypot(mx, my)
             if d < 1.0:
+                st["trop_pres"] = st.get("trop_pres", 0) + 1
                 continue
             cos_inc = (-mx * w["normal"][0] - my * w["normal"][1]) / d
             if cos_inc < math.cos(math.radians(max_incidence_deg)):
+                st["mauvais_cote_ou_rasant"] = st.get("mauvais_cote_ou_rasant", 0) + 1
+                continue
+            u, v, ok = project_enu(cam, mx, my, min(height_m, 10.0))
+            if not (bool(ok) and 0 <= float(u) < cam["w"] and 0 <= float(v) < cam["h"]):
+                st["milieu_du_mur_hors_image"] = st.get("milieu_du_mur_hors_image", 0) + 1
                 continue
             span = visible_z_span(cam, w, height_m)
             if span is None:
+                st["mur_entier_pas_dans_image"] = st.get("mur_entier_pas_dans_image", 0) + 1
                 continue
             area = quad_area_frac(cam, w, *span)
             if area < min_area:
+                st["trop_petit"] = st.get("trop_petit", 0) + 1
                 continue
+            st["retenues"] = st.get("retenues", 0) + 1
             cands.append({"wall": i, "photo": cam["id"], "score": area * cos_inc, "dist_m": d, "z0": span[0], "z1": span[1], "area": area, "cos_inc": cos_inc})
         cands.sort(key=lambda c: (-c["score"], c["photo"]))
         out.extend(cands[:k])

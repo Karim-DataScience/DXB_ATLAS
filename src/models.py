@@ -14,6 +14,23 @@ SCALE_TOLERANCE = 0.02          # sous 2 % d'écart entre la hauteur du modèle 
 BODY_BAND = (0.4, 0.6)          # le centre du corps du bâtiment se mesure entre 40 % et 60 % de sa hauteur (hors podium, palmiers, flèche)
 
 
+def base_name(name):
+    """Nom d'objet ou de matériau Blender sans le suffixe de doublon (`mesh_17.003` -> `mesh_17`)."""
+    head, _, tail = str(name).rpartition(".")
+    return head if head and tail.isdigit() else str(name)
+
+
+def parse_cli_pairs(items):
+    """Options répétables `Bâtiment=mesh_1,mesh_2` -> {nom du bâtiment: [noms]}. Une option mal formée lève ValueError (pas de correction silencieuse)."""
+    out = {}
+    for it in items or []:
+        building, sep, names = it.partition("=")
+        if not sep or not building.strip() or not names.strip():
+            raise ValueError(f"attendu « Bâtiment=mesh_1,mesh_2 », reçu : {it!r}")
+        out.setdefault(building.strip(), []).extend(base_name(n.strip()) for n in names.split(",") if n.strip())
+    return out
+
+
 def load_manifest(text):
     """Texte JSON -> (liste d'entrées valides, [erreurs]). Une entrée sans `building` ou `file` est refusée, jamais corrigée en silence."""
     try:
@@ -38,8 +55,19 @@ def load_manifest(text):
                                    and 0.3 <= px.get("radius_scale", 0.88) <= 1.2 and 0.1 <= px.get("height_ratio", 0.86) <= 1.0):
             errs.append(f"modèle {i} ({e['building']}) : proxy invalide (shape cylinder|box, radius_scale 0.3-1.2, height_ratio 0.1-1)")
             continue
+        lists, bad = {}, False
+        for key in ("hide", "opaque"):
+            v = e.get(key) or []
+            if not (isinstance(v, list) and all(isinstance(x, str) and x for x in v)):
+                errs.append(f"modèle {i} ({e['building']}) : `{key}` doit être une liste de noms (ex. [\"mesh_17\"])")
+                bad = True
+                break
+            lists[key] = [base_name(x) for x in v]
+        if bad:
+            continue
         out.append({"building": e["building"], "file": e["file"], "rotation_deg": float(e.get("rotation_deg", 0.0)), "height_m": h,
-                    "offset_m": [float(off[0]), float(off[1])], "materials": e.get("materials") or {}, "proxy": px})
+                    "offset_m": [float(off[0]), float(off[1])], "materials": e.get("materials") or {}, "proxy": px,
+                    "hide": lists["hide"], "opaque": lists["opaque"]})
     return out, errs
 
 

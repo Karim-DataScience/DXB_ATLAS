@@ -58,6 +58,8 @@ def parse():
     ap.add_argument("--no-haze", action="store_true", help="désactive la brume atmosphérique (blender/haze.py)")
     ap.add_argument("--haze-near", type=float, default=1000.0, help="distance (m) où la brume commence")
     ap.add_argument("--haze-far", type=float, default=6000.0, help="distance (m) où tout est fondu dans la couleur de l'horizon")
+    ap.add_argument("--hide-mesh", action="append", default=[], metavar="BÂTIMENT=mesh_1,mesh_2", help="diagnostic : masque ces objets d'un modèle 3D (répétable)")
+    ap.add_argument("--opaque-mesh", action="append", default=[], metavar="BÂTIMENT=mesh_1,mesh_2", help="diagnostic : rend ces matériaux d'un modèle 3D opaques (répétable)")
     ap.add_argument("--no-models", action="store_true", help="ne pas placer les modèles 3D de assets/models/models.json")
     ap.add_argument("--no-surfaces", action="store_true", help="garde les aplats de couleur du sol, de l'eau, des routes et des arbres (blender/surfaces.py)")
     ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
@@ -241,9 +243,11 @@ def main():
     if not a.no_models:
         try:
             import landmark_models
+            import models
             placed, skipped = landmark_models.apply(os.path.join(ROOT, "assets", "models", "models.json"),
                                                     buildings_index.load_index(os.path.join(ROOT, "exports", f"{a.area}_buildings_index.json")),
-                                                    os.path.join(ROOT, "assets", "models"))
+                                                    os.path.join(ROOT, "assets", "models"),
+                                                    extra_hide=models.parse_cli_pairs(a.hide_mesh), extra_opaque=models.parse_cli_pairs(a.opaque_mesh))
             if placed or skipped:
                 print(f"Modèles 3D : {len(placed)} placé(s), {len(skipped)} ignoré(s) {skipped[:3] if skipped else ''}")
         except Exception as e:                      # noqa: BLE001

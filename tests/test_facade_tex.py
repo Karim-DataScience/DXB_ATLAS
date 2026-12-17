@@ -227,3 +227,10 @@ def test_render_wall_corners_get_the_colours_painted_at_their_projection():
     out = ft.render_wall(img, c, w, z0, z1, 200, 120)
     for (x, y), col in zip([(2, 2), (197, 2), (197, 117), (2, 117)], colours):
         assert max(abs(int(a) - b) for a, b in zip(out[y, x], col)) <= 20      # interpolation bilinéaire en bord de pastille
+
+
+def test_plan_cameras_reports_why_pairs_are_rejected():
+    stats = {}
+    back = cam(heading=0.0, lonlat=ll(10, 60))
+    assert ft.plan_cameras(square(), 200.0, [back], k=2, stats=stats) == []
+    assert stats["paires"] == 4 and sum(v for k, v in stats.items() if k != "paires") == 4

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2 (en cours)
+- **5 modèles 3D de la Marina placés** (Marina 101, 23 Marina, Cayan Tower, The Torch, Ciel Tower) via `models_scan.py --write` : échelles 1,000 / 1,029 / 0,953 / 0,974 / 1,000 ; 0 ignoré. Rendu `still_42` : Marina 101 remplacée par son modèle (verre bleu, couronne ouverte). Licences et sources à noter dans `SOURCES.txt` de chaque dossier avant toute publication.
+- `facade_textures.py` : entonnoir de diagnostic. Marina 101 : 1 200 paires mur x photo, 914 du mauvais côté, 180 milieu hors image, 106 mur entier hors image, 0 retenue (murs de 56 à 62 m, vues de rue trop proches). Piste mise en pause (voir roadmap).
+- **Diagnostic du dôme de la Princess Tower** : `drone_scene.py --hide-mesh "Princess Tower=mesh_17"` et `--opaque-mesh "Princess Tower=mesh_16"` (répétables) ; clés `hide` / `opaque` possibles dans `models.json` (noms sans suffixe `.001`). Suspects : matériaux `BLENDED` à texture d'alpha seule (`mesh_15`, `mesh_16`, `mesh_17`).
+- Tests : `models.base_name`, `parse_cli_pairs`, clés `hide` / `opaque` du manifeste.
+
 ## 0.12.1 (en cours)
 - **Échec du calage 0.12.0 constaté sur Marina 101** : murs redressés = ciel, asphalte, plusieurs tours. Cause mesurée avec `src/mly_info.py` sur 4 photos : le cap BRUT se trompe de 24, 96 et 198 degrés ; le tangage n'est pas nul (+19, +15, -36, +9 degrés) ; les caméras ont des champs de 86 à 130 degrés (pas 75) et deux sont déformées (fisheye).
   Conséquence à garder en tête : `photo_building` (liaison par cap brut) et donc la classification par vision reposent sur des caps souvent faux.

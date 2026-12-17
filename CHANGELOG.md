@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 (en cours)
+- **0.11.0 validée** : 167 tests, run complet ok (191 s), mer jusqu'à l'horizon, `chantier_as_tower` = 1, Cycles 128 éch. = 16,7 s pour `still_42` (EEVEE : 23,4 s ; temps Cycles d'un plan bas encore à mesurer).
+- **Étape 2 : textures de façade Mapillary (premier incrément, UN bâtiment)** : `src/facade_tex.py` (fonctions pures : murs de l'empreinte avec normale extérieure, score photo/mur, projection sténopé, plage d'altitudes visible,
+  homographie + redressement Pillow, contrôle `quad_in_image`) et `src/facade_textures.py` (outil : `python src\facade_textures.py --building "Marina 101"` -> `exports\facades\<nom>\` : murs redressés, `overlay_*.jpg`, `facades.csv`).
+  15 tests (`tests/test_facade_tex.py`) au vert hors base. NON TESTÉ : la SQL sur ta base, le téléchargement, et surtout le CALAGE réel (Mapillary donne GPS + cap, pas la pose : décalage de plusieurs mètres possible ; régler `--yaw` / `--fov`).
+  Pas encore branché sur Blender : il faut d'abord juger les `overlay_*.jpg`.
+- `blender/inspect_glb.py` : liste les matériaux d'un GLB (textures, alpha, normales, plage de hauteur par mesh) ; sert à trouver la cause du dôme rayé de la Princess Tower (suspects : `mesh_15` à `mesh_17`, matériaux `BLENDED` à texture d'alpha seule).
+
 ## 0.11.0
 - **Tour grise de `frame_0030` expliquée** : Marina 101 est de classe `inconnu` (donc avec fenêtres, 425 m, source `wikidata`) ; la tour aveugle est un chantier (style « béton nu sans fenêtres »). Nouveau `export.chantier_as_tower_m: 100` : les chantiers de 100 m et plus sont rendus comme des tours achevées
   (clé `tour`, fenêtres) ; 0 pour garder le béton nu. Métrique `chantier_as_tower`. Test ajouté.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0 (en cours)
+- **Placement des modèles 3D : mesure et ajustement automatique.** Soupçon de l'utilisateur : bâtiments « mal placés ». Cause probable : `models.json` pose les modèles avec `rotation_deg: 0`, alors que beaucoup de tours sont tournées par rapport au nord.
+  `src/model_fit.py` (pur, 14 tests) : IoU entre la silhouette du corps du modèle (enveloppe convexe entre 40 et 60 % de la hauteur) et l'empreinte, recherche de la meilleure rotation (pas de 3 degrés puis 0,5) et du meilleur décalage, rotations équivalentes signalées (symétrie de 180 degrés d'un rectangle).
+  `--fit-report` (diagnostic, ne change rien) et clé `"fit": "auto"` (applique rotation et décalage) ; la ligne « a figer dans models.json » donne les valeurs à recopier.
+  L'index des bâtiments contient maintenant l'empreinte (`ring_m`) : relancer `.\run.ps1 run` pour le régénérer.
+- Comparaison avec la vidéo de drone de référence (CC) : eau turquoise près du rivage et bleu profond au large (la nôtre est d'un bleu uni saturé), brume dorée, végétation dense, yachts dans la marina, circulation, dôme de la Princess Tower argenté. À traiter par lots (voir roadmap) : eau, arbres, bateaux, circulation, routes/trottoirs.
+
 ## 0.12.4 (en cours)
 - **Dôme de la Princess Tower : coupable identifié = `mesh_2`.** Masquer `mesh_2` fait disparaître les rayures noires et blanches (dôme lisse dessous) ; masquer `mesh_13`, `mesh_14` ne change rien, `mesh_3` presque rien. `mesh_2` utilise `cladding_glass_map.jpg` (1024x512) comme couleur : c'est un MASQUE noir/blanc (cladding / verre), pas une couleur. `mesh_3` porte `cladding_glass_color.jpg` (même taille).
   Correctif testable : `material_from` (manifeste) / `--material-from "Princess Tower=mesh_2:mesh_3"` : `mesh_2` prend le matériau de `mesh_3` (hypothèse : mêmes UV, à confirmer sur le rendu). Repli : `hide: ["mesh_2"]`.

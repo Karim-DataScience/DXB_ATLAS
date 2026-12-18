@@ -80,6 +80,10 @@ def load_manifest(text):
             lists[key] = [base_name(x) for x in v]
         if bad:
             continue
+        fit = e.get("fit")
+        if fit not in (None, "auto"):
+            errs.append(f"modèle {i} ({e['building']}) : `fit` doit être absent ou \"auto\"")
+            continue
         mf = e.get("material_from") or {}
         if not (isinstance(mf, dict) and all(isinstance(k, str) and k and isinstance(v, str) and v for k, v in mf.items())):
             errs.append(f"modèle {i} ({e['building']}) : `material_from` doit être {{\"mesh_2\": \"mesh_3\"}} (objet cible : objet source)")
@@ -87,7 +91,7 @@ def load_manifest(text):
         out.append({"building": e["building"], "file": e["file"], "rotation_deg": float(e.get("rotation_deg", 0.0)), "height_m": h,
                     "offset_m": [float(off[0]), float(off[1])], "materials": e.get("materials") or {}, "proxy": px,
                     "hide": lists["hide"], "opaque": lists["opaque"], "flip": lists["flip"],
-                    "material_from": {base_name(k): base_name(v) for k, v in mf.items()}})
+                    "material_from": {base_name(k): base_name(v) for k, v in mf.items()}, "fit": fit})
     return out, errs
 
 

@@ -201,6 +201,21 @@ def build_trees(meshes, points, lon0, lat0, height=7.0, crown_radius=2.2):
     return {"trees": n}
 
 
+def thin_ring(outer, min_step=0.8, max_points=60):
+    """Empreinte allégée pour l'index : sans point de fermeture dupliqué, sommets à moins de `min_step` m du précédent retirés, au plus `max_points` ; arrondie à 0,1 m."""
+    pts = [tuple(p[:2]) for p in outer]
+    if len(pts) > 1 and pts[0] == pts[-1]:
+        pts = pts[:-1]
+    kept = []
+    for p in pts:
+        if not kept or math.hypot(p[0] - kept[-1][0], p[1] - kept[-1][1]) >= min_step:
+            kept.append(p)
+    if len(kept) > max_points:
+        k = math.ceil(len(kept) / max_points)
+        kept = kept[::k]
+    return [[round(x, 1), round(y, 1)] for x, y in kept]
+
+
 def landmarks(rows, lon0, lat0, top=20):
     """Repères pour les plans de drone : les `top` bâtiments les plus hauts avec centre (est, nord) en mètres, hauteur utilisée, rayon d'emprise.
     rows : (id, nom, classe, hauteur utilisée, source, GeoJSON). Les coordonnées sont celles de Blender (est, nord, haut) après import glTF."""
@@ -213,5 +228,6 @@ def landmarks(rows, lon0, lat0, top=20):
         cx = sum(p[0] for p in outer) / len(outer)
         cy = sum(p[1] for p in outer) / len(outer)
         out.append({"id": _id, "name": name or "", "class": cls, "height_m": round(h, 1), "height_source": src,
-                    "east_m": round(cx, 1), "north_m": round(cy, 1), "radius_m": round(max(math.hypot(p[0] - cx, p[1] - cy) for p in outer), 1)})
+                    "east_m": round(cx, 1), "north_m": round(cy, 1), "radius_m": round(max(math.hypot(p[0] - cx, p[1] - cy) for p in outer), 1),
+                    "ring_m": thin_ring(outer)})
     return out

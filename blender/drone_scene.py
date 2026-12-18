@@ -62,6 +62,7 @@ def parse():
     ap.add_argument("--opaque-mesh", action="append", default=[], metavar="BÂTIMENT=mesh_1,mesh_2", help="diagnostic : rend ces matériaux d'un modèle 3D opaques (répétable)")
     ap.add_argument("--flip-mesh", action="append", default=[], metavar="BÂTIMENT=mesh_1,mesh_2", help="diagnostic : inverse les normales de ces objets d'un modèle 3D (répétable)")
     ap.add_argument("--material-from", action="append", default=[], metavar="BÂTIMENT=mesh_2:mesh_3", help="diagnostic/correction : l'objet cible prend le matériau de l'objet source d'un modèle 3D (répétable)")
+    ap.add_argument("--fit-report", action="store_true", help="diagnostic : IoU entre chaque modèle 3D et l'empreinte de son bâtiment, meilleure rotation et meilleur décalage")
     ap.add_argument("--no-models", action="store_true", help="ne pas placer les modèles 3D de assets/models/models.json")
     ap.add_argument("--no-surfaces", action="store_true", help="garde les aplats de couleur du sol, de l'eau, des routes et des arbres (blender/surfaces.py)")
     ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
@@ -251,7 +252,7 @@ def main():
                                                     os.path.join(ROOT, "assets", "models"),
                                                     extra_hide=models.parse_cli_pairs(a.hide_mesh), extra_opaque=models.parse_cli_pairs(a.opaque_mesh),
                                                     extra_flip=models.parse_cli_pairs(a.flip_mesh),
-                                                    extra_material_from=models.parse_cli_map(a.material_from))
+                                                    extra_material_from=models.parse_cli_map(a.material_from), fit_report=a.fit_report)
             if placed or skipped:
                 print(f"Modèles 3D : {len(placed)} placé(s), {len(skipped)} ignoré(s) {skipped[:3] if skipped else ''}")
         except Exception as e:                      # noqa: BLE001

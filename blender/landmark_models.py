@@ -6,6 +6,7 @@ le pied au sol, avec l'échelle qui ramène le modèle à la hauteur de l'index 
 import os
 
 import bpy
+import model_fit
 import models
 
 
@@ -73,7 +74,7 @@ def _make_opaque(mat):
             pass
 
 
-def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_opaque=None, extra_flip=None, extra_material_from=None):
+def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_opaque=None, extra_flip=None, extra_material_from=None, fit_report=False):
     """Retourne (placés, [(bâtiment, raison du refus)])."""
     if not os.path.exists(manifest_path):
         return [], []
@@ -95,7 +96,19 @@ def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_op
         center, zmin, native_h = models.body_metrics(_world_points(new))
         target_h = b["height_m"] if e["height_m"] is None else (native_h if e["height_m"] == "native" else e["height_m"])
         scale = models.choose_scale(native_h, target_h)
-        p = models.placement(center, zmin, (b["east_m"], b["north_m"]), scale, e["rotation_deg"], e["offset_m"])
+        rot, off = e["rotation_deg"], list(e["offset_m"])
+        if e.get("fit") == "auto" or fit_report:
+            ring = b.get("ring_m")
+            res = model_fit.fit(model_fit.band_xy(_world_points(new)), center, ring, scale, (b["east_m"], b["north_m"]), rot, off) if ring else None
+            if res is None:
+                log(f"  fit {b['name']}: impossible (index sans empreinte `ring_m` : relancer .\\run.ps1 run)")
+            else:
+                log(f"  fit {b['name']}: actuel rot {rot:.0f} deg IoU {res['current_iou']:.2f} | meilleur rot {res['best_rot']:.1f} deg, decalage "
+                    f"({res['best_offset'][0]:+.1f}, {res['best_offset'][1]:+.1f}) m, IoU {res['best_iou']:.2f} | rotations equivalentes {[round(t) for t in res['ties']]}")
+                if e.get("fit") == "auto":
+                    rot, off = res["best_rot"], list(res["best_offset"])
+                    log(f'  fit {b["name"]}: a figer dans models.json -> "rotation_deg": {rot:.1f}, "offset_m": [{off[0]:.1f}, {off[1]:.1f}]')
+        p = models.placement(center, zmin, (b["east_m"], b["north_m"]), scale, rot, off)
         root = bpy.data.objects.new("model_" + "".join(c if c.isalnum() else "_" for c in e["building"]), None)
         bpy.context.scene.collection.objects.link(root)
         for o in new:

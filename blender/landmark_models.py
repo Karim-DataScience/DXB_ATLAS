@@ -104,7 +104,7 @@ def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_op
                 log(f"  fit {b['name']}: impossible (index sans empreinte `ring_m` : relancer .\\run.ps1 run)")
             else:
                 log(f"  fit {b['name']}: actuel rot {rot:.0f} deg IoU {res['current_iou']:.2f} | meilleur rot {res['best_rot']:.1f} deg, decalage "
-                    f"({res['best_offset'][0]:+.1f}, {res['best_offset'][1]:+.1f}) m, IoU {res['best_iou']:.2f} | rotations equivalentes {[round(t) for t in res['ties']]}")
+                    f"({res['best_offset'][0]:+.1f}, {res['best_offset'][1]:+.1f}) m, IoU {res['best_iou']:.2f} | rotations equivalentes {[round(t) for t in res['ties']][:6]} | aire corps modele / empreinte {res['area_ratio']}")
                 if e.get("fit") == "auto":
                     rot, off = res["best_rot"], list(res["best_offset"])
                     log(f'  fit {b["name"]}: a figer dans models.json -> "rotation_deg": {rot:.1f}, "offset_m": [{off[0]:.1f}, {off[1]:.1f}]')

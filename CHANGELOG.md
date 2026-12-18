@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.13.0 (en cours)
+## 0.13.1 (en cours)
+- **Placement mesuré sur Marina** (`--fit-report`) : rotation 0 trop fausse pour les tours rectangulaires (IoU actuel -> meilleur) : Emirates Crown 0,70 -> 0,93 (49 deg), Princess Tower 0,70 -> 0,88 (45 deg), Ocean Heights 0,70 -> 0,82 (-31 deg), Cayan 0,74 -> 0,82 (76,5 deg), Marina Crown 0,69 -> 0,80 (-38 deg).
+  Tours rondes (23 Marina, Ciel, Marina 101, Torch) : IoU plat (0,40 a 0,58) quelle que soit la rotation, donc ce n'est pas un problème d'orientation (écart de taille ou de contour : le rapport d'aires corps du modèle / empreinte est maintenant affiché). Marina Pinnacle : 0,56 avec 6,5 m de décalage, suspect (mauvaise empreinte ?).
+  Décalages ~0 pour presque toutes : le centrage est bon. Nouvel outil `src/models_set.py` (modifie `models.json` proprement, sauvegarde .bak).
+- **Eau, lot 1** : `src/water_depth.py` (pur, 6 tests) cuit une carte de distance au rivage (PNG + JSON, `exports\pilot_marina_water_shore.*`, 3 km autour du centre, 4 m/pixel, plafond 250 m, ~2 s) à l'export ;
+  `blender/surfaces.py` lit cette carte en coordonnées monde et applique une rampe turquoise -> bleu profond ; vagues animées (bruit 4D piloté par l'image, `--static-water` pour les couper). NON TESTÉ dans Blender 5.1 ; sans carte, l'eau garde sa couleur unie.
+
+## 0.13.0
 - **Placement des modèles 3D : mesure et ajustement automatique.** Soupçon de l'utilisateur : bâtiments « mal placés ». Cause probable : `models.json` pose les modèles avec `rotation_deg: 0`, alors que beaucoup de tours sont tournées par rapport au nord.
   `src/model_fit.py` (pur, 14 tests) : IoU entre la silhouette du corps du modèle (enveloppe convexe entre 40 et 60 % de la hauteur) et l'empreinte, recherche de la meilleure rotation (pas de 3 degrés puis 0,5) et du meilleur décalage, rotations équivalentes signalées (symétrie de 180 degrés d'un rectangle).
   `--fit-report` (diagnostic, ne change rien) et clé `"fit": "auto"` (applique rotation et décalage) ; la ligne « a figer dans models.json » donne les valeurs à recopier.

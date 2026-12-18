@@ -97,3 +97,11 @@ def test_manifest_accepts_fit_auto_and_rejects_other_values():
     import models
     ok, errs = models.load_manifest(json.dumps({"models": [{"building": "A", "file": "a", "fit": "auto"}, {"building": "B", "file": "b", "fit": "yes"}, {"building": "C", "file": "c"}]}))
     assert [e["fit"] for e in ok] == ["auto", None] and len(errs) == 1 and "fit" in errs[0]
+
+
+def test_fit_reports_area_ratio_between_model_body_and_footprint():
+    ring = rect(0, 0, 40, 40, 0.0)
+    res = mf.fit(rect(0, 0, 20, 20, 0.0), (0.0, 0.0), ring)
+    assert res["area_ratio"] == pytest.approx(0.25, abs=0.01)
+    assert mf.fit(rect(0, 0, 20, 20, 0.0), (0.0, 0.0), ring, scale=2.0)["area_ratio"] == pytest.approx(1.0, abs=0.01)
+    assert mf.polygon_area(rect(3, 4, 10, 6, 17.0)) == pytest.approx(60.0)

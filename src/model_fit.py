@@ -25,6 +25,11 @@ def band_xy(points, band=(0.4, 0.6)):
     return [(x, y) for x, y, _ in pts]
 
 
+def polygon_area(poly):
+    """Aire (formule du lacet) d'un polygone simple."""
+    return abs(sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))) / 2.0
+
+
 def convex_hull(points):
     """Enveloppe convexe (chaîne monotone d'Andrew), sens antihoraire, sans point répété."""
     pts = sorted(set((round(float(x), 6), round(float(y), 6)) for x, y in points))
@@ -147,4 +152,5 @@ def fit(model_xy, model_center, ring, scale=1.0, target=None, current_rot=0.0, c
         if v > best:
             best, best_off = v, off
         search_m, step = step, step / 2.0
-    return {"current_iou": cur, "best_rot": float(best_rot), "best_offset": (round(best_off[0], 2), round(best_off[1], 2)), "best_iou": float(best), "ties": [float(t) for t in ties]}
+    area_ratio = scale * scale * polygon_area(hull) / polygon_area(ring) if polygon_area(ring) > 0 else None
+    return {"area_ratio": None if area_ratio is None else round(area_ratio, 2), "current_iou": cur, "best_rot": float(best_rot), "best_offset": (round(best_off[0], 2), round(best_off[1], 2)), "best_iou": float(best), "ties": [float(t) for t in ties]}

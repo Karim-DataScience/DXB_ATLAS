@@ -63,6 +63,7 @@ def parse():
     ap.add_argument("--flip-mesh", action="append", default=[], metavar="BÂTIMENT=mesh_1,mesh_2", help="diagnostic : inverse les normales de ces objets d'un modèle 3D (répétable)")
     ap.add_argument("--material-from", action="append", default=[], metavar="BÂTIMENT=mesh_2:mesh_3", help="diagnostic/correction : l'objet cible prend le matériau de l'objet source d'un modèle 3D (répétable)")
     ap.add_argument("--fit-report", action="store_true", help="diagnostic : IoU entre chaque modèle 3D et l'empreinte de son bâtiment, meilleure rotation et meilleur décalage")
+    ap.add_argument("--static-water", action="store_true", help="eau sans vagues animées (par défaut : bruit 4D piloté par l'image)")
     ap.add_argument("--no-models", action="store_true", help="ne pas placer les modèles 3D de assets/models/models.json")
     ap.add_argument("--no-surfaces", action="store_true", help="garde les aplats de couleur du sol, de l'eau, des routes et des arbres (blender/surfaces.py)")
     ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
@@ -239,7 +240,13 @@ def main():
     if not a.no_surfaces:
         try:
             import surfaces
-            ok, ko = surfaces.apply(gloss=bool(a.hdri), texture_dir=os.path.join(ROOT, "assets", "textures"))
+            import water_depth
+            shore = water_depth.load_meta(os.path.join(ROOT, "exports", f"{a.area}_water_shore.json"))
+            if shore:
+                shore["png_path"] = os.path.join(ROOT, "exports", shore["png"])
+                shore = shore if os.path.exists(shore["png_path"]) else None
+            print("Eau : " + ("dégradé de profondeur (carte de rivage)" if shore else "couleur unie (pas de carte de rivage : relancer .\\run.ps1 run)") + (", vagues fixes" if a.static_water else ", vagues animées"))
+            ok, ko = surfaces.apply(gloss=bool(a.hdri), texture_dir=os.path.join(ROOT, "assets", "textures"), shore=shore, animate=not a.static_water)
             print(f"Surfaces procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Surfaces non appliquées :", repr(e))

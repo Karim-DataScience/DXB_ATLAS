@@ -24,6 +24,10 @@ RECIPES = {
     "grass": dict(a=(0.22, 0.38, 0.14), b=(0.38, 0.55, 0.22), patch=0.20, grain=4.0, rough=0.92, bump=0.10),
 }
 WATER = dict(color=(0.02, 0.22, 0.30), wave=0.12, ripple=1.5, bump=0.35, rough_gloss=0.04, rough_matte=0.30)
+# Dégradé selon la distance au rivage (carte cuite par src/water_depth.py ; couleurs LINÉAIRES réglées sur les vidéos de référence : turquoise près de la côte, bleu profond au large)
+# positions = distance / dmax (dmax = 250 m par défaut) : 0 = rivage, 1 = au large.
+WATER_RAMP = ((0.00, (0.020, 0.360, 0.320)), (0.12, (0.012, 0.250, 0.300)), (0.40, (0.006, 0.120, 0.230)), (1.00, (0.003, 0.055, 0.150)))
+WATER_ANIM_SPEED = 0.025                                   # vitesse des vagues : incrément de la 4e dimension du bruit par image
 NAMES = set(RECIPES) | {"water"}
 
 # Textures optionnelles (Poly Haven / ambientCG, CC0) : assets/textures/<couche>/color.jpg|png, normal.jpg|png (OpenGL), roughness.jpg|png, tile_m.txt (taille d'une répétition en mètres).
@@ -75,7 +79,59 @@ def build_land(nt, bsdf, r):
         _bump(nt, _noise(nt, pos, r["grain"], 2.0), r["bump"], bsdf)
 
 
-def build_water(nt, bsdf, gloss):
+def _noise4d(nt, vector, scale, detail, speed):
+    """Bruit 4D dont la 4e dimension avance avec l'image (pilote `frame`) : vagues qui bougent. Retombe sur le bruit statique si les pilotes ne sont pas disponibles."""
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    try:
+        n.noise_dimensions = "4D"
+        fc = n.inputs["W"].driver_add("default_value")
+        fc.driver.type = "SCRIPTED"
+        fc.driver.expression = f"frame*{speed}"
+    except Exception:                                       # noqa: BLE001
+        pass
+    nt.links.new(vector, n.inputs["Vector"])
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = detail
+    return n.outputs["Fac"]
+
+
+def _water_shore_colour(nt, bsdf, pos, shore):
+    """Couleur de l'eau selon la distance au rivage : image cuite (octet = distance / dmax), lue en coordonnées monde, puis rampe de couleurs."""
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(pos, sep.inputs["Vector"])
+    coords = []
+    for axis, o in (("X", shore["x0"]), ("Y", shore["y0"])):
+        sub = nt.nodes.new("ShaderNodeMath")
+        sub.operation = "SUBTRACT"
+        nt.links.new(sep.outputs[axis], sub.inputs[0])
+        sub.inputs[1].default_value = o
+        div = nt.nodes.new("ShaderNodeMath")
+        div.operation = "DIVIDE"
+        nt.links.new(sub.outputs[0], div.inputs[0])
+        div.inputs[1].default_value = shore["w" if axis == "X" else "h"] * shore["res_m"]
+        coords.append(div.outputs[0])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(coords[0], comb.inputs["X"])
+    nt.links.new(coords[1], comb.inputs["Y"])
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(shore["png_path"])
+    tex.image.colorspace_settings.name = "Non-Color"
+    tex.interpolation = "Linear"
+    tex.extension = "EXTEND"
+    nt.links.new(comb.outputs["Vector"], tex.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    els = ramp.color_ramp.elements
+    while len(els) < len(WATER_RAMP):
+        els.new(0.5)
+    for el, (pos_, col) in zip(els, WATER_RAMP):
+        el.position = pos_
+        el.color = (*col, 1.0)
+    nt.links.new(tex.outputs["Color"], ramp.inputs["Fac"])
+    _free(nt, bsdf.inputs["Base Color"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+
+
+def build_water(nt, bsdf, gloss, shore=None, animate=False):
     w = WATER
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     pos = geo.outputs["Position"]
@@ -86,8 +142,13 @@ def build_water(nt, bsdf, gloss):
     waves = nt.nodes.new("ShaderNodeMath")                              # grandes ondulations + vaguelettes
     waves.operation = "ADD"
     nt.links.new(_noise(nt, pos, w["wave"], 3.0), waves.inputs[0])
-    nt.links.new(_noise(nt, pos, w["ripple"], 2.0), waves.inputs[1])
+    if animate:
+        nt.links.new(_noise4d(nt, pos, w["ripple"], 2.0, WATER_ANIM_SPEED), waves.inputs[1])
+    else:
+        nt.links.new(_noise(nt, pos, w["ripple"], 2.0), waves.inputs[1])
     _bump(nt, waves.outputs[0], w["bump"], bsdf)
+    if shore:
+        _water_shore_colour(nt, bsdf, pos, shore)
 
 
 def find_texture(folder, stem):
@@ -162,7 +223,7 @@ def build_textured(nt, bsdf, folder, layer):
         nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
 
-def apply(gloss=False, texture_dir=None):
+def apply(gloss=False, texture_dir=None, shore=None, animate=False):
     """Applique les matériaux d'environnement. Retourne (réussis, [(matériau, erreur)])."""
     ok, ko = [], []
     for mat in list(bpy.data.materials):
@@ -180,7 +241,7 @@ def apply(gloss=False, texture_dir=None):
                         folder = os.path.join(texture_dir, cand)
                         break
             if key == "water":
-                build_water(mat.node_tree, bsdf, gloss)
+                build_water(mat.node_tree, bsdf, gloss, shore=shore, animate=animate)
             elif folder and find_texture(folder, "color"):
                 build_textured(mat.node_tree, bsdf, folder, key)
             else:

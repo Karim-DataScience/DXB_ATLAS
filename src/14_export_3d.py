@@ -17,6 +17,7 @@ import mesh3d
 import models
 import parts
 import scene_layers
+import water_depth
 from common import bbox, connect, get_logger, load_config, path, step, table_exists
 import logic
 from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_trees, scene_water, scene_water_outer
@@ -185,6 +186,14 @@ def main():
             layer_m.update(scene_layers.build_land(meshes, scene["land"], lon0, lat0))
         if "water" in scene:
             layer_m.update(scene_layers.build_water(meshes, scene["water"], lon0, lat0))
+            try:                                                       # distance au rivage cuite en image : turquoise près de la côte, bleu profond au large (blender/surfaces.py)
+                wpolys = [[outer] + list(holes) for _id, gj in scene["water"] for outer, holes in mesh3d.polygons_from_geojson(gj, lon0, lat0)]
+                arr, wmeta = water_depth.shore_map(wpolys, half_m=float(ec.get("shore_half_m", 3000.0)), res_m=float(ec.get("shore_res_m", 4.0)),
+                                                   dmax_m=float(ec.get("shore_dmax_m", 250.0)))
+                water_depth.save(arr, wmeta, path("exports", f"{cfg['area']}_water_shore.png"), path("exports", f"{cfg['area']}_water_shore.json"))
+                m["water_shore"] = {k: wmeta[k] for k in ("w", "h", "res_m", "dmax_m", "water_share")}
+            except Exception as e:                                     # noqa: BLE001  (carte facultative : l'eau garde sa couleur unie)
+                rec["warnings"].append(f"carte de rivage de l'eau non écrite : {type(e).__name__}: {str(e)[:120]}")
         if "roads" in scene:
             layer_m.update(scene_layers.build_roads(meshes, scene["roads"], lon0, lat0))
         if "trees" in scene:

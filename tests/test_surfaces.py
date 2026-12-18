@@ -161,3 +161,55 @@ def test_land_zone_materials_reuse_ground_and_path_textures_and_grass_falls_back
     assert "ShaderNodeTexImage" in kinds(beach) and "ShaderNodeTexImage" in kinds(plaza) and "ShaderNodeTexImage" not in kinds(grass)
     assert kinds(grass).count("ShaderNodeTexNoise") == 2
 
+
+
+
+class _Elements(list):
+    def new(self, pos):
+        e = types.SimpleNamespace(position=pos, color=None)
+        self.append(e)
+        return e
+
+
+def _water_with_ramp_support():
+    mat, bsdf = make_material("water")
+    nodes = mat.node_tree.nodes
+    orig = nodes.new
+
+    def new(kind):
+        n = orig(kind)
+        if kind == "ShaderNodeValToRGB":
+            n.color_ramp = types.SimpleNamespace(elements=_Elements([types.SimpleNamespace(position=0.0, color=None), types.SimpleNamespace(position=1.0, color=None)]))
+        return n
+    nodes.new = new
+    return mat, bsdf
+
+
+def test_water_without_shore_map_keeps_the_old_look_and_with_it_adds_the_depth_ramp(tmp_path):
+    mod = load([])
+    mat, bsdf = _water_with_ramp_support()
+    mod.build_water(mat.node_tree, bsdf, False)
+    kinds = [n.kind for n in mat.node_tree.nodes]
+    assert "ShaderNodeTexImage" not in kinds and "ShaderNodeValToRGB" not in kinds
+    assert not bsdf.inputs["Base Color"].links                          # couleur unie conservée
+
+    mod.bpy.data.images = types.SimpleNamespace(load=lambda p: types.SimpleNamespace(path=p, colorspace_settings=types.SimpleNamespace(name="sRGB")))
+    mat, bsdf = _water_with_ramp_support()
+    shore = {"x0": -3000.0, "y0": -3000.0, "res_m": 4.0, "w": 1500, "h": 1500, "dmax_m": 250.0, "png_path": str(tmp_path / "s.png")}
+    mod.build_water(mat.node_tree, bsdf, True, shore=shore, animate=True)    # animate : l'absence de pilotes dans la fausse API ne doit rien casser
+    nodes = mat.node_tree.nodes
+    tex = next(n for n in nodes if n.kind == "ShaderNodeTexImage")
+    ramp = next(n for n in nodes if n.kind == "ShaderNodeValToRGB")
+    assert tex.extension == "EXTEND" and tex.interpolation == "Linear" and tex.image.colorspace_settings.name == "Non-Color"
+    assert [round(e.position, 2) for e in ramp.color_ramp.elements] == [p for p, _ in mod.WATER_RAMP]
+    assert ramp.color_ramp.elements[0].color[:3] == mod.WATER_RAMP[0][1] and ramp.color_ramp.elements[-1].color[:3] == mod.WATER_RAMP[-1][1]
+    assert bsdf.inputs["Base Color"].links[0].from_socket.node is ramp
+    divs = sorted(n.inputs[1].default_value for n in nodes if n.kind == "ShaderNodeMath" and n.operation == "DIVIDE")
+    assert divs == [6000.0, 6000.0]                                      # largeur de la carte en mètres : 1500 pixels x 4 m
+
+
+def test_water_ramp_goes_from_light_turquoise_at_the_shore_to_dark_blue_offshore():
+    mod = load([])
+    near, far = mod.WATER_RAMP[0][1], mod.WATER_RAMP[-1][1]
+    assert near[1] > far[1] and near[2] > far[2] and sum(near) > 2 * sum(far)
+    assert [p for p, _ in mod.WATER_RAMP] == sorted(p for p, _ in mod.WATER_RAMP)

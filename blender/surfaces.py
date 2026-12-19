@@ -26,7 +26,7 @@ RECIPES = {
 WATER = dict(color=(0.02, 0.22, 0.30), wave=0.12, ripple=1.5, bump=0.35, rough_gloss=0.04, rough_matte=0.30)
 # Dégradé selon la distance au rivage (carte cuite par src/water_depth.py ; couleurs LINÉAIRES réglées sur les vidéos de référence : turquoise près de la côte, bleu profond au large)
 # positions = distance / dmax (dmax = 250 m par défaut) : 0 = rivage, 1 = au large.
-WATER_RAMP = ((0.00, (0.020, 0.360, 0.320)), (0.12, (0.012, 0.250, 0.300)), (0.40, (0.006, 0.120, 0.230)), (1.00, (0.003, 0.055, 0.150)))
+WATER_RAMP = ((0.00, (0.020, 0.360, 0.320)), (0.22, (0.012, 0.270, 0.300)), (0.55, (0.007, 0.150, 0.220)), (1.00, (0.003, 0.075, 0.140)))
 WATER_ANIM_SPEED = 0.025                                   # vitesse des vagues : incrément de la 4e dimension du bruit par image
 NAMES = set(RECIPES) | {"water"}
 

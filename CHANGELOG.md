@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.13.1 (en cours)
+## 0.14.0 (en cours)
+- **Eau validée au rendu** (`still_42_eau.png`) : dégradé turquoise près des côtes -> bleu profond, vagues animées, aucun avertissement à l'export (`water_shore` : 1500 x 1500, 32 % d'eau). Réglage : rampe élargie (turquoise jusqu'à ~55 m, bleu profond plus vert, moins marine) pour se rapprocher de la vidéo de référence ; `shore_dmax_m` plus grand demanderait un nouvel export.
+- **Lot 2, arbres plausibles** : `src/scatter.py` (pur, 6 tests) sème palmiers (70 %) et arbres (30 %) dans les pelouses Overture, hors bâtiments, routes (largeur + 2 m) et eau, distance minimale 9 m, graine fixe 42, plafond 12 000 ; `scene_layers.palm` / `build_scattered`.
+  Réglages `export.scatter_trees`, `scatter_min_dist_m`, `scatter_max`, `scatter_seed` dans config.yaml. Ce sont des arbres INVENTÉS (pas des données) : à ne pas présenter comme la végétation réelle d'un bien. Mesure hors base : ~2 s pour 26 000 masques. NON TESTÉ sur ta base ni dans Blender.
+
+## 0.13.1
 - **Placement mesuré sur Marina** (`--fit-report`) : rotation 0 trop fausse pour les tours rectangulaires (IoU actuel -> meilleur) : Emirates Crown 0,70 -> 0,93 (49 deg), Princess Tower 0,70 -> 0,88 (45 deg), Ocean Heights 0,70 -> 0,82 (-31 deg), Cayan 0,74 -> 0,82 (76,5 deg), Marina Crown 0,69 -> 0,80 (-38 deg).
   Tours rondes (23 Marina, Ciel, Marina 101, Torch) : IoU plat (0,40 a 0,58) quelle que soit la rotation, donc ce n'est pas un problème d'orientation (écart de taille ou de contour : le rapport d'aires corps du modèle / empreinte est maintenant affiché). Marina Pinnacle : 0,56 avec 6,5 m de décalage, suspect (mauvaise empreinte ?).
   Décalages ~0 pour presque toutes : le centrage est bon. Nouvel outil `src/models_set.py` (modifie `models.json` proprement, sauvegarde .bak).

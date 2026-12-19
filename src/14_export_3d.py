@@ -16,6 +16,7 @@ from collections import Counter
 import mesh3d
 import models
 import parts
+import scatter
 import scene_layers
 import water_depth
 from common import bbox, connect, get_logger, load_config, path, step, table_exists
@@ -202,6 +203,22 @@ def main():
         if scene.get("land"):                                          # quels sous-types / classes Overture sont retenus (les dessiner ou non dépend de scene_layers.land_kind)
             with open(path("reports", "land_used.csv"), "w", encoding="utf-8") as f:
                 f.write("id,subtype,class,kind\n" + "".join(f"{i},{st or ''},{c or ''},{scene_layers.land_kind(st, c) or ''}\n" for i, st, c, _ in scene["land"]))
+        if ec.get("scatter_trees", True) and "land" in scene:
+            try:                                                       # arbres plausibles (inventés) dans les pelouses : voir src/scatter.py
+                half, res = float(ec.get("shore_half_m", 3000.0)), 2.0
+                grass = [[o] + list(h) for _i, st, c, gj in scene["land"] if scene_layers.land_kind(st, c) == "grass" for o, h in mesh3d.polygons_from_geojson(gj, lon0, lat0)]
+                blocked = [[o] + list(h) for r in rows for o, h in mesh3d.polygons_from_geojson(r[4], lon0, lat0)]
+                for _i, cls, gj in scene.get("roads", []):
+                    for line in scene_layers.lines_from_geojson(gj, lon0, lat0):
+                        blocked += scatter.road_quads(line, scene_layers.ROAD_WIDTH_M.get(cls or "unknown", 5.0) + 2.0)
+                blocked += [[o] + list(h) for _i, gj in scene.get("water", []) for o, h in mesh3d.polygons_from_geojson(gj, lon0, lat0)]
+                n = int(round(2 * half / res))
+                free = scatter.free_mask(grass, blocked, -half, -half, res, n, n)
+                pts = scatter.scatter_points(free, -half, -half, res, float(ec.get("scatter_min_dist_m", 9.0)), int(ec.get("scatter_seed", 42)), int(ec.get("scatter_max", 12000)))
+                layer_m.update(scene_layers.build_scattered(meshes, scatter.plan_trees(pts, int(ec.get("scatter_seed", 42)))))
+                layer_m["scatter_free_m2"] = int(free.sum() * res * res)
+            except Exception as e:                                     # noqa: BLE001  (facultatif : la scène reste valide sans ces arbres)
+                rec["warnings"].append(f"arbres plausibles non ajoutés : {type(e).__name__}: {str(e)[:120]}")
         if layer_m.get("water_skipped"):
             rec["warnings"].append(f"{layer_m['water_skipped']} polygone(s) d'eau de plus de {scene_layers.MAX_POLY_VERTICES} sommets ignoré(s)")
         suffix = "" if mode == "class" else f"_{mode}"

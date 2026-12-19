@@ -95,6 +95,44 @@ def tree(x, y, height=7.0, crown_radius=2.2):
     return (trunk_v, trunk_t), (cv, ct)
 
 
+def palm(x, y, height=9.0, yaw=0.0, fronds=7):
+    """Palmier low-poly : tronc effilé à 5 pans + `fronds` palmes retombantes (lames doubles faces), ~ 40 triangles. Retourne (sommets, triangles) du tronc, puis du feuillage."""
+    n = 5
+    r0, r1, top = 0.30, 0.16, height * 0.92
+    tv = [(x + r0 * math.cos(2 * math.pi * i / n), y + r0 * math.sin(2 * math.pi * i / n), 0.0) for i in range(n)]
+    tv += [(x + r1 * math.cos(2 * math.pi * i / n), y + r1 * math.sin(2 * math.pi * i / n), top) for i in range(n)]
+    tt = []
+    for i in range(n):
+        j = (i + 1) % n
+        tt += [(i, j, n + j), (i, n + j, n + i)]
+    length, width = height * 0.42, height * 0.07
+    cv, ct = [], []
+    for k in range(fronds):
+        a = yaw + 2 * math.pi * k / fronds
+        dx, dy = math.cos(a), math.sin(a)
+        sx, sy = -dy * width, dx * width
+        b = len(cv)
+        cv += [(x, y, top), (x + dx * length * 0.55 + sx, y + dy * length * 0.55 + sy, top + 0.35), (x + dx * length, y + dy * length, top - length * 0.35),
+               (x + dx * length * 0.55 - sx, y + dy * length * 0.55 - sy, top + 0.35)]
+        ct += [(b, b + 1, b + 2), (b, b + 2, b + 3), (b, b + 2, b + 1), (b, b + 3, b + 2)]       # dessus puis dessous : visible des deux côtés
+    return (tv, tt), (cv, ct)
+
+
+def build_scattered(meshes, items):
+    """items : [{x, y, kind, height, radius, yaw}] en mètres locaux (voir scatter.plan_trees). Palmiers et arbres dans les maillages `trunk` et `tree`."""
+    trunk, crown = _mesh(meshes, "trunk"), _mesh(meshes, "tree")
+    counts = {"palm": 0, "tree": 0}
+    for it in items:
+        if it["kind"] == "palm":
+            (tv, tt), (cv, ct) = palm(it["x"], it["y"], it["height"], it["yaw"])
+        else:
+            (tv, tt), (cv, ct) = tree(it["x"], it["y"], it["height"], it["radius"])
+        trunk.add(tv, tt)
+        crown.add(cv, ct)
+        counts[it["kind"]] += 1
+    return {"scattered_palms": counts["palm"], "scattered_trees": counts["tree"]}
+
+
 def _mesh(meshes, key):
     return meshes.setdefault(key, mesh3d.Mesh())
 

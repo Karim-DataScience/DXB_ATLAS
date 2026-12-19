@@ -65,3 +65,32 @@ def test_palm_geometry_is_valid_and_build_scattered_fills_trunk_and_tree_meshes(
     meshes = {}
     out = sl.build_scattered(meshes, sc.plan_trees([(0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0)], 3))
     assert out["scattered_palms"] + out["scattered_trees"] == 4 and "trunk" in meshes and "tree" in meshes
+
+
+# ---------------------------------------------------------------- détails de routes
+def test_dash_segments_on_a_straight_road_respect_dash_gap_and_end_margin():
+    dashes = sl.dash_segments([(0, 0), (100, 0)], dash=3.0, gap=6.0, end_margin=8.0)
+    starts = [d[0][0] for d in dashes]
+    assert starts[0] == pytest.approx(8.0) and all(b - a == pytest.approx(9.0) for a, b in zip(starts, starts[1:]))
+    assert all(math.hypot(d[-1][0] - d[0][0], d[-1][1] - d[0][1]) == pytest.approx(3.0) for d in dashes)
+    assert dashes[-1][-1][0] <= 100 - 8.0 + 1e-6 and len(dashes) == 10
+    assert sl.dash_segments([(0, 0), (10, 0)]) == [] and sl.dash_segments([(0, 0)]) == []
+
+
+def test_dash_crossing_a_corner_follows_the_bend_and_keeps_its_length():
+    dashes = sl.dash_segments([(0, 0), (10, 0), (10, 10)], dash=4.0, gap=3.0, end_margin=0.0)       # le tiret de 7 à 11 m franchit le coin
+    bent = [d for d in dashes if len(d) == 3]
+    assert bent and sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(bent[0], bent[0][1:])) == pytest.approx(4.0)
+
+
+def test_build_road_details_adds_sidewalks_and_markings_only_where_plausible():
+    import json
+    line = json.dumps({"type": "LineString", "coordinates": [[55.0, 25.0], [55.002, 25.0]]})         # ~ 200 m
+    meshes = {}
+    feats = [("a", "secondary", line), ("b", "motorway", line), ("c", "service", line), ("d", "footway", line)]
+    m = sl.build_road_details(meshes, feats, 55.0, 25.0)
+    assert m["sidewalk_segments"] == 1 and m["marking_dashes"] > 10              # seule la secondaire reçoit trottoirs et tirets
+    assert "marking" in meshes and "path" in meshes
+    zs = [v[2] for v in meshes["path"].vertices] if hasattr(meshes["path"], "vertices") else [sl.Z_SIDEWALK]
+    assert all(z == pytest.approx(sl.Z_SIDEWALK) for z in zs)
+    assert sl.Z_SIDEWALK < sl.Z_PATH < sl.Z_ROAD

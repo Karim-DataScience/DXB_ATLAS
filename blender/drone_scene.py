@@ -64,6 +64,8 @@ def parse():
     ap.add_argument("--material-from", action="append", default=[], metavar="BÂTIMENT=mesh_2:mesh_3", help="diagnostic/correction : l'objet cible prend le matériau de l'objet source d'un modèle 3D (répétable)")
     ap.add_argument("--fit-report", action="store_true", help="diagnostic : IoU entre chaque modèle 3D et l'empreinte de son bâtiment, meilleure rotation et meilleur décalage")
     ap.add_argument("--static-water", action="store_true", help="eau sans vagues animées (par défaut : bruit 4D piloté par l'image)")
+    ap.add_argument("--no-traffic", action="store_true", help="sans voitures animées")
+    ap.add_argument("--cars-per-km", type=float, default=14.0, help="voitures par km et par sens (décor)")
     ap.add_argument("--no-models", action="store_true", help="ne pas placer les modèles 3D de assets/models/models.json")
     ap.add_argument("--no-surfaces", action="store_true", help="garde les aplats de couleur du sol, de l'eau, des routes et des arbres (blender/surfaces.py)")
     ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
@@ -264,6 +266,12 @@ def main():
                 print(f"Modèles 3D : {len(placed)} placé(s), {len(skipped)} ignoré(s) {skipped[:3] if skipped else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Modèles 3D non placés :", repr(e))
+    if not a.no_traffic:
+        try:
+            import traffic_scene
+            traffic_scene.build(os.path.join(ROOT, "exports", f"{a.area}_traffic.json"), a.fps, per_km=a.cars_per_km)
+        except Exception as e:                      # noqa: BLE001
+            print("Circulation non ajoutée :", repr(e))
     if a.hdri:
         a.hdri = a.hdri if os.path.isabs(a.hdri) else os.path.join(ROOT, a.hdri)     # Blender ne résout pas les chemins relatifs depuis le dossier courant
         if not os.path.exists(a.hdri):

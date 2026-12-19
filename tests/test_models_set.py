@@ -18,3 +18,12 @@ def test_set_keys_updates_named_models_removes_null_and_reports_missing():
     done, missing = ms.set_keys(m, ["A", "B", "C"], {"rotation_deg": 12.0, "fit": None})
     assert done == ["A", "B"] and missing == ["C"]
     assert m["models"][0] == {"building": "A", "file": "a", "rotation_deg": 12.0} and m["models"][1]["rotation_deg"] == 12.0
+
+
+def test_parse_assignment_shortcuts_for_mesh_lists_and_material_from():
+    assert ms.parse_assignment("hide=mesh_1,mesh_2") == ("hide", ["mesh_1", "mesh_2"])
+    assert ms.parse_assignment('hide=["mesh_1"]') == ("hide", ["mesh_1"])
+    assert ms.parse_assignment("material_from=mesh_2:mesh_3") == ("material_from", {"mesh_2": "mesh_3"})
+    assert ms.parse_assignment("material_from=mesh_2:mesh_3,mesh_5:mesh_3") == ("material_from", {"mesh_2": "mesh_3", "mesh_5": "mesh_3"})
+    with pytest.raises(ValueError):
+        ms.parse_assignment("material_from=mesh_2")

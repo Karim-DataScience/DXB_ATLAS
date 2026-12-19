@@ -3,6 +3,7 @@
   python src\\models_set.py fit=auto "Princess Tower" "Cayan Tower" "Emirates Crown"
   python src\\models_set.py rotation_deg=49.0 offset_m=[0.5,-0.5] "Emirates Crown"
   python src\\models_set.py fit=null "Cayan Tower"          # retire la clé
+  python src\\models_set.py material_from=mesh_2:mesh_3 "Princess Tower"     # hide / opaque / flip : mesh_1,mesh_2
 
 Chaque `clé=valeur` est lu comme du JSON (nombre, liste, "auto", null) ; ce qui n'est pas du JSON valide est pris comme texte. Les noms doivent exister dans le manifeste.
 """
@@ -17,12 +18,21 @@ PATH = os.path.join(ROOT, "assets", "models", "models.json")
 
 def parse_assignment(text):
     key, sep, raw = text.partition("=")
-    if not sep or not key.strip():
+    key = key.strip()
+    if not sep or not key:
         raise ValueError(f"attendu clé=valeur, reçu : {text!r}")
     try:
-        return key.strip(), json.loads(raw)
+        return key, json.loads(raw)
     except ValueError:
-        return key.strip(), raw
+        pass
+    if key in ("hide", "opaque", "flip"):                           # mesh_1,mesh_2 -> ["mesh_1", "mesh_2"] (évite les guillemets, pénibles dans PowerShell 5.1)
+        return key, [x.strip() for x in raw.split(",") if x.strip()]
+    if key == "material_from":                                      # mesh_2:mesh_3,mesh_5:mesh_3 -> {"mesh_2": "mesh_3", ...}
+        pairs = [p.partition(":") for p in raw.split(",") if p.strip()]
+        if not pairs or any(not a.strip() or not b.strip() for a, _, b in pairs):
+            raise ValueError(f"material_from attend cible:source[,cible:source], reçu : {raw!r}")
+        return key, {a.strip(): b.strip() for a, _, b in pairs}
+    return key, raw
 
 
 def set_keys(manifest, names, assignments):

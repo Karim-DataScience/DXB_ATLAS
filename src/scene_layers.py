@@ -226,6 +226,65 @@ def build_roads(meshes, features, lon0, lat0):
     return m
 
 
+SIDEWALK_CLASSES = {"primary", "secondary", "tertiary", "residential", "unclassified", "living_street"}
+SIDEWALK_WIDTH_M = 2.5
+Z_SIDEWALK = 0.15                     # sous les sentiers OSM (0.20) : un trottoir cartographié reste visible par-dessus, et sous toutes les routes (>= 0.35)
+MARK_CLASSES = {"primary", "secondary", "tertiary"}
+MARK_WIDTH_M, MARK_DASH_M, MARK_GAP_M, MARK_END_MARGIN_M, Z_MARK_OFFSET = 0.18, 3.0, 6.0, 8.0, 0.03
+
+
+def dash_segments(line, dash=MARK_DASH_M, gap=MARK_GAP_M, end_margin=MARK_END_MARGIN_M):
+    """Tirets le long d'une polyligne : liste de polylignes [(x, y), ...] de longueur `dash` espacées de `gap`, en laissant `end_margin` m libres à chaque extrémité (carrefours).
+    Un tiret qui franchit un sommet suit la courbe. Polyligne trop courte : liste vide."""
+    pts = mesh3d._clean(line)
+    if len(pts) < 2:
+        return []
+    cum = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    total = cum[-1]
+
+    def at(d):
+        for i in range(len(pts) - 1):
+            if cum[i + 1] >= d - 1e-9:
+                t = 0.0 if cum[i + 1] == cum[i] else (d - cum[i]) / (cum[i + 1] - cum[i])
+                return i, (pts[i][0] + t * (pts[i + 1][0] - pts[i][0]), pts[i][1] + t * (pts[i + 1][1] - pts[i][1]))
+        return len(pts) - 2, pts[-1]
+
+    out, d = [], end_margin
+    while d + dash <= total - end_margin + 1e-9:
+        i0, p0 = at(d)
+        i1, p1 = at(d + dash)
+        poly = [p0] + [pts[k] for k in range(i0 + 1, i1 + 1)] + [p1]
+        if len(poly) >= 2:
+            out.append(poly)
+        d += dash + gap
+    return out
+
+
+def build_road_details(meshes, features, lon0, lat0, sidewalk_m=SIDEWALK_WIDTH_M):
+    """Détails plausibles des routes (aucune donnée source : à lire comme du décor) : trottoirs de `sidewalk_m` de chaque côté des routes urbaines (dans le maillage `path`, mêmes dalles que les sentiers,
+    sous les routes et sous les sentiers cartographiés) et tirets blancs axiaux sur les routes primaires à tertiaires. features : (id, classe, GeoJSON)."""
+    m = {"sidewalk_segments": 0, "marking_dashes": 0}
+    for _id, cls, gj in features:
+        cls = cls or "unknown"
+        width = ROAD_WIDTH_M.get(cls, ROAD_WIDTH_M["unknown"])
+        for line in lines_from_geojson(gj, lon0, lat0):
+            if cls in SIDEWALK_CLASSES:
+                v, t = ribbon(line, width + 2.0 * sidewalk_m, Z_SIDEWALK)
+                if t:
+                    _mesh(meshes, "path").add(v, t)
+                    m["sidewalk_segments"] += 1
+            if cls in MARK_CLASSES:
+                z = Z_ROAD + 0.05 * ROAD_RANK.get(cls, 0) + Z_MARK_OFFSET
+                for poly in dash_segments(line):
+                    v, t = ribbon(poly, MARK_WIDTH_M, z)
+                    if t:
+                        _mesh(meshes, "marking").add(v, t)
+                        m["marking_dashes"] += 1
+    return m
+
+
 def build_trees(meshes, points, lon0, lat0, height=7.0, crown_radius=2.2):
     """points : (lon, lat). Un arbre low-poly par point."""
     trunk, crown = _mesh(meshes, "trunk"), _mesh(meshes, "tree")

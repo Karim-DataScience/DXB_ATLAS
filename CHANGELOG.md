@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.14.0 (en cours)
+## 0.15.0 (en cours)
+- **Lot 4 validé au rendu** (`still_413_lot4.png`) : tirets blancs axiaux et bords de trottoir visibles ; export : 1 205 segments de trottoir, 9 210 tirets, 180 760 triangles, GLB 37,9 Mo.
+- **Lot 5, circulation animée** : `src/traffic.py` (pur, 5 tests : voies par sens, conduite à droite, boucle, virages, plan déterministe) ; l'export écrit `exports/<zone>_traffic.json` (routes primaires à résidentielles) ; `blender/traffic_scene.py` crée jusqu'à 600 voitures (carrosserie + habitacle, 6 couleurs) déplacées à chaque image par un gestionnaire `frame_change_pre`. Options `--no-traffic`, `--cars-per-km`. DÉCOR plausible (pas du trafic réel). NON TESTÉ dans Blender 5.1.
+- Bateaux : reportés à la demande de l'utilisateur.
+- Dôme de la Princess Tower : toujours rayé sur `still_42_lot4.png` alors que `models_set material_from=mesh_2:mesh_3` a été appliqué ; à vérifier (ligne « material: mesh_2 <- mesh_3 » au rendu, clé présente dans models.json, ordre des images copiées).
+
+## 0.14.1
+- **Lot 2 validé au rendu** : 5 674 palmiers + 2 459 arbres sur 893 160 m² de pelouse libre, aucun avertissement ; GLB 11,9 -> 34,6 Mo. Eau : dégradé turquoise étendu, proche de la référence.
+- **Placement** : `fit=auto` appliqué à 5 tours ; rapport d'aires corps du modèle / empreinte : Princess 1,12, Cayan 0,88, Emirates Crown 1,07, Marina Crown 1,25, Ocean Heights 1,19 (tailles cohérentes à ~25 % près). Valeurs à figer : voir la sortie `fit ... a figer`.
+- **Lot 4 (routes), premier incrément** : `scene_layers.build_road_details` ajoute des trottoirs de 2,5 m de chaque côté des routes urbaines (maillage `path`, z 0,15 : sous les sentiers OSM et sous les routes) et des tirets blancs axiaux (3 m / 6 m, 8 m libres aux extrémités) sur les routes primaires à tertiaires (maillage `marking`). DÉCOR plausible, pas des données ; désactivable (`export.road_details: false`, `export.sidewalk_m`). 5 tests.
+- `models_set.py` : raccourcis `hide=mesh_1,mesh_2`, `flip=`, `opaque=`, `material_from=mesh_2:mesh_3` (sans guillemets).
+- Le dôme de la Princess Tower est de nouveau rayé sur `still_42_lot2` : le correctif `material_from` n'avait pas été écrit dans `models.json` (il ne vivait que dans la ligne de commande).
+
+## 0.14.0
 - **Eau validée au rendu** (`still_42_eau.png`) : dégradé turquoise près des côtes -> bleu profond, vagues animées, aucun avertissement à l'export (`water_shore` : 1500 x 1500, 32 % d'eau). Réglage : rampe élargie (turquoise jusqu'à ~55 m, bleu profond plus vert, moins marine) pour se rapprocher de la vidéo de référence ; `shore_dmax_m` plus grand demanderait un nouvel export.
 - **Lot 2, arbres plausibles** : `src/scatter.py` (pur, 6 tests) sème palmiers (70 %) et arbres (30 %) dans les pelouses Overture, hors bâtiments, routes (largeur + 2 m) et eau, distance minimale 9 m, graine fixe 42, plafond 12 000 ; `scene_layers.palm` / `build_scattered`.
   Réglages `export.scatter_trees`, `scatter_min_dist_m`, `scatter_max`, `scatter_seed` dans config.yaml. Ce sont des arbres INVENTÉS (pas des données) : à ne pas présenter comme la végétation réelle d'un bien. Mesure hors base : ~2 s pour 26 000 masques. NON TESTÉ sur ta base ni dans Blender.

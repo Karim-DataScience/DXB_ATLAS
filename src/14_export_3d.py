@@ -197,6 +197,16 @@ def main():
                 rec["warnings"].append(f"carte de rivage de l'eau non écrite : {type(e).__name__}: {str(e)[:120]}")
         if "roads" in scene:
             layer_m.update(scene_layers.build_roads(meshes, scene["roads"], lon0, lat0))
+            try:                                                       # polylignes des routes pour les voitures animées (blender/traffic_scene.py)
+                tcls = {"primary", "secondary", "tertiary", "residential", "unclassified"}
+                tl = [[[round(x, 1), round(y, 1)] for x, y in line] for _i, c, gj in scene["roads"] if (c or "") in tcls for line in scene_layers.lines_from_geojson(gj, lon0, lat0)]
+                with open(path("exports", f"{cfg['area']}_traffic.json"), "w", encoding="utf-8") as f:
+                    json.dump({"center_lonlat": [lon0, lat0], "lines": tl}, f)
+                layer_m["traffic_lines"] = len(tl)
+            except Exception as e:                                     # noqa: BLE001
+                rec["warnings"].append(f"routes de circulation non écrites : {type(e).__name__}: {str(e)[:120]}")
+            if ec.get("road_details", True):                           # trottoirs et tirets axiaux plausibles (décor, pas des données) : voir scene_layers.build_road_details
+                layer_m.update(scene_layers.build_road_details(meshes, scene["roads"], lon0, lat0, float(ec.get("sidewalk_m", scene_layers.SIDEWALK_WIDTH_M))))
         if "trees" in scene:
             layer_m.update(scene_layers.build_trees(meshes, scene["trees"], lon0, lat0))
         m["triangles"] = sum(x.n_tris for x in meshes.values())

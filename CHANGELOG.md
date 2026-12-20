@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.15.0 (en cours)
+## 0.15.1 (en cours)
+- **Dôme corrigé et vérifié** : `frame_0001` et `frame_0026` montrent le dôme en panneaux de verre bleu (`material_from` actif depuis `models.json` ; le `still_42_lot4` montrant des rayures était périmé).
+- **Séquence de 4 s (120 images, EEVEE, 1080p)** : 10,2 min trois fois de suite (reproductible), soit ~5,1 s par image ; 600 voitures créées (« Circulation : 600 voitures sur 537 routes ») ; à confirmer à l'œil dans la vidéo que les voitures bougent. 20 s de vidéo = 600 images = ~51 min en EEVEE.
+- **Marques réelles dans le modèle de la Princess Tower** : texture `stores.jpg` (mesh_9) avec des enseignes de marques (SEPHORA, « FOOD & GROCERIES »), vue sur `frame_0120` : à masquer avant toute publication (`hide=mesh_9`, vérifier aussi `mesh_1` = `logo.jpg`).
+- Plan final trop sombre (`frame_0120`) : `--exposure-end` ajoute une rampe d'exposition sur la séquence.
+- Six Senses Residences : hauteur 84 m (état actuel) par correction manuelle `labels\height_overrides.csv` (valeur par défaut proposée, décision éditoriale à confirmer).
+
+## 0.15.0
 - **Lot 4 validé au rendu** (`still_413_lot4.png`) : tirets blancs axiaux et bords de trottoir visibles ; export : 1 205 segments de trottoir, 9 210 tirets, 180 760 triangles, GLB 37,9 Mo.
 - **Lot 5, circulation animée** : `src/traffic.py` (pur, 5 tests : voies par sens, conduite à droite, boucle, virages, plan déterministe) ; l'export écrit `exports/<zone>_traffic.json` (routes primaires à résidentielles) ; `blender/traffic_scene.py` crée jusqu'à 600 voitures (carrosserie + habitacle, 6 couleurs) déplacées à chaque image par un gestionnaire `frame_change_pre`. Options `--no-traffic`, `--cars-per-km`. DÉCOR plausible (pas du trafic réel). NON TESTÉ dans Blender 5.1.
 - Bateaux : reportés à la demande de l'utilisateur.

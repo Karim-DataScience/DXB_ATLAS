@@ -64,6 +64,7 @@ def parse():
     ap.add_argument("--material-from", action="append", default=[], metavar="BÂTIMENT=mesh_2:mesh_3", help="diagnostic/correction : l'objet cible prend le matériau de l'objet source d'un modèle 3D (répétable)")
     ap.add_argument("--fit-report", action="store_true", help="diagnostic : IoU entre chaque modèle 3D et l'empreinte de son bâtiment, meilleure rotation et meilleur décalage")
     ap.add_argument("--static-water", action="store_true", help="eau sans vagues animées (par défaut : bruit 4D piloté par l'image)")
+    ap.add_argument("--exposure-end", type=float, default=None, help="exposition finale : rampe linéaire de --exposure (image 1) à cette valeur (dernière image) ; utile pour les descentes qui finissent à l'ombre des tours")
     ap.add_argument("--no-traffic", action="store_true", help="sans voitures animées")
     ap.add_argument("--cars-per-km", type=float, default=14.0, help="voitures par km et par sens (décor)")
     ap.add_argument("--no-models", action="store_true", help="ne pas placer les modèles 3D de assets/models/models.json")
@@ -290,6 +291,15 @@ def main():
 
     r = rad + a.margin
     n = dronepath.frames(a.duration, a.fps)
+    if a.exposure_end is not None:
+        try:                                                    # rampe d'exposition (images clés AgX) : le sol entre les tours est bien plus sombre que le ciel
+            scene.view_settings.exposure = a.exposure
+            scene.view_settings.keyframe_insert(data_path="exposure", frame=1)
+            scene.view_settings.exposure = a.exposure_end
+            scene.view_settings.keyframe_insert(data_path="exposure", frame=max(n, 2))
+            print(f"Exposition animée : {a.exposure:+.1f} -> {a.exposure_end:+.1f}")
+        except Exception as e:                      # noqa: BLE001
+            print("Exposition animée non appliquée :", repr(e))
     if a.shot == "travelling":
         pts = dronepath.travelling(wp, n, ease=not a.no_ease)
         hits = dronepath.collisions(pts, index)

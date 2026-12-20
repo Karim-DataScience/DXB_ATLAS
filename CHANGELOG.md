@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.15.1 (en cours)
+## 0.15.2 (en cours)
+- **Rampe d'exposition validée** (`frame_0120_expo.png`) : fin de descente nettement plus claire ; la suppression de `mesh_9` a retiré les enseignes SEPHORA / FOOD & GROCERIES (ouverture vide à la place de la vitrine). `mesh_1` masqué aussi.
+- **Vidéo de test faussée** : `ffmpeg` a collé les 600 `frame_*.png` du dossier, dont 480 anciennes (rendu du 14 décembre, sans voitures) derrière les 120 nouvelles. `drone_scene.py --render` supprime maintenant les images de numéro supérieur à la durée demandée ; `ffmpeg -frames:v N` pour limiter.
+- **Correction manuelle de Six Senses non appliquée** : ma ligne CSV contenait une virgule dans la note (« (OSM), pas la hauteur prévue ») -> « trop de colonnes », `height_overrides_applied: 0`, 516 m toujours affichés. Note sans virgule à écrire.
+- Coupure réseau pendant le `run` : étape 04 `degraded` (Panoramax injoignable, sans couverture dans la zone : sans conséquence) ; `git push` de la branche à refaire (le tag `v0.15.0` est parti).
+
+## 0.15.1
 - **Dôme corrigé et vérifié** : `frame_0001` et `frame_0026` montrent le dôme en panneaux de verre bleu (`material_from` actif depuis `models.json` ; le `still_42_lot4` montrant des rayures était périmé).
 - **Séquence de 4 s (120 images, EEVEE, 1080p)** : 10,2 min trois fois de suite (reproductible), soit ~5,1 s par image ; 600 voitures créées (« Circulation : 600 voitures sur 537 routes ») ; à confirmer à l'œil dans la vidéo que les voitures bougent. 20 s de vidéo = 600 images = ~51 min en EEVEE.
 - **Marques réelles dans le modèle de la Princess Tower** : texture `stores.jpg` (mesh_9) avec des enseignes de marques (SEPHORA, « FOOD & GROCERIES »), vue sur `frame_0120` : à masquer avant toute publication (`hide=mesh_9`, vérifier aussi `mesh_1` = `logo.jpg`).

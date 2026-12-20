@@ -351,6 +351,13 @@ def main():
         bpy.ops.render.render(write_still=True)
         print("Image :", scene.render.filepath)
     elif a.render or a.preview:
+        import glob
+        import re
+        stale = [f for f in glob.glob(os.path.join(out_dir, "frame_*.png")) if (m := re.search(r"frame_(\d+)\.png$", f)) and int(m.group(1)) > n]
+        for f in stale:                                         # anciennes images d'un rendu plus long : sinon ffmpeg les colle derrière la nouvelle séquence
+            os.remove(f)
+        if stale:
+            print(f"Anciennes images supprimées (numéro > {n}) : {len(stale)}")
         bpy.ops.render.render(animation=True)
 
 

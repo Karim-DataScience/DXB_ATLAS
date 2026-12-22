@@ -45,3 +45,16 @@ def test_connect_uses_a_separate_database_for_areas_listed_in_area_db(tmp_path, 
     common.connect({**base, "area": "downtown_bay"})
     common.connect({k: v for k, v in base.items() if k != "area_db"})
     assert [p.split("\\")[-1].split("/")[-1] for p in seen] == ["a.duckdb", "b.duckdb", "a.duckdb"]
+
+
+def test_pick_name_expr_prefers_english_and_falls_back(tmp_path):
+    import duckdb
+    import common
+    con = duckdb.connect()
+    with_en = tmp_path / "a.parquet"
+    con.execute(f"COPY (SELECT {{'primary': 'برج خليفة', 'common': MAP {{'en': 'Burj Khalifa', 'ar': 'برج خليفة'}}}} AS names) TO '{with_en}' (FORMAT PARQUET)")
+    only_primary = tmp_path / "b.parquet"
+    con.execute(f"COPY (SELECT {{'primary': 'Some Tower'}} AS names) TO '{only_primary}' (FORMAT PARQUET)")
+    e1, e2 = common.pick_name_expr(con, str(with_en)), common.pick_name_expr(con, str(only_primary))
+    assert "common" in e1 and con.execute(f"SELECT {e1} FROM read_parquet('{with_en}')").fetchone()[0] == "Burj Khalifa"
+    assert e2 == "names.primary" and con.execute(f"SELECT {e2} FROM read_parquet('{only_primary}')").fetchone()[0] == "Some Tower"

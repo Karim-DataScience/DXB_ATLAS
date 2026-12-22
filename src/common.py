@@ -195,3 +195,18 @@ def git_commit():
                               text=True, timeout=5).stdout.strip() or None
     except Exception:  # noqa: BLE001
         return None
+
+
+NAME_EXPRS = ("coalesce(names.common['en'], names.primary)", "coalesce(element_at(names.common, 'en')[1], names.primary)", "names.primary")
+
+
+def pick_name_expr(con, parquet):
+    """Expression SQL du nom d'un bâtiment Overture : l'anglais (`names.common['en']`) s'il existe, sinon le nom principal. Overture met souvent le nom arabe en `primary` :
+    sans cela « Burj Khalifa » est introuvable dans l'index. Essaie chaque forme sur le fichier réel et garde la première qui s'exécute."""
+    for expr in NAME_EXPRS:
+        try:
+            con.execute(f"SELECT {expr} FROM read_parquet('{parquet}') LIMIT 1").fetchall()
+            return expr
+        except Exception:  # noqa: BLE001  (colonne ou type absent : forme suivante)
+            continue
+    return NAME_EXPRS[-1]

@@ -10,6 +10,7 @@ Les embeddings sont mis en cache (data/media/emb_*.npz), y compris ceux des imag
 """
 import argparse
 import csv
+import gc
 import json
 import os
 import re
@@ -204,7 +205,7 @@ def main():
         rec["metrics"]["embeddings_cached"] = len(jobs) - len(need)
         bs = v["batch_size"]
         with torch.no_grad():
-            for i in range(0, len(need), bs):
+            for bi, i in enumerate(range(0, len(need), bs)):
                 keys, imgs = [], []
                 for key in need[i:i + bs]:
                     pid, box = jobs[key]
@@ -220,6 +221,10 @@ def main():
                 emb = model(**inp).image_embeds.float().cpu().numpy()
                 for key, e in zip(keys, emb):
                     cache[key] = e.astype(np.float16)
+                del imgs, inp, emb
+                if bi % 50 == 49:                                   # cache sauvegardé régulièrement : un plantage (mémoire) ne fait plus perdre des heures de calcul
+                    save_cache(cpath, cache)
+                    gc.collect()
             if need:
                 save_cache(cpath, cache)
             inp = proc(text=flat, images=[Image.new("RGB", (224, 224))], return_tensors="pt", padding=True).to(device)

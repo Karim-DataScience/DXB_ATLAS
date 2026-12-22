@@ -35,6 +35,7 @@ def show_status(n=15):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", help="liste séparée par des virgules")
+    ap.add_argument("--skip", help="étapes à ignorer, séparées par des virgules (ex. 11_vision_classify : inutile tant que ses prédictions ne passent pas le seuil de 0,70)")
     ap.add_argument("--area")
     ap.add_argument("--status", action="store_true")
     a = ap.parse_args()
@@ -43,6 +44,12 @@ def main():
     if a.area:
         os.environ["ATLAS_AREA"] = a.area
     todo = a.steps.split(",") if a.steps else STEPS
+    if a.skip:
+        skipped = [x.strip() for x in a.skip.split(",") if x.strip()]
+        bad = [x for x in skipped if x not in STEPS]
+        if bad:
+            sys.exit(f"--skip : étapes inconnues {bad}. Disponibles : {STEPS}")
+        todo = [x for x in todo if x not in skipped]
     unknown = [s for s in todo if s not in STEPS]
     if unknown:
         sys.exit(f"Étapes inconnues : {unknown}. Disponibles : {STEPS}")

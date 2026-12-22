@@ -102,7 +102,7 @@ ml:
 export:
   default_height: 6.0      # m, bâtiments sans aucune hauteur (comptés dans les métriques, colorés « defaut » en mode source)
   min_height: 3.0          # m, plancher (les hauteurs plus basses sont relevées)
-  max_height: 600.0        # m, plafond de sécurité
+  max_height: 850.0        # m, plafond de sécurité (Burj Khalifa : 828 m ; une hauteur plus grande est une erreur)
   color_by: class          # class | source (origine de la hauteur : osm_overture / dewa / gba / defaut)
   obj: true                # écrire aussi .obj + .mtl
   suspect_height: 450.0    # m : au-dessus (hors chantier : hauteur prévue légitime), avertissement + reports/tallest.csv

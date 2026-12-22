@@ -1,7 +1,7 @@
 """Étape 2 : fusionne Overture + OSM dans DuckDB, déduplique, calcule l'aire, classe par règles."""
 import os
 
-from common import connect, geom_from_parquet_expr, load_config, path, step
+from common import connect, geom_from_parquet_expr, load_config, path, pick_name_expr, step
 from logic import add_area, apply_human_labels, classify_buildings, enrich_from_osm
 
 
@@ -24,10 +24,12 @@ def main():
                        DROP TABLE IF EXISTS water; DROP TABLE IF EXISTS building_parts; DROP TABLE IF EXISTS land_areas;""")
 
         g = geom_from_parquet_expr(con, ov_b)
+        name_expr = pick_name_expr(con, ov_b)
+        rec["metrics"]["name_expr"] = name_expr
         con.execute(f"""
         CREATE TABLE buildings AS
         SELECT id AS id, 'overture' AS source, id AS source_id,
-               class AS raw_class, subtype AS raw_subtype, height, num_floors, names.primary AS name,
+               class AS raw_class, subtype AS raw_subtype, height, num_floors, {name_expr} AS name,
                {g} AS geom
         FROM read_parquet('{ov_b}');""")
         rec["metrics"]["overture_buildings"] = con.execute("SELECT count(*) FROM buildings").fetchone()[0]

@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.16.0 (en cours)
+## 0.16.1 (en cours)
+- **Première exécution de `downtown_bay`** (25 min) : 14 449 bâtiments (Overture), 14 367 exportés, GLB 71,7 Mo, 475 535 triangles, 7 984 palmiers + 3 372 arbres plantés, 4 035 routes pour la circulation, 20 381 tirets ; hauteurs : DEWA 9 018, OSM/Overture 1 051, GBA 2 552, défaut 1 725. 76 % de classes « inconnu ».
+- **Étape 11 (vision) : `MemoryError` après 19 min** (18 482 photos pour 4 636 bâtiments) ; ses prédictions ne sont de toute façon pas appliquées (seuil 0,70). Corrections : sauvegarde du cache d'embeddings toutes les 50 lots + libération mémoire ; nouvelle option `run_pipeline.py --skip 11_vision_classify` (étapes inconnues refusées).
+- **Burj Khalifa plafonné à 600 m** (réel : 828 m) par `export.max_height: 600` -> 850. Deux autres hauteurs suspectes à vérifier dans `reports\tallest.csv` : « Paramount Hotel Midtown » 600 m et « Al Fattan Currency House » 402 m (Wikidata).
+- **Noms arabes** : l'index contenait `names.primary` (arabe pour Burj Khalifa) : introuvable avec `--tower "Burj Khalifa"`. `common.pick_name_expr` choisit `names.common['en']` si présent, sinon le nom principal (essaie chaque forme sur le fichier réel ; test avec un vrai Parquet).
+- Avertissements attendus et sans gravité : modèles de la Marina « absents des bâtiments nommés » (autre zone) ; correction de hauteur Six Senses « sans bâtiment » (propre à la Marina).
+
+## 0.16.0
 - **Cycles (3 images fixes)** : les `cy_N` sont les rendus Cycles eux-mêmes. Plan haut : peu de différence avec EEVEE ; plan moyen : ombres douces et verre transparent nets ; fin au sol : trop sombre (arche noire) avec `--exposure-end 0.4` : essayer 1,3. 20 s / 11 s / 11 s par image fixe (démarrage de Blender inclus).
 - **Plan de production par biens** : `src/properties_plan.py` (pur, 3 tests) lit l'export du scraping Stake et regroupe les biens par zone et par immeuble. Sur les 35 premiers biens : 60 % dispersés dans 17 quartiers ; Downtown + Business Bay + DIFC + City Walk = 9 biens dont 6 actifs ; Marina = 5 biens dont 1 seul actif ; The Bridge (Sports City) = 3 biens dans un seul immeuble. Actif = statut différent de « Sorti ».
 - **Zone `downtown_bay`** (config.yaml, ~5,6 x 5,6 km, bornes approximatives à vérifier sur carte) + `area_db` : une base DuckDB par zone (`data/dubai_atlas_downtown_bay.duckdb`) pour qu'un run n'écrase pas la Marina. `common.connect` lit `area_db` (1 test).

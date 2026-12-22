@@ -27,3 +27,21 @@ def test_unknown_area_raises(monkeypatch):
         assert "atlantide" in str(e)
     else:
         raise AssertionError("KeyError attendu")
+
+
+def test_connect_uses_a_separate_database_for_areas_listed_in_area_db(tmp_path, monkeypatch):
+    import duckdb
+    import common
+    seen = []
+
+    class Con:
+        def execute(self, *_a):
+            return self
+
+    monkeypatch.setattr(common, "path", lambda *p: str(tmp_path / p[-1]))
+    monkeypatch.setattr(duckdb, "connect", lambda p: seen.append(p) or Con())
+    base = {"db_path": "data/a.duckdb", "area": "pilot_marina", "areas": {"pilot_marina": {}, "downtown_bay": {}}, "area_db": {"downtown_bay": "data/b.duckdb"}}
+    common.connect(base)
+    common.connect({**base, "area": "downtown_bay"})
+    common.connect({k: v for k, v in base.items() if k != "area_db"})
+    assert [p.split("\\")[-1].split("/")[-1] for p in seen] == ["a.duckdb", "b.duckdb", "a.duckdb"]

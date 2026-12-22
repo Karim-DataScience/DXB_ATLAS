@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.15.2 (en cours)
+## 0.16.0 (en cours)
+- **Cycles (3 images fixes)** : les `cy_N` sont les rendus Cycles eux-mêmes. Plan haut : peu de différence avec EEVEE ; plan moyen : ombres douces et verre transparent nets ; fin au sol : trop sombre (arche noire) avec `--exposure-end 0.4` : essayer 1,3. 20 s / 11 s / 11 s par image fixe (démarrage de Blender inclus).
+- **Plan de production par biens** : `src/properties_plan.py` (pur, 3 tests) lit l'export du scraping Stake et regroupe les biens par zone et par immeuble. Sur les 35 premiers biens : 60 % dispersés dans 17 quartiers ; Downtown + Business Bay + DIFC + City Walk = 9 biens dont 6 actifs ; Marina = 5 biens dont 1 seul actif ; The Bridge (Sports City) = 3 biens dans un seul immeuble. Actif = statut différent de « Sorti ».
+- **Zone `downtown_bay`** (config.yaml, ~5,6 x 5,6 km, bornes approximatives à vérifier sur carte) + `area_db` : une base DuckDB par zone (`data/dubai_atlas_downtown_bay.duckdb`) pour qu'un run n'écrase pas la Marina. `common.connect` lit `area_db` (1 test).
+- Rappel : l'usage « non commercial » déclaré doit être confirmé pour des vidéos promotionnelles (GBA CC BY-NC fournit encore 269 hauteurs).
+
+## 0.15.2
 - **Rampe d'exposition validée** (`frame_0120_expo.png`) : fin de descente nettement plus claire ; la suppression de `mesh_9` a retiré les enseignes SEPHORA / FOOD & GROCERIES (ouverture vide à la place de la vitrine). `mesh_1` masqué aussi.
 - **Vidéo de test faussée** : `ffmpeg` a collé les 600 `frame_*.png` du dossier, dont 480 anciennes (rendu du 14 décembre, sans voitures) derrière les 120 nouvelles. `drone_scene.py --render` supprime maintenant les images de numéro supérieur à la durée demandée ; `ffmpeg -frames:v N` pour limiter.
 - **Correction manuelle de Six Senses non appliquée** : ma ligne CSV contenait une virgule dans la note (« (OSM), pas la hauteur prévue ») -> « trop de colonnes », `height_overrides_applied: 0`, 516 m toujours affichés. Note sans virgule à écrire.

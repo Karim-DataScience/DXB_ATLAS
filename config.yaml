@@ -6,7 +6,12 @@ area: "pilot_marina"
 areas:
   pilot_marina:   {west: 55.125, south: 25.065, east: 55.160, north: 25.100}   # Dubai Marina / JBR
   pilot_downtown: {west: 55.260, south: 25.185, east: 55.290, north: 25.205}   # Downtown / Burj Khalifa
+  downtown_bay:   {west: 55.245, south: 25.170, east: 55.300, north: 25.220}   # Downtown + Business Bay + DIFC + City Walk (~5,6 x 5,6 km) : approximatif, à ajuster sur une carte
   dubai:          {west: 54.900, south: 24.750, east: 55.650, north: 25.400}   # emprise large
+
+# Base DuckDB par zone (facultatif) : évite qu'un run d'une autre zone écrase les tables de la Marina. Zone absente = db_path.
+area_db:
+  downtown_bay: "data/dubai_atlas_downtown_bay.duckdb"
 
 media:
   link_max_distance_m: 250     # les tours se voient de loin ; plus grand = plus de fausses liaisons (arbres, voitures)

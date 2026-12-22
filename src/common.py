@@ -172,7 +172,7 @@ def step(name):
 # ---------------------------------------------------------------- base de données
 def connect(cfg=None):
     cfg = cfg or load_config()
-    con = duckdb.connect(path(cfg["db_path"]))
+    con = duckdb.connect(path((cfg.get("area_db") or {}).get(cfg["area"], cfg["db_path"])))
     con.execute("INSTALL spatial; LOAD spatial;")
     return con
 

@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.16.1 (en cours)
+## 0.16.2 (en cours)
+- **Passation réécrite** (`docs/HANDOFF.md`, état 0.16.1) pour reprendre dans une nouvelle conversation : message à coller, état, décisions, pièges, questions ouvertes, étapes, commandes, archivage. Ancienne version conservée : `docs/HANDOFF_0.11.0.md`.
+- Premier rendu de `downtown_bay` (`dt_still_42.png`) : la zone se rend (Creek, canal de Business Bay, quartiers bas) ; une dalle très haute (~600 m) domine l'image et la cible n'est pas confirmée (noms anglais seulement en 0.16.1) ; hauteurs suspectes à vérifier dans `reports\tallest.csv`.
+
+## 0.16.1
 - **Première exécution de `downtown_bay`** (25 min) : 14 449 bâtiments (Overture), 14 367 exportés, GLB 71,7 Mo, 475 535 triangles, 7 984 palmiers + 3 372 arbres plantés, 4 035 routes pour la circulation, 20 381 tirets ; hauteurs : DEWA 9 018, OSM/Overture 1 051, GBA 2 552, défaut 1 725. 76 % de classes « inconnu ».
 - **Étape 11 (vision) : `MemoryError` après 19 min** (18 482 photos pour 4 636 bâtiments) ; ses prédictions ne sont de toute façon pas appliquées (seuil 0,70). Corrections : sauvegarde du cache d'embeddings toutes les 50 lots + libération mémoire ; nouvelle option `run_pipeline.py --skip 11_vision_classify` (étapes inconnues refusées).
 - **Burj Khalifa plafonné à 600 m** (réel : 828 m) par `export.max_height: 600` -> 850. Deux autres hauteurs suspectes à vérifier dans `reports\tallest.csv` : « Paramount Hotel Midtown » 600 m et « Al Fattan Currency House » 402 m (Wikidata).

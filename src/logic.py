@@ -102,6 +102,44 @@ def link_photos(con, crs, max_d, min_d):
     return con.execute("SELECT count(*) FROM photo_building").fetchone()[0]
 
 
+def wikidata_query(b):
+    """Requête SPARQL des bâtiments de la boîte `b`. La hauteur est la valeur NORMALISÉE en mètres (psn:), de meilleur rang.
+
+    `wdt:P2048` rendait le nombre brut sans son unité : une hauteur saisie en pieds était lue comme des mètres.
+    """
+    return f"""
+    SELECT ?item ?itemLabel ?loc ?h ?img ?typeLabel WHERE {{
+      SERVICE wikibase:box {{ ?item wdt:P625 ?loc .
+        bd:serviceParam wikibase:cornerSouthWest "Point({b['west']} {b['south']})"^^geo:wktLiteral ;
+                        wikibase:cornerNorthEast "Point({b['east']} {b['north']})"^^geo:wktLiteral . }}
+      ?item wdt:P31/wdt:P279* wd:Q41176 .
+      OPTIONAL {{ ?item p:P2048 ?st . ?st a wikibase:BestRank ; psn:P2048/wikibase:quantityAmount ?h . }}
+      OPTIONAL {{ ?item wdt:P18 ?img }} OPTIONAL {{ ?item wdt:P31 ?type }}
+      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,fr,ar". }}
+    }}"""
+
+
+def wikidata_rows(bindings):
+    """Résultats SPARQL -> une ligne (qid, label, lon, lat, hauteur_m, image, type) par élément, triées par qid.
+
+    Un élément revient sur plusieurs lignes (plusieurs hauteurs, images, types) : hauteur la plus grande, première image
+    et premier type par ordre alphabétique, pour que deux runs donnent le même résultat.
+    """
+    found = {}
+    for x in bindings:
+        qid = x["item"]["value"].rsplit("/", 1)[-1]
+        e = found.setdefault(qid, {"label": set(), "loc": set(), "h": set(), "img": set(), "typeLabel": set()})
+        for key, var in (("label", "itemLabel"), ("loc", "loc"), ("h", "h"), ("img", "img"), ("typeLabel", "typeLabel")):
+            if var in x:
+                e[key].add(x[var]["value"])
+    rows = []
+    for qid, e in sorted(found.items()):
+        lon, lat = min(e["loc"]).replace("Point(", "").replace(")", "").split()
+        rows.append((qid, min(e["label"], default=None), float(lon), float(lat), max(map(float, e["h"]), default=None),
+                     min(e["img"], default=None), min(e["typeLabel"], default=None)))
+    return rows
+
+
 def link_landmarks(con, crs, radius):
     """Monument Wikidata -> bâtiment le plus proche ; enrichit nom, hauteur, confiance.
 

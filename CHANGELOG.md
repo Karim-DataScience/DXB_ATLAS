@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.16.2 (en cours)
+## 0.16.2
+- **Hauteurs Wikidata lues sans leur unité** : `wdt:P2048` rendait le nombre brut, donc des pieds lus comme des mètres. « Paramount Hotel Midtown » sortait à 850 m (plafond) ; hauteur publiée par le CTBUH : 258 m (846 pieds). La requête demande maintenant la valeur normalisée en mètres (`psn:P2048`, meilleur rang) ; plusieurs valeurs : la plus grande, de façon déterministe. `logic.wikidata_query` / `logic.wikidata_rows`, 2 tests. NON TESTÉ contre le serveur Wikidata.
+- Il faut relancer tout le pipeline (l'étape 03 repart des sources) : l'étape 05 seule garderait l'ancienne hauteur si la nouvelle manque.
+- `pyproject.toml` : version 0.11.0 -> 0.16.2.
 - **Passation réécrite** (`docs/HANDOFF.md`, état 0.16.1) pour reprendre dans une nouvelle conversation : message à coller, état, décisions, pièges, questions ouvertes, étapes, commandes, archivage. Ancienne version conservée : `docs/HANDOFF_0.11.0.md`.
 - Premier rendu de `downtown_bay` (`dt_still_42.png`) : la zone se rend (Creek, canal de Business Bay, quartiers bas) ; une dalle très haute (~600 m) domine l'image et la cible n'est pas confirmée (noms anglais seulement en 0.16.1) ; hauteurs suspectes à vérifier dans `reports\tallest.csv`.
 

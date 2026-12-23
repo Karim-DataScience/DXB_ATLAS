@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import mvt
 from common import bbox, connect, get_logger, http, load_config, now, step
+from logic import wikidata_query, wikidata_rows
 
 log = get_logger("04_harvest_media")
 S = http()                      # session du thread principal (Panoramax, Wikidata)
@@ -251,25 +252,10 @@ def panoramax(con, b, rec):
 
 # ------------------------------------------------------------------ Wikidata
 def wikidata(con, b):
-    q = f"""
-    SELECT ?item ?itemLabel ?loc ?h ?img ?typeLabel WHERE {{
-      SERVICE wikibase:box {{ ?item wdt:P625 ?loc .
-        bd:serviceParam wikibase:cornerSouthWest "Point({b['west']} {b['south']})"^^geo:wktLiteral ;
-                        wikibase:cornerNorthEast "Point({b['east']} {b['north']})"^^geo:wktLiteral . }}
-      ?item wdt:P31/wdt:P279* wd:Q41176 .
-      OPTIONAL {{ ?item wdt:P2048 ?h }} OPTIONAL {{ ?item wdt:P18 ?img }} OPTIONAL {{ ?item wdt:P31 ?type }}
-      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,fr,ar". }}
-    }}"""
-    r = S.get("https://query.wikidata.org/sparql", params={"query": q, "format": "json"}, timeout=120)
+    r = S.get("https://query.wikidata.org/sparql", params={"query": wikidata_query(b), "format": "json"}, timeout=120)
     r.raise_for_status()
-    rows = {}
-    for x in r.json()["results"]["bindings"]:
-        qid = x["item"]["value"].rsplit("/", 1)[-1]
-        c = x["loc"]["value"].replace("Point(", "").replace(")", "").split()
-        rows[qid] = (qid, x.get("itemLabel", {}).get("value"), float(c[0]), float(c[1]),
-                     float(x["h"]["value"]) if "h" in x else None,
-                     x.get("img", {}).get("value"), x.get("typeLabel", {}).get("value"))
-    con.executemany("INSERT OR REPLACE INTO landmarks VALUES (?,?,?,?,?,?,?)", list(rows.values()))
+    rows = wikidata_rows(r.json()["results"]["bindings"])
+    con.executemany("INSERT OR REPLACE INTO landmarks VALUES (?,?,?,?,?,?,?)", rows)
     return len(rows)
 
 

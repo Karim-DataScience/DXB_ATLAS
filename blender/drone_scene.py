@@ -40,6 +40,7 @@ def parse():
     ap.add_argument("--turns", type=float, default=1.5)
     ap.add_argument("--margin", type=float, default=60.0, help="distance (m) entre la façade et le drone")
     ap.add_argument("--top-over", type=float, default=40.0, help="départ au-dessus de la cime (m)")
+    ap.add_argument("--aim-height", type=float, default=0.0, help="spirale : hauteur maximale visée (m) ; 0 = la cime. Utile sous une longue flèche, ex. 680 pour Burj Khalifa")
     ap.add_argument("--end-height", type=float, default=4.0, help="altitude d'arrivée au sol (m)")
     ap.add_argument("--sun", type=float, default=2.5, help="intensité du soleil (le rendu du 8 décembre, à 4,0, était délavé)")
     ap.add_argument("--exposure", type=float, default=-0.8, help="exposition en EV (négatif = plus sombre)")
@@ -324,7 +325,7 @@ def main():
         frame = i + 1
         cam.location = p
         cam.keyframe_insert("location", frame=frame)
-        target.location = dronepath.look_ahead(pts, i, a.look_ahead, a.pitch) if a.shot == "travelling" else dronepath.look_target(p, cx, cy, h, 2.0)
+        target.location = dronepath.look_ahead(pts, i, a.look_ahead, a.pitch) if a.shot == "travelling" else dronepath.look_target(p, cx, cy, min(a.aim_height, h) if a.aim_height > 0 else h, 2.0)
         target.keyframe_insert("location", frame=frame)
     scene.frame_start, scene.frame_end = 1, n
     scene.render.fps = a.fps

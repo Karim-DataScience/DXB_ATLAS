@@ -75,3 +75,11 @@ def test_tall_construction_sites_are_drawn_as_finished_towers_when_asked():
     assert set(meshes) == {"tour", "chantier"} and m["chantier_as_tower"] == 1
     meshes0, m0 = ex.build_meshes(rows, LON0, LAT0, 6.0, 3.0, 600.0, "class", (), None, (), None)
     assert set(meshes0) == {"chantier"} and "chantier_as_tower" not in m0
+
+
+def test_spire_is_narrow_and_high():
+    def square(s):
+        return [(0, 0), (s, 0), (s, s), (0, s)]
+
+    assert parts.is_spire(square(1.1), 828.0) and parts.is_spire(square(4.5), 760.0)
+    assert not parts.is_spire(square(12.0), 700.0) and not parts.is_spire(square(3.0), 20.0)

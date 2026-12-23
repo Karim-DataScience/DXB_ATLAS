@@ -20,7 +20,7 @@ def main():
         print("  ERREUR manifeste :", e)
     for e in entries:
         f = path("assets", "models", e["file"])
-        b = models.resolve_building(index, e["building"])
+        b = models.resolve_building(index, e["building"], exact_only=True)
         import os
         print(f"- {e['building']}")
         print(f"    fichier : {'OK' if os.path.exists(f) else 'INTROUVABLE'}  {f}" + (f"  ({os.path.getsize(f) / 1e6:.1f} Mo)" if os.path.exists(f) else ""))

@@ -73,10 +73,11 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
             else:
                 m["parts_rejected"][why] += 1
         for outer, holes, z0, z1 in shapes:
+            dest = meshes.setdefault("fleche", mesh3d.Mesh()) if len(shapes) > 1 and parts.is_spire(outer, z1) else mesh
             v, t, ok = mesh3d.extrude(outer, holes, z1, z0)
             m["polygons"] += 1
             m["triangulation_failures"] += int(not ok)
-            mesh.add(v, t)
+            dest.add(v, t)
             xs += [p[0] for p in outer]
             ys += [p[1] for p in outer]
     m["_tall"] = sorted(tall, key=lambda t: -t[0])[:20]

@@ -98,3 +98,10 @@ def test_material_from_manifest_key_and_cli_map():
     for bad in ("Princess Tower", "Princess Tower=mesh_2", "Princess Tower=mesh_2:"):
         with pytest.raises(ValueError):
             models.parse_cli_map([bad])
+
+
+def test_exact_only_never_places_a_model_on_a_partial_match():
+    idx = [{"name": "Address Dubai Mall (2009-2023)", "height_m": 45.0}, {"name": "Canal Crown", "height_m": 6.0}]
+    for name in ("23 Marina", "Marina Crown"):
+        assert models.resolve_building(idx, name, exact_only=True) is None
+    assert models.resolve_building(idx, "canal crown", exact_only=True)["height_m"] == 6.0

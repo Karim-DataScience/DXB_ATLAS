@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.3
+- **0.16.2 vérifiée chez l'utilisateur** : 240 tests, Paramount sortie du classement des 20 plus hauts, Burj Khalifa 828 m.
+- **Modèles 3D de la Marina posés dans Downtown** : la recherche partielle envoyait « 23 Marina » sur « Address Dubai Mall (2009-2023) », « Marina 101 » sur « ... 1011B » et « Marina Crown » sur « Canal Crown ». Un modèle exige maintenant le nom exact.
+- **Flèche du Burj Khalifa rayée** : les parties étroites (< 8 m) et hautes (>= 100 m) vont dans le matériau `fleche`, sans fenêtres.
+- **Cadrage** : `--aim-height` limite la hauteur visée en spirale. NON TESTÉ dans Blender.
+
 ## 0.16.2
 - **Hauteurs Wikidata lues sans leur unité** : `wdt:P2048` rendait le nombre brut, donc des pieds lus comme des mètres. « Paramount Hotel Midtown » sortait à 850 m (plafond) ; hauteur publiée par le CTBUH : 258 m (846 pieds). La requête demande maintenant la valeur normalisée en mètres (`psn:P2048`, meilleur rang) ; plusieurs valeurs : la plus grande, de façon déterministe. `logic.wikidata_query` / `logic.wikidata_rows`, 2 tests. NON TESTÉ contre le serveur Wikidata.
 - Il faut relancer tout le pipeline (l'étape 03 repart des sources) : l'étape 05 seule garderait l'ancienne hauteur si la nouvelle manque.

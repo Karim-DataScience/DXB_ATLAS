@@ -82,7 +82,7 @@ def apply(manifest_path, index, models_dir, log=print, extra_hide=None, extra_op
         entries, errs = models.load_manifest(f.read())
     placed, skipped = [], [("manifeste", e) for e in errs]
     for e in entries:
-        b = models.resolve_building(index, e["building"])
+        b = models.resolve_building(index, e["building"], exact_only=True)
         f = os.path.join(models_dir, e["file"])
         if b is None:
             skipped.append((e["building"], "absent de l'index"))

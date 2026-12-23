@@ -22,6 +22,16 @@ def prepare(rows, lon0, lat0, max_h=600.0):
     return out
 
 
+SPIRE_MAX_SIDE = 8.0      # m : une partie plus étroite que ça dans les deux directions, et haute, est une flèche ou un mât
+SPIRE_MIN_TOP = 100.0     # m
+
+
+def is_spire(outer, z1):
+    """Flèche : sans fenêtres au rendu (les bandes d'étage la transforment en mât rayé)."""
+    xs, ys = [p[0] for p in outer], [p[1] for p in outer]
+    return z1 >= SPIRE_MIN_TOP and max(xs) - min(xs) < SPIRE_MAX_SIDE and max(ys) - min(ys) < SPIRE_MAX_SIDE
+
+
 def select(prepared, parent_h, parent_known, coverage):
     """(parties à dessiner ou None, raison). parent_known : la hauteur du bâtiment vient d'une donnée, pas de la valeur par défaut."""
     if not prepared:

@@ -95,11 +95,11 @@ def load_manifest(text):
     return out, errs
 
 
-def resolve_building(index, name):
+def resolve_building(index, name, exact_only=False):
     """Bâtiment de l'index : nom exact (insensible à la casse et aux accents) d'abord, sinon le plus haut qui contient les mots."""
     hits = buildings_index.search(index, name)
     exact = [b for b in hits if buildings_index.normalize(b.get("name")) == buildings_index.normalize(name)]
-    return (exact or hits or [None])[0]
+    return (exact or ([] if exact_only else hits) or [None])[0]      # modèles 3D : exact_only, sinon « 23 Marina » tombe sur « ... (2009-2023) »
 
 
 def replaced_ids(rows, manifest):

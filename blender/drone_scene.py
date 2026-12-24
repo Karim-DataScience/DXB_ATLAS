@@ -39,6 +39,7 @@ def parse():
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--turns", type=float, default=1.5)
     ap.add_argument("--margin", type=float, default=60.0, help="distance (m) entre la façade et le drone")
+    ap.add_argument("--start-deg", type=float, default=0.0, help="spirale : angle de départ (0 = à l'est, 90 = au nord)")
     ap.add_argument("--top-over", type=float, default=40.0, help="départ au-dessus de la cime (m)")
     ap.add_argument("--aim-height", type=float, default=0.0, help="spirale : hauteur maximale visée (m) ; 0 = la cime. Utile sous une longue flèche, ex. 680 pour Burj Khalifa")
     ap.add_argument("--end-height", type=float, default=4.0, help="altitude d'arrivée au sol (m)")
@@ -307,7 +308,10 @@ def main():
         if hits:
             print("ATTENTION : la trajectoire traverse", ", ".join(f"{nm} ({c:+.0f} m sous/sur le toit)" for nm, c in hits[:6]), "- monter l'altitude (@alt) ou décaler les points.")
     else:
-        pts = dronepath.spiral_descent(cx, cy, h + a.top_over, a.end_height, r, r * 0.8, a.turns, n)
+        pts = dronepath.spiral_descent(cx, cy, h + a.top_over, a.end_height, r, r * 0.8, a.turns, n, a.start_deg)
+        hits = dronepath.collisions(pts, buildings_index.load_index(os.path.join(ROOT, "exports", f"{a.area}_buildings_index.json")))
+        print("ATTENTION : la spirale traverse " + ", ".join(f"{nm} ({c:+.0f} m)" for nm, c in hits[:6]) + " - changer --start-deg, --margin ou --end-height."
+              if hits else "Trajectoire : aucune collision avec les bâtiments nommés.")
 
     cam_data = bpy.data.cameras.new("Drone")
     cam_data.lens = 24

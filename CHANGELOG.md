@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.2
+- **0.17.1 validée** : couronne dessinée (18 292 bâtiments), images 150 / 300 / 450 bonnes ; l'image 560 était collée à une façade.
+- La spirale signale les bâtiments qu'elle traverse (comme le travelling) ; nouvelle option `--start-deg`. NON TESTÉ dans Blender.
+
 ## 0.17.1
 - **La couronne de la 0.17.0 n'était pas dessinée** : l'export relisait la base après l'avoir fermée (`Connection already closed`). La lecture a lieu avant la fermeture.
 - Test de bout en bout `tests/test_context_e2e.py` (données synthétiques au format Overture).

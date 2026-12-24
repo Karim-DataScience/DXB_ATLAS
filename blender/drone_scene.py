@@ -24,6 +24,7 @@ sys.path.insert(0, HERE)
 import buildings_index  # noqa: E402
 import dronepath  # noqa: E402
 import mesh3d  # noqa: E402
+import sunpos  # noqa: E402
 
 
 def parse():
@@ -72,6 +73,7 @@ def parse():
     ap.add_argument("--no-models", action="store_true", help="ne pas placer les modèles 3D de assets/models/models.json")
     ap.add_argument("--no-surfaces", action="store_true", help="garde les aplats de couleur du sol, de l'eau, des routes et des arbres (blender/surfaces.py)")
     ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
+    ap.add_argument("--no-sun-align", action="store_true", help="garder l'ancienne orientation fixe du soleil au lieu de celle du HDRI")
     ap.add_argument("--hdri-rotation", type=float, default=0.0, help="rotation Z du ciel HDRI (degrés)")
     ap.add_argument("--preview", action="store_true", help="une image sur 20")
     ap.add_argument("--still", type=int, default=0, help="rendre uniquement cette image")
@@ -151,11 +153,20 @@ def setup_world(scene, hdri="", rotation=0.0):
     world.node_tree.links.new(sky.outputs["Color"], bg.inputs["Color"])
 
 
-def setup_sun(scene, strength):
+def hdri_sun(img):
+    """(azimut°, élévation°) du soleil dans l'image HDRI, ou None."""
+    import numpy as np
+    w, h = img.size
+    px = np.empty(w * h * img.channels, np.float32)
+    img.pixels.foreach_get(px)
+    return sunpos.sun_direction(px.reshape(h, w, img.channels))
+
+
+def setup_sun(scene, strength, direction=None, sky_rotation=0.0):
     light = bpy.data.lights.new("Soleil", "SUN")
     light.energy = strength
     obj = bpy.data.objects.new("Soleil", light)
-    obj.rotation_euler = (math.radians(50), 0, math.radians(30))
+    obj.rotation_euler = sunpos.lamp_rotation(*direction, sky_rotation) if direction else (math.radians(50), 0, math.radians(30))
     scene.collection.objects.link(obj)
 
 
@@ -288,7 +299,12 @@ def main():
             print(f"Brume : {n_h} matériaux, couleur d'horizon {tuple(round(c, 3) for c in color)}, {a.haze_near:.0f}-{a.haze_far:.0f} m, {len(ko_h)} en échec {ko_h[:3] if ko_h else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Brume non appliquée :", repr(e))
-    setup_sun(scene, a.sun)
+    direction = hdri_sun(env_img) if env_img and not a.no_sun_align else None
+    if direction:
+        print(f"Soleil aligné sur le ciel HDRI : azimut {direction[0] - a.hdri_rotation:.0f}°, élévation {direction[1]:.0f}°")
+    elif env_img and not a.no_sun_align:
+        print("Aucun soleil net dans le HDRI : orientation fixe conservée.")
+    setup_sun(scene, a.sun, direction, a.hdri_rotation)
     setup_look(scene, a.exposure)
 
     r = rad + a.margin

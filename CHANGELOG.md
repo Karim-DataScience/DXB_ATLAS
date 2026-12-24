@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+- **Cycles validé chez l'utilisateur** (images 200 et 560) : reflets et contrastes meilleurs qu'EEVEE, retenu pour le rendu final.
+- **Soleil aligné sur le ciel HDRI** (`src/sunpos.py`) : il avait une orientation fixe, sans lien avec le soleil visible dans le ciel. `--no-sun-align` pour l'ancien comportement. 3 tests ; NON TESTÉ dans Blender.
+
 ## 0.17.2
 - **0.17.1 validée** : couronne dessinée (18 292 bâtiments), images 150 / 300 / 450 bonnes ; l'image 560 était collée à une façade.
 - La spirale signale les bâtiments qu'elle traverse (comme le travelling) ; nouvelle option `--start-deg`. NON TESTÉ dans Blender.

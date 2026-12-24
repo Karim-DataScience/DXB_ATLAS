@@ -73,6 +73,7 @@ def parse():
     ap.add_argument("--no-models", action="store_true", help="ne pas placer les modèles 3D de assets/models/models.json")
     ap.add_argument("--no-surfaces", action="store_true", help="garde les aplats de couleur du sol, de l'eau, des routes et des arbres (blender/surfaces.py)")
     ap.add_argument("--hdri", default="", help="fichier .hdr/.exr (Poly Haven, CC0) : ciel et reflets réels ; active le verre brillant. Ex. assets\\hdri\\ciel.hdr")
+    ap.add_argument("--no-variation", action="store_true", help="façades et toitures identiques d'un bâtiment à l'autre (ancien rendu)")
     ap.add_argument("--no-sun-align", action="store_true", help="garder l'ancienne orientation fixe du soleil au lieu de celle du HDRI")
     ap.add_argument("--hdri-rotation", type=float, default=0.0, help="rotation Z du ciel HDRI (degrés)")
     ap.add_argument("--preview", action="store_true", help="une image sur 20")
@@ -249,7 +250,14 @@ def main():
     if not a.no_facades:
         try:
             import facades
-            ok, ko = facades.apply(a.palette, gloss=bool(a.hdri))
+            vary = not a.no_variation
+            if vary:
+                try:
+                    print(f"Variations par bâtiment : {facades.tag_buildings(scene.objects)} maillages marqués")
+                except Exception as e:              # noqa: BLE001
+                    vary = False
+                    print("Variations par bâtiment ignorées :", repr(e))
+            ok, ko = facades.apply(a.palette, gloss=bool(a.hdri), vary=vary)
             print(f"Façades procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
         except Exception as e:                      # noqa: BLE001
             print("Façades non appliquées :", repr(e))

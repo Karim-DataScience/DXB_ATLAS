@@ -42,7 +42,45 @@ def _math(nt, op, *args):
     return n.outputs[0]
 
 
-def build(nt, bsdf, style, palette="realistic", gloss=False):
+# Variations par bâtiment (--no-variation pour les couper). Teintes plausibles choisies à l'œil, pas relevées.
+WALL_TINTS = ((1.0, 1.0, 1.0), (1.02, 0.96, 0.86), (0.90, 0.80, 0.66), (0.78, 0.79, 0.81), (0.88, 0.72, 0.60))   # multiplient la couleur du style
+GLASS_TINTS = ((0.02, 0.06, 0.09), (0.03, 0.09, 0.08), (0.09, 0.07, 0.04), (0.10, 0.12, 0.14), (0.02, 0.03, 0.05))  # tours : bleu, vert, bronze, argent, sombre
+ROOF_COLORS = ((0.30, 0.29, 0.27), (0.45, 0.42, 0.37), (0.20, 0.20, 0.21), (0.55, 0.52, 0.47))
+BLIND = (0.30, 0.28, 0.24)          # fenêtre avec store ou rideau clair
+BLIND_SHARE = 0.18
+
+
+def _mix(nt, fac, a, b):
+    n = nt.nodes.new("ShaderNodeMix")
+    n.data_type = "RGBA"
+    for i, v in ((0, fac), (6, a), (7, b)):
+        if hasattr(v, "node"):
+            nt.links.new(v, n.inputs[i])
+        else:
+            n.inputs[i].default_value = float(v) if i == 0 else (*v, 1.0)
+    return n.outputs[2]
+
+
+def _pick(nt, t, colors):
+    """Couleur choisie dans `colors` selon t dans [0, 1[."""
+    out = colors[0]
+    for i, c in enumerate(colors[1:], 1):
+        out = _mix(nt, _math(nt, "GREATER_THAN", t, i / len(colors)), out, c)
+    return out
+
+
+def _noise(nt, x, y):
+    """Bruit blanc [0, 1] constant par case entière (x, y)."""
+    v = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(_math(nt, "FLOOR", x), v.inputs[0])
+    nt.links.new(_math(nt, "FLOOR", y), v.inputs[1])
+    n = nt.nodes.new("ShaderNodeTexWhiteNoise")
+    n.noise_dimensions = "2D"
+    nt.links.new(v.outputs[0], n.inputs["Vector"])
+    return n.outputs["Value"]
+
+
+def build(nt, bsdf, style, palette="realistic", gloss=False, vary=False):
     floor_h, bay_w, u0, u1, z0, z1 = style["floor"], style["bay"], style["u0"], style["u1"], style["z0"], style["z1"]
     mean_cov = max((u1 - u0) * (z1 - z0), 0.0)
     glass = (*style["glass"], 1.0)
@@ -74,7 +112,23 @@ def build(nt, bsdf, style, palette="realistic", gloss=False):
     else:
         mix.inputs[6].default_value = tuple(base.default_value)
     mix.inputs[7].default_value = glass
-    nt.links.new(mix.outputs[2], base)
+    color = mix.outputs[2]
+    if vary and palette == "realistic":
+        at = nt.nodes.new("ShaderNodeAttribute")
+        at.attribute_name = "bati"                  # posé par tag_buildings()
+        t = at.outputs["Fac"]
+        wall_color = _pick(nt, t, [tuple(min(a * b, 1.0) for a, b in zip(style["base"], k)) for k in WALL_TINTS])
+        nt.links.new(wall_color, mix.inputs[6])
+        t2 = _math(nt, "FRACT", _math(nt, "MULTIPLY", t, 7.31))
+        pane = _pick(nt, t2, GLASS_TINTS) if style is STYLES["tour"] else style["glass"]
+        blind = _math(nt, "LESS_THAN", _noise(nt, _math(nt, "DIVIDE", u, bay_w), _math(nt, "DIVIDE", pz, floor_h)), BLIND_SHARE)
+        blind = _math(nt, "MULTIPLY", blind, _math(nt, "SUBTRACT", 1.0, f))              # s'efface au loin, comme les fenêtres
+        nt.links.new(_mix(nt, blind, pane, BLIND), mix.inputs[7])
+        t3 = _math(nt, "FRACT", _math(nt, "MULTIPLY", t, 13.77))
+        gear = _math(nt, "LESS_THAN", _noise(nt, _math(nt, "DIVIDE", px, 3.0), _math(nt, "DIVIDE", py, 3.0)), 0.14)   # blocs techniques : cases de 3 m
+        roof = _mix(nt, gear, _pick(nt, t3, ROOF_COLORS), (0.12, 0.12, 0.13))
+        color = _mix(nt, _math(nt, "GREATER_THAN", nz, 0.9), color, roof)
+    nt.links.new(color, base)
     # gloss=False (sans HDRI) : verre mat, sinon le ciel uni reflété dessine une bande d'horizon (0.7.4).
     # gloss=True (avec --hdri) : verre brillant, les vrais reflets du ciel HDRI le rendent crédible.
     r_k, m_k, spec = (-0.62, 0.5, 0.5) if gloss else (-0.25, 0.1, 0.2)
@@ -86,7 +140,7 @@ def build(nt, bsdf, style, palette="realistic", gloss=False):
             break
 
 
-def apply(palette="realistic", gloss=False):
+def apply(palette="realistic", gloss=False, vary=False):
     """Applique les façades à tous les matériaux de bâtiments. Retourne (réussis, [(matériau, erreur)])."""
     ok, ko = [], []
     for mat in list(bpy.data.materials):
@@ -96,8 +150,30 @@ def apply(palette="realistic", gloss=False):
             bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             if bsdf is None:
                 continue
-            build(mat.node_tree, bsdf, style_for(mat.name), palette, gloss)
+            build(mat.node_tree, bsdf, style_for(mat.name), palette, gloss, vary)
             ok.append(mat.name)
         except Exception as e:                       # noqa: BLE001
             ko.append((mat.name, repr(e)))
     return ok, ko
+
+
+def tag_buildings(objects):
+    """Pose l'attribut « bati » (une valeur par bâtiment) sur les maillages de bâtiments. Retourne le nombre de maillages traités."""
+    import numpy as np
+
+    import islands
+    done = 0
+    for obj in objects:
+        me = obj.data if getattr(obj, "type", "") == "MESH" else None
+        if me is None or not me.materials or me.materials[0].name.split(".")[0] in SKIP or not len(me.polygons):
+            continue
+        pos = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", pos)
+        loops = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get("vertex_index", loops)
+        sizes = np.empty(len(me.polygons), np.int32)
+        me.polygons.foreach_get("loop_total", sizes)
+        values = islands.island_values(pos.reshape(-1, 3), loops, sizes).astype(np.float32)
+        me.attributes.new("bati", "FLOAT", "POINT").data.foreach_set("value", values)
+        done += 1
+    return done

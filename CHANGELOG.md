@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+- **0.18.0 validée chez l'utilisateur** : 249 tests, soleil à 48° d'élévation, ombres cohérentes avec le ciel.
+- **Variations par bâtiment** (`src/islands.py`, `blender/facades.py`) : teinte des murs et du vitrage, stores sur 18 % des fenêtres, toitures grises ou beiges avec blocs techniques. `--no-variation` pour l'ancien rendu. NON TESTÉ dans Blender.
+
 ## 0.18.0
 - **Cycles validé chez l'utilisateur** (images 200 et 560) : reflets et contrastes meilleurs qu'EEVEE, retenu pour le rendu final.
 - **Soleil aligné sur le ciel HDRI** (`src/sunpos.py`) : il avait une orientation fixe, sans lien avec le soleil visible dans le ciel. `--no-sun-align` pour l'ancien comportement. 3 tests ; NON TESTÉ dans Blender.

@@ -142,6 +142,16 @@ def main():
                     rec["warnings"].append(f"couche « {name} » absente de la base (table manquante) : ignorée")
             except Exception as e:              # noqa: BLE001
                 rec["warnings"].append(f"couche « {name} » indisponible : {type(e).__name__}: {str(e)[:120]}")
+        far = None                              # couronne lointaine (src/fetch_context.py) : à lire AVANT la fermeture de la base
+        if float(ec.get("context_margin_m", 0.0)) > 0 and not args.buildings_only:
+            files = context.files(path, cfg["area"])
+            if all(os.path.exists(f) for f in files):
+                try:
+                    far = context.read(con, geom_from_parquet_expr, *files, b)
+                except Exception as e:          # noqa: BLE001  (décor facultatif)
+                    rec["warnings"].append(f"couronne de contexte indisponible : {type(e).__name__}: {str(e)[:160]}")
+            else:
+                rec["warnings"].append("couronne de contexte absente : lance src/fetch_context.py pour cette zone")
         dflt, mn, mx = ec.get("default_height", 6.0), ec.get("min_height", 3.0), ec.get("max_height", 600.0)
         if args.default_height is not None:
             dflt = args.default_height
@@ -211,16 +221,8 @@ def main():
                 layer_m.update(scene_layers.build_road_details(meshes, scene["roads"], lon0, lat0, float(ec.get("sidewalk_m", scene_layers.SIDEWALK_WIDTH_M))))
         if "trees" in scene:
             layer_m.update(scene_layers.build_trees(meshes, scene["trees"], lon0, lat0))
-        if float(ec.get("context_margin_m", 0.0)) > 0 and not args.buildings_only:        # couronne lointaine (src/fetch_context.py)
-            files = context.files(path, cfg["area"])
-            if all(os.path.exists(f) for f in files):
-                try:
-                    far_b, far_r = context.read(con, geom_from_parquet_expr, *files, b)
-                    layer_m.update(context.build(meshes, far_b, far_r, lon0, lat0, mx))
-                except Exception as e:                                 # noqa: BLE001  (décor facultatif)
-                    rec["warnings"].append(f"couronne de contexte indisponible : {type(e).__name__}: {str(e)[:160]}")
-            else:
-                rec["warnings"].append("couronne de contexte absente : lance src/fetch_context.py pour cette zone")
+        if far:
+            layer_m.update(context.build(meshes, *far, lon0, lat0, mx))
         m["triangles"] = sum(x.n_tris for x in meshes.values())
         if scene.get("land"):                                          # quels sous-types / classes Overture sont retenus (les dessiner ou non dépend de scene_layers.land_kind)
             with open(path("reports", "land_used.csv"), "w", encoding="utf-8") as f:

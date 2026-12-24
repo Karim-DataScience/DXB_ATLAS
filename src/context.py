@@ -52,7 +52,7 @@ def files(path, area):
 
 
 def read(con, geom_expr, building_file, segment_file, inner):
-    """Lit les deux fichiers et retire ce qui touche la zone (déjà dessiné en détail). NON TESTÉ hors DuckDB spatial."""
+    """Lit les deux fichiers et retire ce qui touche la zone (déjà dessiné en détail)."""
     env = "ST_MakeEnvelope(?, ?, ?, ?)"
     box = [inner["west"], inner["south"], inner["east"], inner["north"]]
     gb, gs = geom_expr(con, building_file), geom_expr(con, segment_file)

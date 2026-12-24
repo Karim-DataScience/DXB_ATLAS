@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1
+- **La couronne de la 0.17.0 n'était pas dessinée** : l'export relisait la base après l'avoir fermée (`Connection already closed`). La lecture a lieu avant la fermeture.
+- Test de bout en bout `tests/test_context_e2e.py` (données synthétiques au format Overture).
+
 ## 0.17.0
 - **0.16.3 validée au rendu** (`dt_still_42_v0163.png`) : Burj Khalifa entier, flèche sans bandes, aucun modèle mal placé.
 - **Couronne de contexte** : 2,5 km de bâtiments simplifiés et de grandes routes autour de la zone (`src/fetch_context.py`, `src/context.py`, `export.context_margin_m`). Décor lointain, hauteurs Overture seules. 3 tests ; lecture DuckDB et rendu NON TESTÉS.

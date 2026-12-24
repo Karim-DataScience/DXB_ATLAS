@@ -110,6 +110,7 @@ export:
   chantier_as_tower_m: 100                 # chantiers de 100 m et plus rendus comme des tours achevées (fenêtres) ; 0 = béton nu
   use_parts: true                          # podium + tour : dessine les parties de bâtiment (Overture building_part) quand elles sont cohérentes ; sinon LoD1
   layers: [ground, land, water, roads, trees]   # décor exporté avec les bâtiments (vide = bâtiments seuls) ; sol plat, routes à plat, arbres low-poly
+  context_margin_m: 2500   # m de bâtiments simplifiés + grandes routes autour de la zone (src/fetch_context.py) ; 0 = désactivé
   ground_margin_m: 30000   # m de sol autour des bâtiments : le sol atteint l'horizon (la brume le fond dans le ciel), plus de bande qui s'arrête net
   prune_hidden: true       # ne pas dessiner une emprise contenue (>= 99 %) dans une plus grande et pas plus haute : invisible, et source de scintillement
 

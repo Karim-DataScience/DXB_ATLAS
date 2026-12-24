@@ -13,13 +13,14 @@ import math
 import os
 from collections import Counter
 
+import context
 import mesh3d
 import models
 import parts
 import scatter
 import scene_layers
 import water_depth
-from common import bbox, connect, get_logger, load_config, path, step, table_exists
+from common import bbox, connect, geom_from_parquet_expr, get_logger, load_config, path, step, table_exists
 import logic
 from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_trees, scene_water, scene_water_outer
 
@@ -210,6 +211,16 @@ def main():
                 layer_m.update(scene_layers.build_road_details(meshes, scene["roads"], lon0, lat0, float(ec.get("sidewalk_m", scene_layers.SIDEWALK_WIDTH_M))))
         if "trees" in scene:
             layer_m.update(scene_layers.build_trees(meshes, scene["trees"], lon0, lat0))
+        if float(ec.get("context_margin_m", 0.0)) > 0 and not args.buildings_only:        # couronne lointaine (src/fetch_context.py)
+            files = context.files(path, cfg["area"])
+            if all(os.path.exists(f) for f in files):
+                try:
+                    far_b, far_r = context.read(con, geom_from_parquet_expr, *files, b)
+                    layer_m.update(context.build(meshes, far_b, far_r, lon0, lat0, mx))
+                except Exception as e:                                 # noqa: BLE001  (décor facultatif)
+                    rec["warnings"].append(f"couronne de contexte indisponible : {type(e).__name__}: {str(e)[:160]}")
+            else:
+                rec["warnings"].append("couronne de contexte absente : lance src/fetch_context.py pour cette zone")
         m["triangles"] = sum(x.n_tris for x in meshes.values())
         if scene.get("land"):                                          # quels sous-types / classes Overture sont retenus (les dessiner ou non dépend de scene_layers.land_kind)
             with open(path("reports", "land_used.csv"), "w", encoding="utf-8") as f:

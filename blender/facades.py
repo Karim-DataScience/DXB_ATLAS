@@ -22,7 +22,7 @@ STYLES = {
     "chantier": dict(base=(0.60, 0.60, 0.58), glass=(0.05, 0.07, 0.09), bay=3.2, floor=3.5, u0=0.5, u1=0.5, z0=0.3, z1=0.7),         # béton nu, sans fenêtres
     "autre": dict(base=(0.78, 0.75, 0.70), glass=(0.06, 0.09, 0.12), bay=3.5, floor=3.5, u0=0.30, u1=0.70, z0=0.30, z1=0.70),
 }
-ALIASES = {"immeuble_residentiel": "immeuble", "immeuble_indetermine": "immeuble", "residentiel_indetermine": "immeuble", "inconnu": "immeuble",
+ALIASES = {"contexte": "autre", "immeuble_residentiel": "immeuble", "immeuble_indetermine": "immeuble", "residentiel_indetermine": "immeuble", "inconnu": "immeuble",
            "annexe": "autre", "industriel": "autre", "religieux": "autre"}
 
 

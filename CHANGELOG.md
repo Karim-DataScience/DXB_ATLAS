@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+- **0.16.3 validée au rendu** (`dt_still_42_v0163.png`) : Burj Khalifa entier, flèche sans bandes, aucun modèle mal placé.
+- **Couronne de contexte** : 2,5 km de bâtiments simplifiés et de grandes routes autour de la zone (`src/fetch_context.py`, `src/context.py`, `export.context_margin_m`). Décor lointain, hauteurs Overture seules. 3 tests ; lecture DuckDB et rendu NON TESTÉS.
+
 ## 0.16.3
 - **0.16.2 vérifiée chez l'utilisateur** : 240 tests, Paramount sortie du classement des 20 plus hauts, Burj Khalifa 828 m.
 - **Modèles 3D de la Marina posés dans Downtown** : la recherche partielle envoyait « 23 Marina » sur « Address Dubai Mall (2009-2023) », « Marina 101 » sur « ... 1011B » et « Marina Crown » sur « Canal Crown ». Un modèle exige maintenant le nom exact.

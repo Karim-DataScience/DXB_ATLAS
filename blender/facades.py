@@ -46,8 +46,9 @@ def _math(nt, op, *args):
 WALL_TINTS = ((1.0, 1.0, 1.0), (1.02, 0.96, 0.86), (0.90, 0.80, 0.66), (0.78, 0.79, 0.81), (0.88, 0.72, 0.60))   # multiplient la couleur du style
 GLASS_TINTS = ((0.02, 0.06, 0.09), (0.03, 0.09, 0.08), (0.09, 0.07, 0.04), (0.10, 0.12, 0.14), (0.02, 0.03, 0.05))  # tours : bleu, vert, bronze, argent, sombre
 ROOF_COLORS = ((0.30, 0.29, 0.27), (0.45, 0.42, 0.37), (0.20, 0.20, 0.21), (0.55, 0.52, 0.47))
-BLIND = (0.30, 0.28, 0.24)          # fenêtre avec store ou rideau clair
-BLIND_SHARE = 0.18
+BLIND = (0.15, 0.15, 0.14)          # fenêtre avec store ou rideau clair
+BLIND_SHARE = 0.11
+GEAR_NEAR, GEAR_FAR = 250.0, 800.0     # m : les blocs techniques s'effacent avant les fenêtres (mouchetis vu de haut)
 
 
 def _mix(nt, fac, a, b):
@@ -125,8 +126,10 @@ def build(nt, bsdf, style, palette="realistic", gloss=False, vary=False):
         blind = _math(nt, "MULTIPLY", blind, _math(nt, "SUBTRACT", 1.0, f))              # s'efface au loin, comme les fenêtres
         nt.links.new(_mix(nt, blind, pane, BLIND), mix.inputs[7])
         t3 = _math(nt, "FRACT", _math(nt, "MULTIPLY", t, 13.77))
-        gear = _math(nt, "LESS_THAN", _noise(nt, _math(nt, "DIVIDE", px, 3.0), _math(nt, "DIVIDE", py, 3.0)), 0.14)   # blocs techniques : cases de 3 m
-        roof = _mix(nt, gear, _pick(nt, t3, ROOF_COLORS), (0.12, 0.12, 0.13))
+        gear = _math(nt, "LESS_THAN", _noise(nt, _math(nt, "DIVIDE", px, 3.0), _math(nt, "DIVIDE", py, 3.0)), 0.08)   # blocs techniques : cases de 3 m
+        near = _math(nt, "MINIMUM", _math(nt, "MAXIMUM", _math(nt, "DIVIDE", _math(nt, "SUBTRACT", GEAR_FAR, cam.outputs["View Z Depth"]), GEAR_FAR - GEAR_NEAR), 0.0), 1.0)
+        gear = _math(nt, "MULTIPLY", gear, near)
+        roof = _mix(nt, gear, _pick(nt, t3, ROOF_COLORS), (0.22, 0.22, 0.22))
         color = _mix(nt, _math(nt, "GREATER_THAN", nz, 0.9), color, roof)
     nt.links.new(color, base)
     # gloss=False (sans HDRI) : verre mat, sinon le ciel uni reflété dessine une bande d'horizon (0.7.4).

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.0
+- **0.19.0 rendue chez l'utilisateur** : 252 tests, 13 maillages marqués ; variations convaincantes, mais toitures mouchetées vues de haut et stores trop contrastés.
+- Stores plus discrets (11 %), blocs techniques moins nombreux et effacés au-delà de 800 m.
+- **`render.ps1` + `shots.json`** : un plan = une entrée ; `-Mode images` (contrôle) ou `-Mode video` (MP4 final en Cycles). NON TESTÉ.
+
 ## 0.19.0
 - **0.18.0 validée chez l'utilisateur** : 249 tests, soleil à 48° d'élévation, ombres cohérentes avec le ciel.
 - **Variations par bâtiment** (`src/islands.py`, `blender/facades.py`) : teinte des murs et du vitrage, stores sur 18 % des fenêtres, toitures grises ou beiges avec blocs techniques. `--no-variation` pour l'ancien rendu. NON TESTÉ dans Blender.

@@ -1,0 +1,10 @@
+{
+  "burj_khalifa": {
+    "area": "downtown_bay",
+    "tower": "Burj Khalifa",
+    "hdri": "assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+    "check_frames": [200, 450, 560],
+    "args": ["--margin", "220", "--aim-height", "680", "--start-deg", "225", "--end-height", "120",
+             "--haze-near", "2000", "--haze-far", "14000", "--exposure", "-0.5", "--sun", "1.5"]
+  }
+}

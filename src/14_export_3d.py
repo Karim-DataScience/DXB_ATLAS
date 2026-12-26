@@ -17,6 +17,7 @@ import context
 import mesh3d
 import models
 import parts
+import rooftops
 import scatter
 import scene_layers
 import water_depth
@@ -27,11 +28,11 @@ from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_tre
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None):
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None,
-         "buildings_with_parts": 0, "parts_drawn": 0, "replaced_by_model": 0, "parts_rejected": Counter(), "_parts_log": []}
+         "buildings_with_parts": 0, "parts_drawn": 0, "replaced_by_model": 0, "parts_rejected": Counter(), "_parts_log": [], "roof_details": 0}
     xs, ys = [], []
     tall, drawn = [], []
     for row in rows:
@@ -79,6 +80,11 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
             m["polygons"] += 1
             m["triangulation_failures"] += int(not ok)
             dest.add(v, t)
+            if roof_details and dest is mesh:
+                rv, rt = rooftops.details(outer, holes, z1)
+                if rt:
+                    meshes.setdefault("toiture", mesh3d.Mesh()).add(rv, rt)
+                    m["roof_details"] += 1
             xs += [p[0] for p in outer]
             ys += [p[1] for p in outer]
     m["_tall"] = sorted(tall, key=lambda t: -t[0])[:20]
@@ -175,7 +181,8 @@ def main():
             rec["warnings"].extend(f"models.json : {x}" for x in man_errs)
             rec["warnings"].extend(f"models.json : « {e['building']} » absent des bâtiments nommés, boîte conservée" for e in manifest
                                    if not any(len(r) > 5 and r[5] and r[0] in skip_ids and models.buildings_index.normalize(r[5]) == models.buildings_index.normalize(e["building"]) for r in rows))
-        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0))
+        meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0),
+                                 bool(ec.get("roof_details", False)) and not args.buildings_only)
         parts_log = m.pop("_parts_log")
         m["parts_rejected"] = dict(m["parts_rejected"])
         if parts_log:

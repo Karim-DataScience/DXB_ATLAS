@@ -272,6 +272,9 @@ def main():
             print("Eau : " + ("dégradé de profondeur (carte de rivage)" if shore else "couleur unie (pas de carte de rivage : relancer .\\run.ps1 run)") + (", vagues fixes" if a.static_water else ", vagues animées"))
             ok, ko = surfaces.apply(gloss=bool(a.hdri), texture_dir=os.path.join(ROOT, "assets", "textures"), shore=shore, animate=not a.static_water)
             print(f"Surfaces procédurales : {len(ok)} matériaux, {len(ko)} en échec {ko[:3] if ko else ''}")
+            if not a.no_variation:
+                import ground_variation
+                print(f"Variation du sol : {ground_variation.apply()} matériaux")
         except Exception as e:                      # noqa: BLE001
             print("Surfaces non appliquées :", repr(e))
     if not a.no_models:

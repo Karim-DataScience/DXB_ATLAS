@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0
+- **0.20.0 validée** : vidéo Cycles de 600 images par `render.ps1`, environ 1 h de rendu hors mise en veille.
+- **Relief des toits** (`src/rooftops.py`, `export.roof_details`) : acrotères et édicules sur les toits d'au moins 8 m et 120 m² de la zone détaillée. Décor inventé. Il faut relancer l'export.
+- **Sol moins uni** (`blender/ground_variation.py`) : taches claires et sombres de 140 m sur le sol, les zones bâties, les places et les pelouses.
+- `docs/PASSATION_UE5.md` : état du module et étude Unreal Engine 5.8, pour la prochaine discussion. Toits et sol NON TESTÉS dans Blender.
+
 ## 0.20.0
 - **0.19.0 rendue chez l'utilisateur** : 252 tests, 13 maillages marqués ; variations convaincantes, mais toitures mouchetées vues de haut et stores trop contrastés.
 - Stores plus discrets (11 %), blocs techniques moins nombreux et effacés au-delà de 800 m.

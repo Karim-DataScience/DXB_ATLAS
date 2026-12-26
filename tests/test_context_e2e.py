@@ -24,7 +24,7 @@ def test_export_draws_the_context_ring(tmp_path):
 
     def building(lon):
         return (f"SELECT 'b{lon}' AS id, {{'primary': 'x', 'common': MAP {{'en': 'x'}}}} AS names, NULL::VARCHAR AS class, NULL::VARCHAR AS subtype, "
-                f"30.0 AS height, NULL::INTEGER AS num_floors, ST_MakeEnvelope({lon}, 25.195, {lon} + 0.0003, 25.1953) AS geometry")
+                f"30.0::DOUBLE AS height, NULL::INTEGER AS num_floors, ST_MakeEnvelope({lon}, 25.195, {lon} + 0.0003, 25.1953) AS geometry")
 
     def road(lon):
         return (f"SELECT 'r{lon}' AS id, 'road' AS subtype, 'primary' AS class, "
@@ -42,4 +42,5 @@ def test_export_draws_the_context_ring(tmp_path):
         assert res.returncode == 0, res.stderr[-800:]
         log += res.stdout + res.stderr
     assert "couronne de contexte" not in log
+    assert "'roof_details': 1" in log
     assert "'context_buildings': 1" in log and "'context_road_segments': 1" in log

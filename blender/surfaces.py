@@ -32,13 +32,18 @@ NAMES = set(RECIPES) | {"water"}
 
 # Textures optionnelles (Poly Haven / ambientCG, CC0) : assets/textures/<couche>/color.jpg|png, normal.jpg|png (OpenGL), roughness.jpg|png, tile_m.txt (taille d'une répétition en mètres).
 # Si le dossier de la couche contient au moins color.*, il remplace le bruit ; sinon repli sur le bruit procédural. Couches : ground, road, path (eau, arbres : procédural).
-TEXTURE_LAYERS = ("ground", "road", "path", "beach", "plaza", "grass")
+TEXTURE_LAYERS = ("ground", "road", "path", "beach", "plaza", "grass", "urban")
+# Poly Haven (assets/polyhaven/textures/<nom>, voir get_polyhaven.ps1), prioritaire sur assets/textures : (nom, mètres par répétition, réglés à l'œil)
+POLYHAVEN = {"ground": ("aerial_sand", 30.0), "road": ("aerial_asphalt_01", 30.0), "path": ("concrete_pavement", 3.0),
+             "plaza": ("concrete_pavement_03", 3.0), "urban": ("concrete_pavement", 4.0), "beach": ("aerial_beach_01", 30.0),
+             "grass": ("aerial_grass_rock", 20.0)}
+STEMS = {"color": ("color", "Diffuse"), "normal": ("normal", "nor_gl"), "roughness": ("roughness", "Rough")}
 TEXTURE_FALLBACK = {"beach": "ground", "plaza": "path"}          # pas de dossier beach/ : on réutilise ground/ (idem plaza -> path/) ; grass : sa propre texture ou bruit
-DEFAULT_TILE_M = {"ground": 6.0, "road": 5.0, "path": 2.0, "beach": 6.0, "plaza": 2.0, "grass": 3.0}
+DEFAULT_TILE_M = {"urban": 4.0, "ground": 6.0, "road": 5.0, "path": 2.0, "beach": 6.0, "plaza": 2.0, "grass": 3.0}
 EXTS = (".jpg", ".jpeg", ".png")
 # (saturation, valeur) appliqués à color.* : 1.0 = inchangé. L'asphalte et les dalles Poly Haven tirent sur le brun (moyenne RVB de asphalt_03 : 82, 67, 56) ; à Dubaï la
 # chaussée est grise, donc on désature. Réglable par couche dans `tone.txt` (deux nombres : saturation valeur, ex. « 0.3 0.9 »).
-DEFAULT_TONE = {"ground": (1.0, 1.0), "road": (0.35, 1.0), "path": (0.6, 1.0), "beach": (1.0, 1.0), "plaza": (0.6, 1.0), "grass": (1.0, 1.0)}
+DEFAULT_TONE = {"urban": (0.5, 0.9), "ground": (1.0, 1.0), "road": (0.35, 1.0), "path": (0.6, 1.0), "beach": (1.0, 1.0), "plaza": (0.6, 1.0), "grass": (1.0, 1.0)}
 
 
 def _noise(nt, vector, scale, detail):
@@ -152,11 +157,20 @@ def build_water(nt, bsdf, gloss, shore=None, animate=False):
 
 
 def find_texture(folder, stem):
-    for ext in EXTS:
-        f = os.path.join(folder, stem + ext)
-        if os.path.exists(f):
-            return f
+    for name in STEMS.get(stem, (stem,)):
+        for ext in EXTS:
+            f = os.path.join(folder, name + ext)
+            if os.path.exists(f):
+                return f
     return None
+
+
+def polyhaven_folder(texture_dir, layer):
+    """Dossier Poly Haven de la couche, voisin de `texture_dir`, ou None."""
+    if layer not in POLYHAVEN:
+        return None
+    folder = os.path.join(os.path.dirname(os.path.abspath(texture_dir)), "polyhaven", "textures", POLYHAVEN[layer][0])
+    return folder if find_texture(folder, "color") else None
 
 
 def tile_size(folder, layer):
@@ -167,6 +181,8 @@ def tile_size(folder, layer):
             return v
     except (OSError, ValueError):
         pass
+    if layer in POLYHAVEN and os.path.basename(os.path.normpath(folder)) == POLYHAVEN[layer][0]:
+        return POLYHAVEN[layer][1]
     return DEFAULT_TILE_M[layer]
 
 
@@ -240,6 +256,8 @@ def apply(gloss=False, texture_dir=None, shore=None, animate=False):
                     if cand and find_texture(os.path.join(texture_dir, cand), "color"):
                         folder = os.path.join(texture_dir, cand)
                         break
+            if texture_dir:
+                folder = polyhaven_folder(texture_dir, key) or folder
             if key == "water":
                 build_water(mat.node_tree, bsdf, gloss, shore=shore, animate=animate)
             elif folder and find_texture(folder, "color"):

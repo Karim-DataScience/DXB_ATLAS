@@ -226,8 +226,13 @@ def main():
                 rec["warnings"].append(f"routes de circulation non écrites : {type(e).__name__}: {str(e)[:120]}")
             if ec.get("road_details", True):                           # trottoirs et tirets axiaux plausibles (décor, pas des données) : voir scene_layers.build_road_details
                 layer_m.update(scene_layers.build_road_details(meshes, scene["roads"], lon0, lat0, float(ec.get("sidewalk_m", scene_layers.SIDEWALK_WIDTH_M))))
+        instanced = [] if ec.get("tree_instances", False) else None        # arbres posés par blender/vegetation.py
         if "trees" in scene:
-            layer_m.update(scene_layers.build_trees(meshes, scene["trees"], lon0, lat0))
+            if instanced is None:
+                layer_m.update(scene_layers.build_trees(meshes, scene["trees"], lon0, lat0))
+            else:
+                instanced += [[*(round(v, 2) for v in mesh3d.to_local(lon, lat, lon0, lat0)), "tree", 7.0] for lon, lat in scene["trees"]]
+                layer_m["trees"] = len(scene["trees"])
         if far:
             layer_m.update(context.build(meshes, *far, lon0, lat0, mx))
         m["triangles"] = sum(x.n_tris for x in meshes.values())
@@ -246,12 +251,22 @@ def main():
                 n = int(round(2 * half / res))
                 free = scatter.free_mask(grass, blocked, -half, -half, res, n, n)
                 pts = scatter.scatter_points(free, -half, -half, res, float(ec.get("scatter_min_dist_m", 9.0)), int(ec.get("scatter_seed", 42)), int(ec.get("scatter_max", 12000)))
-                layer_m.update(scene_layers.build_scattered(meshes, scatter.plan_trees(pts, int(ec.get("scatter_seed", 42)))))
+                planned = scatter.plan_trees(pts, int(ec.get("scatter_seed", 42)))
+                if instanced is None:
+                    layer_m.update(scene_layers.build_scattered(meshes, planned))
+                else:
+                    instanced += [[round(float(t["x"]), 2), round(float(t["y"]), 2), t["kind"], t["height"]] for t in planned]
+                    layer_m["scattered_palms"] = sum(t["kind"] == "palm" for t in planned)
+                    layer_m["scattered_trees"] = len(planned) - layer_m["scattered_palms"]
                 layer_m["scatter_free_m2"] = int(free.sum() * res * res)
             except Exception as e:                                     # noqa: BLE001  (facultatif : la scène reste valide sans ces arbres)
                 rec["warnings"].append(f"arbres plausibles non ajoutés : {type(e).__name__}: {str(e)[:120]}")
         if layer_m.get("water_skipped"):
             rec["warnings"].append(f"{layer_m['water_skipped']} polygone(s) d'eau de plus de {scene_layers.MAX_POLY_VERTICES} sommets ignoré(s)")
+        if instanced is not None and not args.buildings_only:
+            with open(path("exports", f"{cfg['area']}_trees.json"), "w", encoding="utf-8") as f:
+                json.dump({"center_lonlat": [lon0, lat0], "trees": instanced}, f)
+            layer_m["tree_instances"] = len(instanced)
         suffix = "" if mode == "class" else f"_{mode}"
         glb = path("exports", f"{cfg['area']}_lod1{suffix}.glb")
         m["glb_bytes"] = mesh3d.write_glb(glb, meshes, mode)

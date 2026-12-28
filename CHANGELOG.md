@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+- **Matières Poly Haven** pour le sol, les zones bâties, les routes, les sentiers, les places, les plages et les pelouses.
+- **Arbres instanciés** (`blender/vegetation.py`) : palmiers procéduraux à folioles (`src/palm.py`), arbres et arbustes Poly Haven. Il faut relancer l'export. NON TESTÉ dans Blender.
+
 ## 0.21.0
 - **0.20.0 validée** : vidéo Cycles de 600 images par `render.ps1`, environ 1 h de rendu hors mise en veille.
 - **Relief des toits** (`src/rooftops.py`, `export.roof_details`) : acrotères et édicules sur les toits d'au moins 8 m et 120 m² de la zone détaillée. Décor inventé. Il faut relancer l'export.

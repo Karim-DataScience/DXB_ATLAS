@@ -44,3 +44,4 @@ def test_export_draws_the_context_ring(tmp_path):
     assert "couronne de contexte" not in log
     assert "'roof_details': 1" in log
     assert "'context_buildings': 1" in log and "'context_road_segments': 1" in log
+    assert (tmp_path / "exports" / "downtown_bay_trees.json").exists()

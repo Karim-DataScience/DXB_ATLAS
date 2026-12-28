@@ -277,6 +277,14 @@ def main():
                 print(f"Variation du sol : {ground_variation.apply()} matériaux")
         except Exception as e:                      # noqa: BLE001
             print("Surfaces non appliquées :", repr(e))
+    trees_json = os.path.join(ROOT, "exports", f"{a.area}_trees.json")
+    if os.path.exists(trees_json):
+        try:
+            import vegetation
+            planted, used = vegetation.apply(trees_json, os.path.join(ROOT, "assets", "polyhaven", "models"), scene)
+            print(f"Végétation : {planted}, modèles Poly Haven : {used}")
+        except Exception as e:                      # noqa: BLE001
+            print("Végétation ignorée :", repr(e))
     if not a.no_models:
         try:
             import landmark_models

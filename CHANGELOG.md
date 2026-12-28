@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.22.1
+- **0.22.0 rendue** : 11 905 arbres et arbustes, surfaces sans échec ; pelouses brunes, sol rosé à motif répété, images en 67 à 92 s (13 s avant).
+- Pelouses de nouveau procédurales (vert plus profond) ; textures désaturées, chaussée assombrie ; au-delà de 150 à 700 m elles fondent vers leur couleur moyenne.
+- Cycles garde la géométrie d'une image à l'autre (`use_persistent_data`). NON TESTÉ dans Blender.
+
 ## 0.22.0
 - **Matières Poly Haven** pour le sol, les zones bâties, les routes, les sentiers, les places, les plages et les pelouses.
 - **Arbres instanciés** (`blender/vegetation.py`) : palmiers procéduraux à folioles (`src/palm.py`), arbres et arbustes Poly Haven. Il faut relancer l'export. NON TESTÉ dans Blender.

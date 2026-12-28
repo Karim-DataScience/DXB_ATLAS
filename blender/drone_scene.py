@@ -192,6 +192,7 @@ def setup_look(scene, exposure):
 def configure_cycles(scene, samples, texture_limit):
     """Cycles sur GPU (OptiX puis CUDA), échantillonnage adaptatif, débruitage OptiX (repli OpenImageDenoise), arbre de lumière, limite de texture."""
     scene.render.engine = "CYCLES"
+    scene.render.use_persistent_data = True   # garde la géométrie (arbres compris) d'une image à l'autre
     cy = scene.cycles
     cy.samples = samples
     cy.use_adaptive_sampling = True

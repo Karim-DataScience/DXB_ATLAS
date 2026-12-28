@@ -21,7 +21,7 @@ RECIPES = {
     "beach": dict(a=(0.78, 0.70, 0.54), b=(0.90, 0.83, 0.66), patch=0.05, grain=3.0, rough=0.95, bump=0.15),         # zones d'usage du sol (scene_layers.land_kind)
     "plaza": dict(a=(0.58, 0.56, 0.52), b=(0.72, 0.70, 0.65), patch=0.30, grain=5.0, rough=0.88, bump=0.15),
     "urban": dict(a=(0.30, 0.29, 0.28), b=(0.42, 0.41, 0.39), patch=0.10, grain=4.0, rough=0.90, bump=0.10),        # zones bâties (béton), sans texture
-    "grass": dict(a=(0.22, 0.38, 0.14), b=(0.38, 0.55, 0.22), patch=0.20, grain=4.0, rough=0.92, bump=0.10),
+    "grass": dict(a=(0.055, 0.14, 0.035), b=(0.13, 0.26, 0.07), patch=0.20, grain=4.0, rough=0.92, bump=0.10),
 }
 WATER = dict(color=(0.02, 0.22, 0.30), wave=0.12, ripple=1.5, bump=0.35, rough_gloss=0.04, rough_matte=0.30)
 # Dégradé selon la distance au rivage (carte cuite par src/water_depth.py ; couleurs LINÉAIRES réglées sur les vidéos de référence : turquoise près de la côte, bleu profond au large)
@@ -35,8 +35,10 @@ NAMES = set(RECIPES) | {"water"}
 TEXTURE_LAYERS = ("ground", "road", "path", "beach", "plaza", "grass", "urban")
 # Poly Haven (assets/polyhaven/textures/<nom>, voir get_polyhaven.ps1), prioritaire sur assets/textures : (nom, mètres par répétition, réglés à l'œil)
 POLYHAVEN = {"ground": ("aerial_sand", 30.0), "road": ("aerial_asphalt_01", 30.0), "path": ("concrete_pavement", 3.0),
-             "plaza": ("concrete_pavement_03", 3.0), "urban": ("concrete_pavement", 4.0), "beach": ("aerial_beach_01", 30.0),
-             "grass": ("aerial_grass_rock", 20.0)}
+             "plaza": ("concrete_pavement_03", 3.0), "urban": ("concrete_pavement", 6.0), "beach": ("aerial_beach_01", 30.0)}
+# (saturation, valeur) propres à ces textures : réglés sur les rendus 0.22.0 (sol rosé, chaussée trop claire). `tone.txt` dans le dossier reste prioritaire.
+POLY_TONE = {"ground": (0.55, 0.95), "road": (0.20, 0.55), "path": (0.20, 0.85), "plaza": (0.30, 0.90), "urban": (0.10, 0.75), "beach": (0.70, 1.0)}
+FAR_NEAR, FAR_FAR = 150.0, 700.0       # m : au loin la texture fond vers sa couleur moyenne (sinon sa répétition dessine un motif)
 STEMS = {"color": ("color", "Diffuse"), "normal": ("normal", "nor_gl"), "roughness": ("roughness", "Rough")}
 TEXTURE_FALLBACK = {"beach": "ground", "plaza": "path"}          # pas de dossier beach/ : on réutilise ground/ (idem plaza -> path/) ; grass : sa propre texture ou bruit
 DEFAULT_TILE_M = {"urban": 4.0, "ground": 6.0, "road": 5.0, "path": 2.0, "beach": 6.0, "plaza": 2.0, "grass": 3.0}
@@ -194,7 +196,39 @@ def tone(folder, layer):
             return sat, val
     except (OSError, ValueError):
         pass
+    if layer in POLYHAVEN and os.path.basename(os.path.normpath(folder)) == POLYHAVEN[layer][0]:
+        return POLY_TONE[layer]
     return DEFAULT_TONE[layer]
+
+
+def linear_mean(pixels, channels=4):
+    """Couleur moyenne LINÉAIRE d'une image sRGB donnée à plat (échantillonnée)."""
+    step = channels * max(1, len(pixels) // channels // 20000)
+    total, n = [0.0, 0.0, 0.0], 0
+    for i in range(0, len(pixels) - channels + 1, step):
+        for c in range(3):
+            v = pixels[i + c]
+            total[c] += v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+        n += 1
+    return tuple(t / max(n, 1) for t in total)
+
+
+def _fade_to_mean(nt, image_node):
+    """Couleur de la texture près de la caméra, couleur moyenne au loin."""
+    img = image_node.image
+    pixels = [0.0] * len(img.pixels)
+    img.pixels.foreach_get(pixels)
+    cam = nt.nodes.new("ShaderNodeCameraData")
+    ramp = nt.nodes.new("ShaderNodeMapRange")
+    ramp.inputs[1].default_value = FAR_NEAR
+    ramp.inputs[2].default_value = FAR_FAR
+    nt.links.new(cam.outputs["View Z Depth"], ramp.inputs[0])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(ramp.outputs[0], mix.inputs[0])
+    nt.links.new(image_node.outputs["Color"], mix.inputs[6])
+    mix.inputs[7].default_value = (*linear_mean(pixels, img.channels), 1.0)
+    return mix.outputs[2]
 
 
 def build_textured(nt, bsdf, folder, layer):
@@ -218,14 +252,20 @@ def build_textured(nt, bsdf, folder, layer):
     col = image("color", True)
     _free(nt, bsdf.inputs["Base Color"])
     sat, val = tone(folder, layer)
+    colour = col.outputs["Color"]
+    if "polyhaven" in folder:
+        try:
+            colour = _fade_to_mean(nt, col)
+        except Exception as e:                       # noqa: BLE001
+            print("Fondu lointain ignoré :", repr(e))
     if (sat, val) != (1.0, 1.0):
         hs = nt.nodes.new("ShaderNodeHueSaturation")
         hs.inputs["Saturation"].default_value = sat
         hs.inputs["Value"].default_value = val
-        nt.links.new(col.outputs["Color"], hs.inputs["Color"])
+        nt.links.new(colour, hs.inputs["Color"])
         nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
     else:
-        nt.links.new(col.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(colour, bsdf.inputs["Base Color"])
     bsdf.inputs["Metallic"].default_value = 0.0
     rough = image("roughness", False)
     if rough:

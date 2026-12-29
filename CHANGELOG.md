@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.0
+- **Fiches des tours** (`src/fiches.py`, `labels/fiches_tours.csv`, `.\run.ps1 fiches`) : hauteur vérifiée, style (6 choix) et couleurs, bâtiment par bâtiment. Voir `docs/FICHES.md`.
+- L'export applique les fiches (maillage « fiche~style~mur~vitre ») et écrit `exports/<zone>_towers.json` (bâtiments de 40 m et plus, nommés ou non).
+- 6 tests. Façades des 6 styles rendues dans Blender 5.1.2 (module `bpy`, scène d'essai, CPU). NON TESTÉ : la scène réelle, OptiX, PowerShell, la vraie base.
+
 ## 0.22.1
 - **0.22.0 rendue** : 11 905 arbres et arbustes, surfaces sans échec ; pelouses brunes, sol rosé à motif répété, images en 67 à 92 s (13 s avant).
 - Pelouses de nouveau procédurales (vert plus profond) ; textures désaturées, chaussée assombrie ; au-delà de 150 à 700 m elles fondent vers leur couleur moyenne.

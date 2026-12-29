@@ -47,6 +47,9 @@ cd D:\DXB_ATLAS
 - 57 bâtiments nommés de 100 m et plus à moins de 1 km du Burj Khalifa, 153 à moins de 2 km (ancien index).
 - Classification automatique rejetée ; 60 étiquettes humaines ; photos Mapillary reliées à 6 133 bâtiments.
 
+## 0.23.0
+Priorité 1 : l'outil de fiches est livré (`docs/FICHES.md`). Reste à remplir `labels\fiches_tours.csv` et à contrôler le rendu réel.
+
 ## Priorités
 1. **Fiches des tours à moins de 1 km** : générer un CSV (id, nom, hauteur actuelle, lien photo) ; Karim remplit hauteur vérifiée, style de façade,
    couleur ; le rendu applique la fiche bâtiment par bâtiment (aujourd'hui les bâtiments d'une classe sont fusionnés : prévoir un attribut ou un maillage par style).

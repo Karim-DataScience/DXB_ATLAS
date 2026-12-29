@@ -9,6 +9,7 @@ signalé ; `--no-facades` désactive tout.
 import bpy
 
 import facade_math as fm
+import fiches
 
 SKIP = {"ground", "water", "road", "path", "tree", "trunk", "fleche", "toiture", "beach", "plaza", "grass", "urban"}
 
@@ -27,6 +28,9 @@ ALIASES = {"contexte": "autre", "immeuble_residentiel": "immeuble", "immeuble_in
 
 
 def style_for(name):
+    custom = fiches.style_of_key(name)
+    if custom:
+        return custom
     base = name.split(".")[0]
     return STYLES[ALIASES.get(base, base)] if ALIASES.get(base, base) in STYLES else STYLES["immeuble"]
 
@@ -119,7 +123,8 @@ def build(nt, bsdf, style, palette="realistic", gloss=False, vary=False):
         at.attribute_name = "bati"                  # posé par tag_buildings()
         t = at.outputs["Fac"]
         wall_color = _pick(nt, t, [tuple(min(a * b, 1.0) for a, b in zip(style["base"], k)) for k in WALL_TINTS])
-        nt.links.new(wall_color, mix.inputs[6])
+        if not style.get("fixed"):                  # couleurs saisies dans une fiche : jamais teintées au hasard
+            nt.links.new(wall_color, mix.inputs[6])
         t2 = _math(nt, "FRACT", _math(nt, "MULTIPLY", t, 7.31))
         pane = _pick(nt, t2, GLASS_TINTS) if style is STYLES["tour"] else style["glass"]
         blind = _math(nt, "LESS_THAN", _noise(nt, _math(nt, "DIVIDE", u, bay_w), _math(nt, "DIVIDE", pz, floor_h)), BLIND_SHARE)

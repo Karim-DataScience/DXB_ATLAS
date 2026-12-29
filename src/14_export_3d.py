@@ -14,6 +14,7 @@ import os
 from collections import Counter
 
 import context
+import fiches
 import mesh3d
 import models
 import parts
@@ -28,7 +29,7 @@ from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_tre
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False):
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False, fiche_keys=None):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None,
@@ -50,6 +51,9 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
         if chantier_tower_m and mode == "class" and cls == "chantier" and hv >= chantier_tower_m:
             key = "tour"                                    # grand chantier : rendu comme la tour achevée (fenêtres) plutôt qu'en béton nu aveugle
             m["chantier_as_tower"] = m.get("chantier_as_tower", 0) + 1
+        if mode == "class" and fiche_keys and _id in fiche_keys and _id not in skip_ids:
+            key = fiche_keys[_id]                           # façade saisie dans la fiche : maillage et matériau propres
+            m["fiches_facade"] = m.get("fiches_facade", 0) + 1
         mesh = meshes.setdefault(key, mesh3d.Mesh())
         m["buildings"] += 1
         m["default_height_used"] += int(dflt)
@@ -113,6 +117,24 @@ def main():
         if not table_exists(con, "buildings"):
             raise RuntimeError("Table buildings absente : lance 03_build_db.py")
         rows = export_rows(con)
+        fiche_data = {}
+        try:
+            fiche_data, warns = fiches.parse(fiches.read_csv(path(ec.get("fiches", "labels/fiches_tours.csv"))),
+                                             ec.get("min_height", 3.0), ec.get("max_height", 850.0))
+            rec["warnings"].extend(f"fiches : {w}" for w in warns)
+            unknown = set(fiche_data) - {r[0] for r in rows}
+            if unknown:
+                rec["warnings"].append(f"fiches : {len(unknown)} identifiant(s) absent(s) de cette zone")
+            rows = fiches.apply_heights(rows, fiche_data)
+        except Exception as e:                  # noqa: BLE001  (fichier mal formé : l'export continue sans fiches)
+            rec["warnings"].append(f"fiches non appliquées : {type(e).__name__}: {str(e)[:160]}")
+        photos = {}
+        if table_exists(con, "photo_building") and table_exists(con, "photos"):
+            try:                                # photo Mapillary la plus proche de chaque bâtiment, pour le lien de la fiche
+                photos = dict(con.execute("""SELECT pb.building_id, arg_min(p.id, pb.dist_m) FROM photo_building pb JOIN photos p ON p.id = pb.photo_id
+                                             WHERE NOT coalesce(p.is_pano, false) GROUP BY pb.building_id""").fetchall())
+            except Exception as e:              # noqa: BLE001
+                rec["warnings"].append(f"photos des fiches indisponibles : {type(e).__name__}: {str(e)[:120]}")
         has_parts, con_parts = table_exists(con, "building_parts"), con
         pairs = []
         try:                                    # diagnostic (murs superposés = scintillement en 3D) : une panne ici ne bloque pas l'export
@@ -182,7 +204,8 @@ def main():
             rec["warnings"].extend(f"models.json : « {e['building']} » absent des bâtiments nommés, boîte conservée" for e in manifest
                                    if not any(len(r) > 5 and r[5] and r[0] in skip_ids and models.buildings_index.normalize(r[5]) == models.buildings_index.normalize(e["building"]) for r in rows))
         meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0),
-                                 bool(ec.get("roof_details", False)) and not args.buildings_only)
+                                 bool(ec.get("roof_details", False)) and not args.buildings_only,
+                                 fiches.material_keys(fiche_data))
         parts_log = m.pop("_parts_log")
         m["parts_rejected"] = dict(m["parts_rejected"])
         if parts_log:
@@ -298,6 +321,14 @@ def main():
         with open(path("exports", f"{cfg['area']}_buildings_index.json"), "w", encoding="utf-8") as f:   # tous les bâtiments nommés : find_building.py, drone_scene.py
             json.dump({"center_lonlat": [lon0, lat0], "buildings": index}, f, ensure_ascii=False)
         m["named_buildings_indexed"] = len(index)
+        tall_rows = [(r[0], r[5] if len(r) > 5 else "", r[1], mesh3d.resolve_height(r[2], dflt, mn, mx)[0], r[3], r[4]) for r in rows
+                     if r[0] not in hidden and mesh3d.resolve_height(r[2], dflt, mn, mx)[0] >= 40.0]
+        towers = [{k: v for k, v in t.items() if k != "ring_m"} for t in scene_layers.landmarks(tall_rows, lon0, lat0, top=len(tall_rows))]
+        for t in towers:                        # tous les bâtiments de 40 m et plus, nommés ou non : src/fiches.py
+            t["photo_id"], t["modele_3d"] = photos.get(t["id"]), t["id"] in skip_ids
+        with open(path("exports", f"{cfg['area']}_towers.json"), "w", encoding="utf-8") as f:
+            json.dump({"center_lonlat": [lon0, lat0], "buildings": towers}, f, ensure_ascii=False)
+        m["towers_listed"] = len(towers)
         with open(path("exports", f"{cfg['area']}_landmarks.json"), "w", encoding="utf-8") as f:     # repères pour blender/drone_scene.py
             json.dump({"center_lonlat": [lon0, lat0], "landmarks": marks}, f, ensure_ascii=False, indent=2)
         if hidden:

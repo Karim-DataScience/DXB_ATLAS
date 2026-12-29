@@ -12,6 +12,8 @@ import struct
 
 import numpy as np
 
+import fiches
+
 EARTH_R = 6378137.0
 
 CLASS_COLORS = {
@@ -20,7 +22,7 @@ CLASS_COLORS = {
     "industriel": (0.50, 0.50, 0.55), "religieux": (0.70, 0.40, 0.80), "chantier": (0.95, 0.85, 0.20),
     "annexe": (0.65, 0.65, 0.65), "autre": (0.75, 0.75, 0.75), "inconnu": (0.80, 0.80, 0.80),
 }
-SOURCE_COLORS = {"osm_overture": (0.25, 0.45, 0.85), "dewa": (0.30, 0.70, 0.35), "gba": (0.95, 0.60, 0.20), "wikidata": (0.65, 0.35, 0.80), "manual": (0.95, 0.85, 0.15), "defaut": (0.85, 0.25, 0.25)}
+SOURCE_COLORS = {"osm_overture": (0.25, 0.45, 0.85), "dewa": (0.30, 0.70, 0.35), "gba": (0.95, 0.60, 0.20), "wikidata": (0.65, 0.35, 0.80), "manual": (0.95, 0.85, 0.15), "fiche": (0.10, 0.80, 0.80), "defaut": (0.85, 0.25, 0.25)}
 
 
 # ---------------------------------------------------------------- projection
@@ -231,6 +233,8 @@ LAYER_COLORS = {"ground": (0.80, 0.73, 0.58), "water": (0.10, 0.36, 0.56), "road
 
 
 def key_color(key, mode):
+    if key.startswith(fiches.PREFIX):
+        return fiches.style_of_key(key)["base"]
     if key in LAYER_COLORS:                              # sol, eau, routes, arbres : mêmes couleurs quel que soit le mode des bâtiments
         return LAYER_COLORS[key]
     return (SOURCE_COLORS if mode == "source" else CLASS_COLORS).get(key, (0.8, 0.8, 0.8))

@@ -29,7 +29,7 @@ from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_tre
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False, fiche_keys=None, podium=None):
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False, fiche_keys=None, podium=None, style_blocks=False):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None,
@@ -54,6 +54,15 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
         if mode == "class" and fiche_keys and _id in fiche_keys and _id not in skip_ids:
             key = fiche_keys[_id]                           # façade saisie dans la fiche : maillage et matériau propres
             m["fiches_facade"] = m.get("fiches_facade", 0) + 1
+        elif mode == "class" and style_blocks and _id not in skip_ids:
+            area = fiches.area_m2(polys)
+            base_h = mesh3d.resolve_height(podium[_id], default_h, min_h, max_h)[0] if podium and _id in podium else hv
+            block = fiches.block_key(_id, cls, area, base_h)
+            if block:
+                key = block
+                m["blocks_styled"] = m.get("blocks_styled", 0) + 1
+                if base_h >= 40.0 and area >= fiches.BLOCK_TALL_AREA:
+                    m.setdefault("_big_blocks", []).append((_id, name, round(area), round(base_h, 1), src))
         mesh = meshes.setdefault(key, mesh3d.Mesh())
         m["buildings"] += 1
         m["default_height_used"] += int(dflt)
@@ -212,7 +221,10 @@ def main():
                                    if not any(len(r) > 5 and r[5] and r[0] in skip_ids and models.buildings_index.normalize(r[5]) == models.buildings_index.normalize(e["building"]) for r in rows))
         meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0),
                                  bool(ec.get("roof_details", False)) and not args.buildings_only,
-                                 fiches.material_keys(fiche_data), podium)
+                                 fiches.material_keys(fiche_data), podium, bool(ec.get("style_blocks", True)))
+        with open(path("reports", "big_blocks.csv"), "w", encoding="utf-8") as f:       # grands blocs de 40 m et plus : hauteur à contrôler
+            f.write("id,name,area_m2,height_m,height_source\n" + "".join(
+                f'{i},"{(n or "").replace(chr(34), "")}",{a},{h},{s}\n' for i, n, a, h, s in sorted(m.pop("_big_blocks", []), key=lambda b: -b[2] * b[3])))
         parts_log = m.pop("_parts_log")
         m["parts_rejected"] = dict(m["parts_rejected"])
         if parts_log:

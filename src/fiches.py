@@ -15,6 +15,7 @@ import math
 import os
 import re
 import shutil
+import zlib
 
 from buildings_index import normalize
 
@@ -30,6 +31,7 @@ STYLES = {
     "grille": dict(bay=3.0, floor=3.4, u0=0.15, u1=0.85, z0=0.22, z1=0.80, wall="creme", glass="gris"),          # grandes fenêtres séparées
     "balcons": dict(bay=4.5, floor=3.3, u0=0.08, u1=0.92, z0=0.30, z1=0.95, wall="blanc", glass="anthracite"),   # résidentiel, loggias sombres
     "pierre": dict(bay=3.6, floor=3.5, u0=0.32, u1=0.68, z0=0.28, z1=0.76, wall="sable", glass="bronze"),        # murs pleins, petites fenêtres
+    "socle": dict(bay=6.0, floor=4.5, u0=0.10, u1=0.90, z0=0.24, z1=0.74, wall="beige", glass="gris"),         # socles, centres commerciaux
 }
 # nom : (couleur d'un mur, couleur d'un vitrage), en RVB linéaire comme les noeuds Blender
 COLORS = {
@@ -81,6 +83,26 @@ def style_of_key(name):
     _, style, wall, glass = name.split(".")[0].split("~")
     d = {k: v for k, v in STYLES[style].items() if k not in ("wall", "glass")}
     return dict(d, base=_unhex(wall), glass=_unhex(glass), fixed=True)
+
+
+BLOCK_AREA = 2500.0        # m2 : emprise à partir de laquelle un bâtiment bas est un socle ou un centre commercial
+BLOCK_TALL_AREA = 6000.0   # m2 : au-dessus de BLOCK_TALL_H, il faut une emprise bien plus large (sinon c'est une tour)
+BLOCK_MIN_H, BLOCK_TALL_H = 8.0, 60.0
+BLOCK_TONES = ("beige", "creme", "gris_clair")
+BLOCK_CLASSES = ("industriel", "villa_maison", "chantier", "religieux", "annexe")   # gardent leur style
+
+
+def block_key(bid, cls, area, height):
+    """Matériau d'un grand bloc (None sinon). La teinte dépend de l'identifiant : stable d'un export à l'autre."""
+    if cls in BLOCK_CLASSES or height < BLOCK_MIN_H or area < (BLOCK_TALL_AREA if height > BLOCK_TALL_H else BLOCK_AREA):
+        return None
+    tone = BLOCK_TONES[zlib.crc32(str(bid).encode()) % len(BLOCK_TONES)]
+    return material_key("socle", rgb(tone), rgb(STYLES["socle"]["glass"], True))
+
+
+def area_m2(polys):
+    """Aire des emprises en mètres [(extérieur, trous)], trous non déduits."""
+    return sum(abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(o, o[1:] + o[:1]))) / 2 for o, _ in polys)
 
 
 def parse(rows, min_h=3.0, max_h=850.0):

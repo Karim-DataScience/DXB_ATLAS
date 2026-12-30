@@ -13,7 +13,7 @@ Options : `--radius 1000`, `--min-height 60`, `--center "Burj Khalifa"`.
 | Colonne à remplir | Valeurs |
 |---|---|
 | hauteur_verifiee_m | 3 à 850, virgule ou point |
-| style | mur_rideau, bandeaux, lames, grille, balcons, pierre |
+| style | mur_rideau, bandeaux, lames, grille, balcons, pierre, socle |
 | couleur_facade, couleur_vitrage | blanc, creme, beige, sable, brun, gris_clair, gris, anthracite, noir, bleu, bleu_fonce, vert, turquoise, bronze, dore, argent, ou #RRGGBB |
 | note | libre (source de la hauteur, par exemple) |
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.0
+- Grands blocs (emprise de 2 500 m² et plus, ou 6 000 m² au-dessus de 60 m) : façade « socle » à larges baies, en beige, crème ou gris clair au lieu du blanc.
+- `reports/big_blocks.csv` : blocs de 40 m et plus, pour contrôler leur hauteur.
+- NON TESTÉ : la vraie base et la scène réelle.
+
 ## 0.25.0
 - Fiches : bandeaux moins contrastés (effet « zèbre »), blanc et bleus moins saturés.
 - Sol : teinte sable chaude (`POLY_TINT` dans `blender/surfaces.py`).

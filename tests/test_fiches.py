@@ -92,3 +92,16 @@ def test_tower_on_low_podium_is_drawn():
     assert m["towers_on_podium"] == 1 and m["polygons"] == 3 and max(meshes["tour"].v[2::3]) == 188
     meshes, _ = mod.build_meshes([("a", "tour", 207.0, "fiche", square(.001), "A")], 55.27, 25.19, 6.0, 3.0, 850.0, "class", parts_by=by, podium=podium)
     assert max(meshes["tour"].v[2::3]) == 207
+
+
+def test_large_blocks_get_their_own_facade():
+    mod = _export()
+
+    def square(side):
+        x, y = 55.27, 25.19
+        return json.dumps({"type": "Polygon", "coordinates": [[[x, y], [x + side, y], [x + side, y + side], [x, y + side], [x, y]]]})
+    rows = [("mall", "commercial_public", 24.0, "dewa", square(.001), "Mall"), ("tower", "tour", 200.0, "dewa", square(.0005), "T"),
+            ("shed", "industriel", 12.0, "dewa", square(.001), "S")]
+    meshes, m = mod.build_meshes(rows, 55.27, 25.19, 6.0, 3.0, 850.0, "class", style_blocks=True)
+    assert m["blocks_styled"] == 1 and any(k.startswith("fiche~socle") for k in meshes) and "tour" in meshes and "industriel" in meshes
+    assert fiches.block_key("x", "tour", 3000, 100) is None and fiches.block_key("x", "tour", 7000, 100)

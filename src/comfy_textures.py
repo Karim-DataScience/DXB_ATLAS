@@ -18,7 +18,7 @@ import zlib
 
 import photo_textures as pt
 
-FLOORS, WIDTH_M = 8, 28.0
+FLOORS = 8                  # demandé dans le texte ; la valeur réelle est mesurée dans l'image produite
 NEGATIVE = "sky, clouds, street, cars, people, trees, ground, perspective, vanishing point, text, watermark, blurry, illustration, painting, cartoon, 3d render"
 STYLE_PROMPTS = {
     "mur_rideau": "glass curtain wall with thin aluminium mullions",
@@ -94,32 +94,89 @@ def fill(template, prompt, seed):
     return out
 
 
-def tileable(img, blend=0.10):
-    """Raccord : miroir en largeur, fondu du bas avec le haut en hauteur."""
+def floor_period(img):
+    """Hauteur d'un étage en pixels, par autocorrélation des arêtes horizontales ; None si aucune répétition nette."""
+    import numpy as np
+    g = np.asarray(img.convert("L"), np.float32)
+    p = np.abs(np.diff(g, axis=0)).mean(axis=1)
+    p -= p.mean()
+    ac = np.correlate(p, p, "full")[len(p) - 1:] / np.arange(len(p), 0, -1)
+    lo, hi = max(len(p) // 18, 2), len(p) // 6                     # entre 6 et 18 étages par image : hors de là, mesure non crédible
+    peaks = [i for i in range(lo, hi + 1) if ac[i] >= ac[i - 1] and ac[i] >= ac[i + 1]]
+    best = max(peaks, key=lambda i: ac[i], default=None)
+    return best if best is not None and ac[best] > 0.08 * ac[0] else None
+
+
+def _seam(a):
+    """Coupe l'axe 0 là où l'image ressemble le plus à son début, puis fond la jointure : le motif se répète sans miroir."""
+    import numpy as np
+    length = a.shape[0]
+    band = max(length // 16, 2)
+    cuts = range(int(length * 0.6), length - band + 1)
+    cut = min(cuts, key=lambda w: float(np.abs(a[w:w + band] - a[:band]).mean()))
+    out = a[:cut].copy()
+    t = np.linspace(0, 1, band).reshape([band] + [1] * (a.ndim - 1))
+    out[:band] = a[cut:cut + band] * (1 - t) + a[:band] * t
+    return out
+
+
+def tileable(img):
+    """Image raccordable dans les deux sens (recadrée, donc un peu plus petite)."""
     import numpy as np
     from PIL import Image
     a = np.asarray(img.convert("RGB"), np.float32)
-    band = max(int(a.shape[0] * blend), 1)
-    body = a[:-band].copy()
-    t = np.linspace(0, 1, band)[:, None, None]
-    body[:band] = a[-band:] * (1 - t) + body[:band] * t
-    half = np.asarray(Image.fromarray(body.astype(np.uint8)).resize((body.shape[1] // 2, body.shape[0])))
-    return Image.fromarray(np.concatenate([half, half[:, ::-1]], axis=1))
+    a = _seam(_seam(a).swapaxes(0, 1)).swapaxes(0, 1)
+    return Image.fromarray(a.round().astype(np.uint8))
 
 
-def save(root, bid, img, width_m, floors, source):
-    """Écrit la texture et l'index. Retourne False si une façade photo existe déjà (elle est gardée)."""
+def save(root, bid, img, source, floors=None, width_m=None):
+    """Écrit la texture et son échelle. Étages mesurés dans l'image (8 sinon). False si une façade photo existe déjà."""
     import os
     index = pt.load_index(root)
     if index.get(bid, {}).get("photo_id", "").startswith("mly/"):
         return False
     folder = os.path.join(root, pt.FOLDER)
     os.makedirs(folder, exist_ok=True)
-    tileable(img).save(os.path.join(folder, bid + ".jpg"), quality=93)
-    index[bid] = {"width_m": float(width_m), "height_m": floors * pt.FLOOR_M, "photo_id": source}
+    img = img.convert("RGB")
+    period = img.height / floors if floors else floor_period(img) or img.height / FLOORS
+    out = tileable(img)
+    out.save(os.path.join(folder, bid + ".jpg"), quality=93)
+    height_m = out.height / period * pt.FLOOR_M
+    index[bid] = {"width_m": round(width_m or height_m * out.width / out.height, 1), "height_m": round(height_m, 1), "photo_id": source}
     with open(os.path.join(folder, "index.json"), "w", encoding="utf-8") as f:
         json.dump(index, f, indent=1)
     return True
+
+
+def zimage_workflow(model, encoder, vae, prompt, seed, size):
+    """Z-Image Turbo, réglages du modèle officiel ComfyUI (8 pas, CFG 1 : le texte négatif est sans effet)."""
+    def node(kind, **inputs):
+        return {"class_type": kind, "inputs": inputs}
+    return {"1": node("UNETLoader", unet_name=model, weight_dtype="default"),
+            "2": node("CLIPLoader", clip_name=encoder, type="lumina2", device="default"),
+            "3": node("VAELoader", vae_name=vae),
+            "4": node("ModelSamplingAuraFlow", model=["1", 0], shift=3.0),
+            "5": node("CLIPTextEncode", text=prompt, clip=["2", 0]),
+            "6": node("ConditioningZeroOut", conditioning=["5", 0]),
+            "7": node("EmptySD3LatentImage", width=size, height=size, batch_size=1),
+            "8": node("KSampler", model=["4", 0], positive=["5", 0], negative=["6", 0], latent_image=["7", 0], seed=seed, steps=8, cfg=1.0,
+                      sampler_name="res_multistep", scheduler="simple", denoise=1.0),
+            "9": node("VAEDecode", samples=["8", 0], vae=["3", 0]),
+            "10": node("SaveImage", images=["9", 0], filename_prefix="dxb_facade")}
+
+
+def find_zimage(comfy, wanted=None):
+    """(modèle, encodeur, vae) si Z-Image Turbo et ses deux fichiers sont installés ; None sinon."""
+    found = []
+    for kind, field, key in (("UNETLoader", "unet_name", "z_image"), ("CLIPLoader", "clip_name", "qwen_3_4b"), ("VAELoader", "vae_name", "ae.")):
+        names = comfy.choices(kind, field)
+        hit = [n for n in names if (n == wanted if kind == "UNETLoader" and wanted else key in n.lower().split("\\")[-1])]
+        if key == "ae.":
+            hit = [n for n in names if n.lower().split("\\")[-1] == "ae.safetensors"]
+        if not hit:
+            return None
+        found.append(hit[0])
+    return tuple(found) if "z_image" in found[0].lower() else None
 
 
 class Comfy:
@@ -135,9 +192,15 @@ class Comfy:
         r.raise_for_status()
         return r
 
+    def choices(self, kind, field):
+        """Liste des fichiers proposés par un noeud ; les deux formats de réponse de ComfyUI sont acceptés."""
+        spec = self._get(f"/object_info/{kind}").json().get(kind, {}).get("input", {}).get("required", {}).get(field)
+        if not spec:
+            return []
+        return spec[0] if isinstance(spec[0], list) else spec[1].get("options", [])
+
     def models(self):
-        info = self._get("/object_info/CheckpointLoaderSimple").json()
-        return info["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"][0]
+        return self.choices("CheckpointLoaderSimple", "ckpt_name")
 
     def run(self, graph, timeout=900):
         from PIL import Image
@@ -173,15 +236,17 @@ def main(argv=None, root=None):
     ap.add_argument("--name")
     ap.add_argument("--max", type=int, default=3)
     ap.add_argument("--size", type=int)
-    ap.add_argument("--floors", type=int, default=FLOORS)
-    ap.add_argument("--width", type=float, default=WIDTH_M)
+    ap.add_argument("--floors", type=int, help="étages visibles dans l'image (mesurés sinon)")
+    ap.add_argument("--width", type=float, help="largeur en m (déduite sinon)")
     ap.add_argument("--redo", action="store_true", help="régénère les textures ComfyUI existantes (autre tirage)")
     args = ap.parse_args(argv)
     if root is None:
         from common import path
         root = path()
     if args.cmd == "models":
-        usable = image_models(Comfy(args.url).models())
+        comfy = Comfy(args.url)
+        z = find_zimage(comfy)
+        usable = ([z[0]] if z else []) + image_models(comfy.models())
         print("\n".join(usable) if usable else NO_IMAGE_MODEL)
         return
     rows = [r for r in fiche_rows(root) if r.get("nom") and (not args.name or args.name.lower() in r["nom"].lower())]
@@ -195,18 +260,19 @@ def main(argv=None, root=None):
         from PIL import Image
         if not args.image or not args.name or len(rows) != 1:
             raise SystemExit(f"Il faut une image et --name désignant une seule tour ({len(rows)} trouvée(s))")
-        ok = save(root, rows[0]["id"], Image.open(args.image), args.width, args.floors, "comfyui/manuel")
+        ok = save(root, rows[0]["id"], Image.open(args.image), "comfyui/manuel", args.floors, args.width)
         print(f"{rows[0]['nom']} : {'texture appliquée' if ok else 'façade photo déjà présente, conservée'}")
         return
     comfy = Comfy(args.url)
-    template = None
+    template = z = None
     if args.workflow:
         with open(args.workflow, encoding="utf-8") as f:
             template = json.load(f)
     else:
-        args.model = pick_model(comfy.models(), args.model)
+        z = find_zimage(comfy, args.model) if not args.model or "z_image" in args.model.lower() else None
+        args.model = z[0] if z else pick_model(comfy.models(), args.model)
         print(f"Modèle : {args.model}")
-    size = args.size or (1024 if "xl" in (args.model or "xl").lower() else 768)
+    size = args.size or (1024 if z or "xl" in (args.model or "xl").lower() else 768)
     index, done = pt.load_index(root), 0
     for r in rows:
         prompt, old = prompt_for(r), index.get(r["id"], {}).get("photo_id", "")
@@ -215,11 +281,15 @@ def main(argv=None, root=None):
         if not prompt or old.startswith("mly/") or (old and not args.redo):
             continue
         seed = random.randrange(2**31) if args.redo else zlib.crc32(r["id"].encode())
-        graph = fill(template, prompt, seed) if template else workflow(args.model, prompt, seed, size)
+        if template:
+            graph = fill(template, prompt, seed)
+        else:
+            graph = zimage_workflow(*z, prompt, seed, size) if z else workflow(args.model, prompt, seed, size)
         start = time.time()
-        save(root, r["id"], comfy.run(graph), WIDTH_M, FLOORS, f"comfyui/{seed}")
+        save(root, r["id"], comfy.run(graph), f"comfyui/{seed}")
         done += 1
-        print(f"{r['nom']} : {time.time() - start:.0f} s")
+        v = pt.load_index(root)[r["id"]]
+        print(f"{r['nom']} : {time.time() - start:.0f} s, motif de {v['width_m']:g} x {v['height_m']:g} m")
     print(f"{done} texture(s) dans {pt.FOLDER}")
 
 

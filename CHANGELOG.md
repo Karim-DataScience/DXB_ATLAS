@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.0
+- Textures : Z-Image Turbo utilisé s'il est installé (sinon SDXL) ; étages mesurés dans l'image pour fixer l'échelle ; raccord sans miroir.
+- NON TESTÉ : Z-Image sur un vrai ComfyUI.
+
 ## 0.29.1
 - ComfyUI : les modèles audio, 3D et détourage sont ignorés ; `--model` devient facultatif ; message clair quand aucun modèle d'image n'est installé.
 

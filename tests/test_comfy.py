@@ -50,13 +50,33 @@ def test_photo_facade_is_never_replaced(tmp_path):
     folder.mkdir(parents=True)
     Image.new("RGB", (8, 8)).save(folder / "a.jpg")
     (folder / "index.json").write_text(json.dumps({"a": {"width_m": 1, "height_m": 1, "photo_id": "mly/1"}}))
-    assert ct.save(root, "a", Image.new("RGB", (64, 64)), 28, 8, "comfyui/1") is False
+    assert ct.save(root, "a", Image.new("RGB", (64, 64)), "comfyui/1") is False
 
 
-def test_tileable_edges_match_and_custom_workflow_is_filled():
-    noise = Image.fromarray((np.random.default_rng(0).random((100, 100, 3)) * 255).astype(np.uint8))
-    out = np.asarray(ct.tileable(noise), int)
-    assert np.array_equal(out[:, 0], out[:, -1]) and out.shape == (90, 100, 3)
+def _facade(period=40, size=400, bay=50):
+    y, x = np.mgrid[0:size, 0:size]
+    a = np.where(((y % period) < period * 0.6) & ((x % bay) < bay * 0.7), 40, 220).astype(np.uint8)
+    return Image.fromarray(np.dstack([a, a, a]))
+
+
+def test_floors_are_measured_and_tile_wraps_without_mirror(tmp_path):
+    assert abs(ct.floor_period(_facade()) - 40) <= 1
+    out = np.asarray(ct.tileable(_facade()), int)
+    assert out.shape[0] % 40 == 0 and out.shape[1] % 50 == 0                      # nombre entier d'étages et de travées
+    assert ct.save(str(tmp_path), "a", _facade(), "comfyui/1") is True
+    v = pt.load_index(str(tmp_path))["a"]
+    assert abs(v["height_m"] - out.shape[0] / 40 * 3.5) < 0.6 and abs(v["width_m"] / v["height_m"] - out.shape[1] / out.shape[0]) < 0.02
+
+
+def test_zimage_is_detected_and_custom_workflow_filled():
+    names = {"UNETLoader": ["wan2.2.safetensors", "z_image_turbo_bf16.safetensors"], "CLIPLoader": ["qwen_3_4b.safetensors"],
+             "VAELoader": ["flux2-vae.safetensors", "ae.safetensors"]}
+    comfy = types.SimpleNamespace(choices=lambda kind, field: names[kind])
+    z = ct.find_zimage(comfy)
+    assert z == ("z_image_turbo_bf16.safetensors", "qwen_3_4b.safetensors", "ae.safetensors")
+    assert ct.zimage_workflow(*z, "p", 1, 1024)["8"]["inputs"]["steps"] == 8
+    names["VAELoader"] = []
+    assert ct.find_zimage(comfy) is None
     g = ct.fill({"1": {"inputs": {"text": "%PROMPT%", "noise_seed": 0}}}, 'a "b"', 5)
     assert g["1"]["inputs"] == {"text": 'a "b"', "noise_seed": 5}
 

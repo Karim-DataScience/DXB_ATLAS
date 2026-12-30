@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.29.0
+- **Textures ComfyUI** (`src/comfy_textures.py`, `docs/COMFY.md`) : une façade générée par tour d'après sa fiche, sans clic. Les façades photo restent prioritaires.
+- `docs/FORMES.md` : étude de la fidélité des formes.
+- NON TESTÉ : un vrai ComfyUI (testé avec un serveur simulé).
+
 ## 0.28.1
 - Correction : `photo_textures.py fetch` plantait à l'ouverture de la base (`read_only` inconnu). Test de bout en bout ajouté.
 

@@ -215,7 +215,7 @@ def build(args, root=None):
     with open(os.path.join(out, "ATTRIBUTION.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["building_id", "photo_id", "auteur", "licence"])
-        w.writerows([b, v["photo_id"], creators.get(v["photo_id"], ""), "CC BY-SA 4.0 (Mapillary)"] for b, v in index.items())
+        w.writerows([b, v["photo_id"], creators.get(v["photo_id"], ""), "CC BY-SA 4.0 (Mapillary)"] for b, v in index.items() if v["photo_id"].startswith("mly/"))
     print(f"{len(index)} façades photo dans {out}")
 
 

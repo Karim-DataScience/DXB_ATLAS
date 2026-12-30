@@ -37,7 +37,9 @@ TEXTURE_LAYERS = ("ground", "road", "path", "beach", "plaza", "grass", "urban")
 POLYHAVEN = {"ground": ("aerial_sand", 30.0), "road": ("aerial_asphalt_01", 30.0), "path": ("concrete_pavement", 3.0),
              "plaza": ("concrete_pavement_03", 3.0), "urban": ("concrete_pavement", 6.0), "beach": ("aerial_beach_01", 30.0)}
 # (saturation, valeur) propres à ces textures : réglés sur les rendus 0.22.0 (sol rosé, chaussée trop claire). `tone.txt` dans le dossier reste prioritaire.
-POLY_TONE = {"ground": (0.55, 0.95), "road": (0.20, 0.55), "path": (0.20, 0.85), "plaza": (0.30, 0.90), "urban": (0.10, 0.75), "beach": (0.70, 1.0)}
+POLY_TONE = {"ground": (0.55, 1.08), "road": (0.20, 0.55), "path": (0.20, 0.85), "plaza": (0.30, 0.90), "urban": (0.10, 0.75), "beach": (0.70, 1.0)}
+# Teinte multipliée (RVB linéaire) : le sable 0.24.0 mesurait (176, 170, 170) à l'écran, un gris rosé. Valeurs réglées à l'oeil.
+POLY_TINT = {"ground": (1.0, 0.88, 0.66)}
 FAR_NEAR, FAR_FAR = 150.0, 700.0       # m : au loin la texture fond vers sa couleur moyenne (sinon sa répétition dessine un motif)
 STEMS = {"color": ("color", "Diffuse"), "normal": ("normal", "nor_gl"), "roughness": ("roughness", "Rough")}
 TEXTURE_FALLBACK = {"beach": "ground", "plaza": "path"}          # pas de dossier beach/ : on réutilise ground/ (idem plaza -> path/) ; grass : sa propre texture ou bruit
@@ -263,9 +265,15 @@ def build_textured(nt, bsdf, folder, layer):
         hs.inputs["Saturation"].default_value = sat
         hs.inputs["Value"].default_value = val
         nt.links.new(colour, hs.inputs["Color"])
-        nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
-    else:
-        nt.links.new(colour, bsdf.inputs["Base Color"])
+        colour = hs.outputs["Color"]
+    if "polyhaven" in folder and layer in POLY_TINT:
+        tint = nt.nodes.new("ShaderNodeMix")
+        tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
+        tint.inputs[0].default_value = 1.0
+        nt.links.new(colour, tint.inputs[6])
+        tint.inputs[7].default_value = (*POLY_TINT[layer], 1.0)
+        colour = tint.outputs[2]
+    nt.links.new(colour, bsdf.inputs["Base Color"])
     bsdf.inputs["Metallic"].default_value = 0.0
     rough = image("roughness", False)
     if rough:

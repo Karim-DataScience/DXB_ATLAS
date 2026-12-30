@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.0
+- Fiches : bandeaux moins contrastés (effet « zèbre »), blanc et bleus moins saturés.
+- Sol : teinte sable chaude (`POLY_TINT` dans `blender/surfaces.py`).
+- NON TESTÉ : la vraie texture Poly Haven et la scène réelle.
+
 ## 0.24.0
 - **Tours sur socle** : quand les parties d'un bâtiment (couverture < 70 %) montent à 60 m ou plus et dépassent sa hauteur de 30 %, l'export dessine le socle puis les tours. Avant, seul le socle était dessiné.
 - `labels/fiches_tours.csv` prérempli : hauteurs (Wikipedia, « List of tallest buildings in Dubai ») et façades proposées, non vérifiées (colonne note).

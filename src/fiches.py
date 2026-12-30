@@ -25,7 +25,7 @@ COLUMNS = INFO + SAISIE
 # bay = travée (m), floor = étage (m), u0/u1 et z0/z1 = part vitrée de la travée et de l'étage. Valeurs choisies à l'oeil, pas mesurées.
 STYLES = {
     "mur_rideau": dict(bay=1.8, floor=3.6, u0=0.04, u1=0.96, z0=0.08, z1=0.92, wall="gris", glass="bleu"),      # presque tout en verre
-    "bandeaux": dict(bay=8.0, floor=3.6, u0=0.0, u1=1.0, z0=0.35, z1=0.85, wall="blanc", glass="bleu_fonce"),    # lignes horizontales continues
+    "bandeaux": dict(bay=3.0, floor=3.6, u0=0.02, u1=0.98, z0=0.20, z1=0.86, wall="blanc", glass="bleu_fonce"),    # lignes horizontales continues
     "lames": dict(bay=2.4, floor=3.6, u0=0.30, u1=1.0, z0=0.06, z1=0.96, wall="blanc", glass="bleu_fonce"),      # lignes verticales
     "grille": dict(bay=3.0, floor=3.4, u0=0.15, u1=0.85, z0=0.22, z1=0.80, wall="creme", glass="gris"),          # grandes fenêtres séparées
     "balcons": dict(bay=4.5, floor=3.3, u0=0.08, u1=0.92, z0=0.30, z1=0.95, wall="blanc", glass="anthracite"),   # résidentiel, loggias sombres
@@ -33,12 +33,12 @@ STYLES = {
 }
 # nom : (couleur d'un mur, couleur d'un vitrage), en RVB linéaire comme les noeuds Blender
 COLORS = {
-    "blanc": ((0.80, 0.80, 0.78), (0.35, 0.40, 0.43)), "creme": ((0.80, 0.72, 0.55), (0.25, 0.22, 0.15)),
+    "blanc": ((0.66, 0.65, 0.62), (0.35, 0.40, 0.43)), "creme": ((0.80, 0.72, 0.55), (0.25, 0.22, 0.15)),
     "beige": ((0.60, 0.46, 0.29), (0.18, 0.13, 0.07)), "sable": ((0.55, 0.37, 0.19), (0.16, 0.10, 0.05)),
     "brun": ((0.23, 0.12, 0.06), (0.08, 0.04, 0.02)), "gris_clair": ((0.55, 0.57, 0.58), (0.18, 0.21, 0.23)),
     "gris": ((0.27, 0.29, 0.31), (0.07, 0.09, 0.10)), "anthracite": ((0.07, 0.08, 0.09), (0.02, 0.025, 0.03)),
-    "noir": ((0.02, 0.02, 0.02), (0.006, 0.007, 0.009)), "bleu": ((0.13, 0.27, 0.45), (0.02, 0.09, 0.18)),
-    "bleu_fonce": ((0.03, 0.07, 0.16), (0.008, 0.025, 0.06)), "vert": ((0.12, 0.30, 0.22), (0.02, 0.09, 0.06)),
+    "noir": ((0.02, 0.02, 0.02), (0.006, 0.007, 0.009)), "bleu": ((0.16, 0.27, 0.40), (0.045, 0.095, 0.14)),
+    "bleu_fonce": ((0.04, 0.07, 0.13), (0.022, 0.038, 0.06)), "vert": ((0.12, 0.30, 0.22), (0.02, 0.09, 0.06)),
     "turquoise": ((0.08, 0.38, 0.40), (0.015, 0.13, 0.14)), "bronze": ((0.27, 0.15, 0.06), (0.09, 0.05, 0.02)),
     "dore": ((0.62, 0.40, 0.10), (0.26, 0.15, 0.03)), "argent": ((0.62, 0.65, 0.68), (0.20, 0.24, 0.28)),
 }

@@ -233,6 +233,8 @@ LAYER_COLORS = {"ground": (0.80, 0.73, 0.58), "water": (0.10, 0.36, 0.56), "road
 
 
 def key_color(key, mode):
+    if key.startswith("photo~"):
+        return (0.45, 0.45, 0.45)                    # la photo est appliquée par Blender
     if key.startswith(fiches.PREFIX):
         return fiches.style_of_key(key)["base"]
     if key in LAYER_COLORS:                              # sol, eau, routes, arbres : mêmes couleurs quel que soit le mode des bâtiments

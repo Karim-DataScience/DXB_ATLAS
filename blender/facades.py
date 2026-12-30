@@ -6,10 +6,13 @@ les toits (normale verticale) restent unis ; au-delà de 500 m le motif se fond 
 NON TESTÉ dans Blender 5.1 (structure testée avec une fausse API dans tests/test_facades_stub.py). En cas d'erreur sur un matériau, il est laissé tel quel et
 signalé ; `--no-facades` désactive tout.
 """
+import os
+
 import bpy
 
 import facade_math as fm
 import fiches
+import photo_textures
 
 SKIP = {"ground", "water", "road", "path", "tree", "trunk", "fleche", "toiture", "beach", "plaza", "grass", "urban"}
 
@@ -156,6 +159,27 @@ def build(nt, bsdf, style, palette="realistic", gloss=False, vary=False):
             break
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def build_photo(nt, bsdf, bid, width_m, height_m):
+    """Pan de façade photographié, répété tous les width_m sur les murs et height_m en hauteur. Toit : gris uni."""
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sp, sn = nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sp.inputs[0])
+    nt.links.new(geo.outputs["Normal"], sn.inputs[0])
+    u = _math(nt, "SUBTRACT", _math(nt, "MULTIPLY", sn.outputs[0], sp.outputs[1]), _math(nt, "MULTIPLY", sn.outputs[1], sp.outputs[0]))
+    uv = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(_math(nt, "DIVIDE", u, width_m), uv.inputs[0])
+    nt.links.new(_math(nt, "DIVIDE", sp.outputs[2], height_m), uv.inputs[1])
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(os.path.join(ROOT, photo_textures.FOLDER, bid + ".jpg"), check_existing=True)
+    nt.links.new(uv.outputs[0], tex.inputs["Vector"])
+    color = _mix(nt, _math(nt, "GREATER_THAN", sn.outputs[2], 0.9), tex.outputs["Color"], (0.30, 0.28, 0.25))
+    nt.links.new(color, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.35
+
+
 def apply(palette="realistic", gloss=False, vary=False):
     """Applique les façades à tous les matériaux de bâtiments. Retourne (réussis, [(matériau, erreur)])."""
     ok, ko = [], []
@@ -166,7 +190,11 @@ def apply(palette="realistic", gloss=False, vary=False):
             bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             if bsdf is None:
                 continue
-            build(mat.node_tree, bsdf, style_for(mat.name), palette, gloss, vary)
+            photo = photo_textures.parse_key(mat.name)
+            if photo:
+                build_photo(mat.node_tree, bsdf, *photo)
+            else:
+                build(mat.node_tree, bsdf, style_for(mat.name), palette, gloss, vary)
             ok.append(mat.name)
         except Exception as e:                       # noqa: BLE001
             ko.append((mat.name, repr(e)))

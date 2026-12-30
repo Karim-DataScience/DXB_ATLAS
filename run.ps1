@@ -9,6 +9,7 @@ switch ($cmd) {
              Push-Location ..
              tar -a -c -f $zip --exclude .venv --exclude data --exclude logs --exclude reports --exclude mlruns --exclude models --exclude .git --exclude __pycache__ --exclude .ruff_cache --exclude .pytest_cache --exclude .env --exclude "*.duckdb" --exclude "*.parquet" --exclude "*.npz" --exclude "*.log" $name
              Pop-Location; Write-Host "Archive : $((Resolve-Path ..).Path)\$zip" }
+  "photos" { .\.venv\Scripts\python.exe src\photo_textures.py @rest }
   "fiches" { .\.venv\Scripts\python.exe src\fiches.py @rest }
   "export" { .\.venv\Scripts\python.exe src\14_export_3d.py @rest }
   "gpu"    { .\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'pas de GPU')" }

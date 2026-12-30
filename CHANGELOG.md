@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.28.1
+- Correction : `photo_textures.py fetch` plantait à l'ouverture de la base (`read_only` inconnu). Test de bout en bout ajouté.
+
+## 0.28.0
+- **Façades photo** (`src/photo_textures.py`, `docs/PHOTOS.md`) : photos Mapillary choisies par tour, clic de 4 coins, redressement, texture appliquée au bâtiment.
+- Tunnels OSM (couche < 0) retirés des routes dessinées en surface.
+- NON TESTÉ : le téléchargement Mapillary, la page de clic dans un navigateur réel, la scène réelle.
+
 ## 0.27.0
 - Grands blocs : toiture en zones peu contrastées avec édicules, vitrage en bandeaux, teinte sable à la place du gris clair. Décor inventé, pas relevé.
 - NON TESTÉ : la scène réelle.

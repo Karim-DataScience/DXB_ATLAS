@@ -18,6 +18,7 @@ import fiches
 import mesh3d
 import models
 import parts
+import photo_textures
 import rooftops
 import scatter
 import scene_layers
@@ -221,7 +222,8 @@ def main():
                                    if not any(len(r) > 5 and r[5] and r[0] in skip_ids and models.buildings_index.normalize(r[5]) == models.buildings_index.normalize(e["building"]) for r in rows))
         meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0),
                                  bool(ec.get("roof_details", False)) and not args.buildings_only,
-                                 fiches.material_keys(fiche_data), podium, bool(ec.get("style_blocks", True)))
+                                 {**fiches.material_keys(fiche_data), **{i: photo_textures.material_key(i, v["width_m"], v["height_m"])
+                                                                        for i, v in photo_textures.load_index(path()).items()}}, podium, bool(ec.get("style_blocks", True)))
         with open(path("reports", "big_blocks.csv"), "w", encoding="utf-8") as f:       # grands blocs de 40 m et plus : hauteur à contrôler
             f.write("id,name,area_m2,height_m,height_source\n" + "".join(
                 f'{i},"{(n or "").replace(chr(34), "")}",{a},{h},{s}\n' for i, n, a, h, s in sorted(m.pop("_big_blocks", []), key=lambda b: -b[2] * b[3])))

@@ -422,8 +422,15 @@ def known_heights_digest(con):
 
 
 def scene_roads(con):
+    from common import table_exists
     """Routes pour l'export 3D : (id, classe, GeoJSON). Rail et ferries (subtype != road) exclus."""
-    return con.execute("SELECT id, class, ST_AsGeoJSON(geom) FROM roads WHERE geom IS NOT NULL AND coalesce(subtype, 'road') = 'road'").fetchall()
+    query = "SELECT id, class, ST_AsGeoJSON(geom) FROM roads r WHERE geom IS NOT NULL AND coalesce(subtype, 'road') = 'road'"
+    if table_exists(con, "roads_osm"):       # tunnels OSM (layer < 0) : un tronçon couvert à 70 % par un tunnel (à ~8 m) n'est pas dessiné en surface
+        con.execute("""CREATE OR REPLACE TEMP TABLE tunnels AS SELECT ST_Union_Agg(ST_Buffer(geom, 0.00008)) AS g
+                       FROM roads_osm WHERE TRY_CAST(layer AS INTEGER) < 0""")
+        query += """ AND NOT coalesce((SELECT ST_Length(ST_Intersection(r.geom, t.g)) >= 0.7 * ST_Length(r.geom)
+                                       FROM tunnels t WHERE ST_Intersects(r.geom, t.g)), false)"""
+    return con.execute(query).fetchall()
 
 
 def scene_trees(con):

@@ -22,6 +22,37 @@ def prepare(rows, lon0, lat0, max_h=600.0):
     return out
 
 
+TOWER_MIN_TOP = 60.0      # m : en dessous, une partie haute à couverture faible est ignorée
+TOWER_RATIO = 1.3         # la partie la plus haute doit dépasser la hauteur du bâtiment d'au moins 30 %
+TOWER_MIN_COVERAGE = 0.05
+
+
+def raise_towers(rows, parts_by):
+    """Socle + tour : quand les parties (couverture faible) montent bien plus haut que le bâtiment, la hauteur connue est celle du socle.
+    rows de logic.export_rows -> (rows avec la hauteur du sommet, {id: hauteur du socle (None si inconnue)})."""
+    out, podium = [], {}
+    for r in rows:
+        cov, prow = parts_by.get(r[0], (None, []))
+        tops = [p[1] for p in prow if isinstance(p[1], (int, float)) and p[1] == p[1]]
+        h = r[2]
+        base = h if isinstance(h, (int, float)) and h == h and h > 0 else None
+        if (tops and cov is not None and TOWER_MIN_COVERAGE <= cov < MIN_COVERAGE and max(tops) >= TOWER_MIN_TOP
+                and max(tops) > TOWER_RATIO * (base or 0)):
+            podium[r[0]] = base
+            r = (r[0], r[1], max(tops), "parties", *r[4:])
+        out.append(r)
+    return out, podium
+
+
+def on_podium(prepared, footprint, base, top):
+    """Emprise jusqu'à `base`, puis les parties plus hautes, à partir du toit du socle. `top` (fiche) étire ou réduit les tours."""
+    high = [p for p in prepared if p[3] > base + MIN_SPAN]
+    if not high or top <= base + MIN_SPAN:
+        return None
+    k = (top - base) / (max(p[3] for p in high) - base)
+    return [(o, hl, 0.0, base) for o, hl in footprint] + [(o, hl, base, base + (z1 - base) * k) for o, hl, _, z1 in high]
+
+
 SPIRE_MAX_SIDE = 8.0      # m : une partie plus étroite que ça dans les deux directions, et haute, est une flèche ou un mât
 SPIRE_MIN_TOP = 100.0     # m
 

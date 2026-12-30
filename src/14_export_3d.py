@@ -29,7 +29,7 @@ from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_tre
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False, fiche_keys=None):
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False, fiche_keys=None, podium=None):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None,
@@ -66,7 +66,14 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
             m["replaced_by_model"] += 1
             continue
         shapes = [(o, hl, 0.0, hv) for o, hl in polys]
-        if parts_by and _id in parts_by:                    # podium + tour : volumes séparés si les données sont cohérentes, sinon LoD1
+        stacked = None
+        if podium and _id in podium:                        # tour sur socle : socle à sa hauteur, parties hautes par-dessus
+            base = mesh3d.resolve_height(podium[_id], default_h, min_h, max_h)[0]
+            stacked = parts.on_podium(parts.prepare(parts_by[_id][1], lon0, lat0, max_h), polys, base, hv)
+        if stacked:
+            shapes = stacked
+            m["towers_on_podium"] = m.get("towers_on_podium", 0) + 1
+        elif parts_by and _id in parts_by:                    # podium + tour : volumes séparés si les données sont cohérentes, sinon LoD1
             cov, prow = parts_by[_id]
             prep = parts.prepare(prow, lon0, lat0, max_h)
             used, why = parts.select(prep, hv, not dflt, cov)
@@ -117,6 +124,13 @@ def main():
         if not table_exists(con, "buildings"):
             raise RuntimeError("Table buildings absente : lance 03_build_db.py")
         rows = export_rows(con)
+        parts_by, podium = None, {}
+        if ec.get("use_parts", True) and not args.no_parts and table_exists(con, "building_parts"):
+            try:
+                parts_by = logic.export_parts(con)
+                rows, podium = parts.raise_towers(rows, parts_by)
+            except Exception as e:                  # noqa: BLE001
+                rec["warnings"].append(f"parties de bâtiment indisponibles : {type(e).__name__}: {str(e)[:120]}")
         fiche_data = {}
         try:
             fiche_data, warns = fiches.parse(fiches.read_csv(path(ec.get("fiches", "labels/fiches_tours.csv"))),
@@ -135,7 +149,6 @@ def main():
                                              WHERE NOT coalesce(p.is_pano, false) GROUP BY pb.building_id""").fetchall())
             except Exception as e:              # noqa: BLE001
                 rec["warnings"].append(f"photos des fiches indisponibles : {type(e).__name__}: {str(e)[:120]}")
-        has_parts, con_parts = table_exists(con, "building_parts"), con
         pairs = []
         try:                                    # diagnostic (murs superposés = scintillement en 3D) : une panne ici ne bloque pas l'export
             pairs = overlap_pairs(con, 0.1)
@@ -185,13 +198,7 @@ def main():
             dflt = args.default_height
         hidden = set()
         if pairs and ec.get("prune_hidden", True):
-            hidden = mesh3d.hidden_inner(pairs, {r[0]: mesh3d.resolve_height(r[2], dflt, mn, mx)[0] for r in rows})
-        parts_by = None
-        if ec.get("use_parts", True) and not args.no_parts and has_parts:
-            try:
-                parts_by = logic.export_parts(con_parts)
-            except Exception as e:                  # noqa: BLE001
-                rec["warnings"].append(f"parties de bâtiment indisponibles : {type(e).__name__}: {str(e)[:120]}")
+            hidden = mesh3d.hidden_inner(pairs, {r[0]: mesh3d.resolve_height(podium.get(r[0], r[2]), dflt, mn, mx)[0] for r in rows})
         skip_ids = set()
         man_path = path("assets", "models", "models.json")
         if ec.get("use_models", True) and not args.no_models and os.path.exists(man_path):
@@ -205,7 +212,7 @@ def main():
                                    if not any(len(r) > 5 and r[5] and r[0] in skip_ids and models.buildings_index.normalize(r[5]) == models.buildings_index.normalize(e["building"]) for r in rows))
         meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0),
                                  bool(ec.get("roof_details", False)) and not args.buildings_only,
-                                 fiches.material_keys(fiche_data))
+                                 fiches.material_keys(fiche_data), podium)
         parts_log = m.pop("_parts_log")
         m["parts_rejected"] = dict(m["parts_rejected"])
         if parts_log:

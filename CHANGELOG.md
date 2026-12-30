@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.0
+- **Tours sur socle** : quand les parties d'un bâtiment (couverture < 70 %) montent à 60 m ou plus et dépassent sa hauteur de 30 %, l'export dessine le socle puis les tours. Avant, seul le socle était dessiné.
+- `labels/fiches_tours.csv` prérempli : hauteurs (Wikipedia, « List of tallest buildings in Dubai ») et façades proposées, non vérifiées (colonne note).
+- NON TESTÉ : la vraie base, le rendu de la scène réelle.
+
 ## 0.23.0
 - **Fiches des tours** (`src/fiches.py`, `labels/fiches_tours.csv`, `.\run.ps1 fiches`) : hauteur vérifiée, style (6 choix) et couleurs, bâtiment par bâtiment. Voir `docs/FICHES.md`.
 - L'export applique les fiches (maillage « fiche~style~mur~vitre ») et écrit `exports/<zone>_towers.json` (bâtiments de 40 m et plus, nommés ou non).

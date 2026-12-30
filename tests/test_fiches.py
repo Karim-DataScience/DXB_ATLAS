@@ -75,3 +75,20 @@ def test_heights_and_separate_mesh_reach_the_glb(tmp_path):
     p = str(tmp_path / "s.glb")
     mesh3d.write_glb(p, meshes)
     assert key[0] in [x["name"] for x in mesh3d.read_glb_header(p)[0]["materials"]]
+
+
+def test_tower_on_low_podium_is_drawn():
+    import parts
+    mod = _export()
+
+    def square(side):
+        x, y = 55.27, 25.19
+        return json.dumps({"type": "Polygon", "coordinates": [[[x, y], [x + side, y], [x + side, y + side], [x, y + side], [x, y]]]})
+    rows = [("a", "tour", 20.0, "dewa", square(.001), "A"), ("b", "tour", 100.0, "dewa", square(.001), "B")]
+    by = {"a": (0.16, [("p", 188.0, None, square(.0004))]), "b": (0.16, [("q", 110.0, None, square(.0004))])}
+    rows, podium = parts.raise_towers(rows, by)
+    assert podium == {"a": 20.0} and rows[0][2] == 188.0 and rows[1][2] == 100.0      # b : écart trop faible
+    meshes, m = mod.build_meshes(rows, 55.27, 25.19, 6.0, 3.0, 850.0, "class", parts_by=by, podium=podium)
+    assert m["towers_on_podium"] == 1 and m["polygons"] == 3 and max(meshes["tour"].v[2::3]) == 188
+    meshes, _ = mod.build_meshes([("a", "tour", 207.0, "fiche", square(.001), "A")], 55.27, 25.19, 6.0, 3.0, 850.0, "class", parts_by=by, podium=podium)
+    assert max(meshes["tour"].v[2::3]) == 207

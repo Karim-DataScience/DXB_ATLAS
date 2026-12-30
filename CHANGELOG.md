@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0
+- Grands blocs : toiture en zones peu contrastées avec édicules, vitrage en bandeaux, teinte sable à la place du gris clair. Décor inventé, pas relevé.
+- NON TESTÉ : la scène réelle.
+
 ## 0.26.0
 - Grands blocs (emprise de 2 500 m² et plus, ou 6 000 m² au-dessus de 60 m) : façade « socle » à larges baies, en beige, crème ou gris clair au lieu du blanc.
 - `reports/big_blocks.csv` : blocs de 40 m et plus, pour contrôler leur hauteur.

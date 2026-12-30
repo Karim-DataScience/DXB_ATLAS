@@ -52,6 +52,9 @@ GLASS_TINTS = ((0.02, 0.06, 0.09), (0.03, 0.09, 0.08), (0.09, 0.07, 0.04), (0.10
 ROOF_COLORS = ((0.30, 0.29, 0.27), (0.45, 0.42, 0.37), (0.20, 0.20, 0.21), (0.55, 0.52, 0.47))
 BLIND = (0.15, 0.15, 0.14)          # fenêtre avec store ou rideau clair
 BLIND_SHARE = 0.11
+# Toiture des grands blocs : zones d'étanchéité ROOF_ZONE (m) peu contrastées, semées d'édicules de ROOF_UNIT m. Décor inventé.
+ROOF_ZONE, ROOF_UNIT, ROOF_UNIT_SHARE = (26.0, 17.0), 4.0, 0.07
+ROOFSCAPE = ((0.34, 0.31, 0.26),) * 4 + ((0.30, 0.28, 0.24),) * 3 + ((0.24, 0.23, 0.21),)
 GEAR_NEAR, GEAR_FAR = 250.0, 800.0     # m : les blocs techniques s'effacent avant les fenêtres (mouchetis vu de haut)
 
 
@@ -135,6 +138,11 @@ def build(nt, bsdf, style, palette="realistic", gloss=False, vary=False):
         near = _math(nt, "MINIMUM", _math(nt, "MAXIMUM", _math(nt, "DIVIDE", _math(nt, "SUBTRACT", GEAR_FAR, cam.outputs["View Z Depth"]), GEAR_FAR - GEAR_NEAR), 0.0), 1.0)
         gear = _math(nt, "MULTIPLY", gear, near)
         roof = _mix(nt, gear, _pick(nt, t3, ROOF_COLORS), (0.22, 0.22, 0.22))
+        color = _mix(nt, _math(nt, "GREATER_THAN", nz, 0.9), color, roof)
+    if style.get("roofscape") and palette == "realistic":
+        zone = _noise(nt, _math(nt, "DIVIDE", px, ROOF_ZONE[0]), _math(nt, "DIVIDE", py, ROOF_ZONE[1]))
+        unit = _math(nt, "LESS_THAN", _noise(nt, _math(nt, "DIVIDE", px, ROOF_UNIT), _math(nt, "DIVIDE", py, ROOF_UNIT)), ROOF_UNIT_SHARE)
+        roof = _mix(nt, unit, _pick(nt, zone, ROOFSCAPE), (0.13, 0.13, 0.14))
         color = _mix(nt, _math(nt, "GREATER_THAN", nz, 0.9), color, roof)
     nt.links.new(color, base)
     # gloss=False (sans HDRI) : verre mat, sinon le ciel uni reflété dessine une bande d'horizon (0.7.4).

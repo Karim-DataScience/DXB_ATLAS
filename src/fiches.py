@@ -31,7 +31,7 @@ STYLES = {
     "grille": dict(bay=3.0, floor=3.4, u0=0.15, u1=0.85, z0=0.22, z1=0.80, wall="creme", glass="gris"),          # grandes fenêtres séparées
     "balcons": dict(bay=4.5, floor=3.3, u0=0.08, u1=0.92, z0=0.30, z1=0.95, wall="blanc", glass="anthracite"),   # résidentiel, loggias sombres
     "pierre": dict(bay=3.6, floor=3.5, u0=0.32, u1=0.68, z0=0.28, z1=0.76, wall="sable", glass="bronze"),        # murs pleins, petites fenêtres
-    "socle": dict(bay=6.0, floor=4.5, u0=0.10, u1=0.90, z0=0.24, z1=0.74, wall="beige", glass="gris"),         # socles, centres commerciaux
+    "socle": dict(bay=6.0, floor=4.5, u0=0.03, u1=0.97, z0=0.32, z1=0.70, wall="beige", glass="gris"),         # socles, centres commerciaux
 }
 # nom : (couleur d'un mur, couleur d'un vitrage), en RVB linéaire comme les noeuds Blender
 COLORS = {
@@ -82,13 +82,13 @@ def style_of_key(name):
         return None
     _, style, wall, glass = name.split(".")[0].split("~")
     d = {k: v for k, v in STYLES[style].items() if k not in ("wall", "glass")}
-    return dict(d, base=_unhex(wall), glass=_unhex(glass), fixed=True)
+    return dict(d, base=_unhex(wall), glass=_unhex(glass), fixed=True, roofscape=style == "socle")
 
 
 BLOCK_AREA = 2500.0        # m2 : emprise à partir de laquelle un bâtiment bas est un socle ou un centre commercial
 BLOCK_TALL_AREA = 6000.0   # m2 : au-dessus de BLOCK_TALL_H, il faut une emprise bien plus large (sinon c'est une tour)
 BLOCK_MIN_H, BLOCK_TALL_H = 8.0, 60.0
-BLOCK_TONES = ("beige", "creme", "gris_clair")
+BLOCK_TONES = ("beige", "creme", "sable")
 BLOCK_CLASSES = ("industriel", "villa_maison", "chantier", "religieux", "annexe")   # gardent leur style
 
 

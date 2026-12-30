@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.29.1
+- ComfyUI : les modèles audio, 3D et détourage sont ignorés ; `--model` devient facultatif ; message clair quand aucun modèle d'image n'est installé.
+
 ## 0.29.0
 - **Textures ComfyUI** (`src/comfy_textures.py`, `docs/COMFY.md`) : une façade générée par tour d'après sa fiche, sans clic. Les façades photo restent prioritaires.
 - `docs/FORMES.md` : étude de la fidélité des formes.

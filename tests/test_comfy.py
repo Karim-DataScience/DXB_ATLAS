@@ -59,3 +59,13 @@ def test_tileable_edges_match_and_custom_workflow_is_filled():
     assert np.array_equal(out[:, 0], out[:, -1]) and out.shape == (90, 100, 3)
     g = ct.fill({"1": {"inputs": {"text": "%PROMPT%", "noise_seed": 0}}}, 'a "b"', 5)
     assert g["1"]["inputs"] == {"text": 'a "b"', "noise_seed": 5}
+
+
+def test_only_image_models_are_used():
+    import pytest
+    mine = ["ace_step_v1_3.5b.safetensors", "hunyuan_3d_v2.1.safetensors", "sam3.1_multiplex_fp16.safetensors"]
+    with pytest.raises(SystemExit, match="Aucun modèle d'image"):
+        ct.pick_model(mine)
+    with pytest.raises(SystemExit, match="ne génère pas"):
+        ct.pick_model(mine, mine[1])
+    assert ct.pick_model(mine + ["v1-5.safetensors", "sd_xl_base_1.0.safetensors"]) == "sd_xl_base_1.0.safetensors"

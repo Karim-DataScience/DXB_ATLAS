@@ -34,6 +34,30 @@ COLOR_WORDS = {"blanc": "white", "creme": "cream", "beige": "beige", "sable": "s
                "bronze": "bronze", "dore": "golden", "argent": "silver"}
 
 
+# Fichiers « checkpoint » qui ne fabriquent pas d'images (audio, 3D, détourage, vidéo)
+NOT_IMAGE = ("ace_step", "ace-step", "hunyuan_3d", "hunyuan3d", "sam2", "sam3", "stable_audio", "stable-audio", "trellis", "svd", "ltx", "wan2")
+NO_IMAGE_MODEL = ("Aucun modèle d'image dans ComfyUI. Télécharger sd_xl_base_1.0.safetensors (6,9 Go) dans ComfyUI\\models\\checkpoints, "
+                  "puis relancer ComfyUI (voir docs/COMFY.md).")
+
+
+def image_models(names):
+    return [n for n in names if not any(k in n.lower() for k in NOT_IMAGE)]
+
+
+def pick_model(names, wanted=None):
+    """Modèle demandé (même hors liste connue), sinon le premier modèle d'image, SDXL d'abord."""
+    if wanted:
+        if wanted not in names:
+            raise SystemExit(f"Modèle « {wanted} » inconnu de ComfyUI. Modèles d'image : {', '.join(image_models(names)) or 'aucun'}")
+        if wanted not in image_models(names):
+            raise SystemExit(f"« {wanted} » ne génère pas d'images.")
+        return wanted
+    usable = sorted(image_models(names), key=lambda n: "xl" not in n.lower())
+    if not usable:
+        raise SystemExit(NO_IMAGE_MODEL)
+    return usable[0]
+
+
 def prompt_for(row):
     """Texte d'après la fiche ; None si la fiche n'a pas de style."""
     style = (row.get("style") or "").strip()
@@ -157,7 +181,8 @@ def main(argv=None, root=None):
         from common import path
         root = path()
     if args.cmd == "models":
-        print("\n".join(Comfy(args.url).models()) or "aucun modèle « checkpoint »")
+        usable = image_models(Comfy(args.url).models())
+        print("\n".join(usable) if usable else NO_IMAGE_MODEL)
         return
     rows = [r for r in fiche_rows(root) if r.get("nom") and (not args.name or args.name.lower() in r["nom"].lower())]
     if args.cmd == "prompts":
@@ -178,8 +203,9 @@ def main(argv=None, root=None):
     if args.workflow:
         with open(args.workflow, encoding="utf-8") as f:
             template = json.load(f)
-    elif not args.model or args.model not in comfy.models():
-        raise SystemExit("--model obligatoire, à choisir dans :\n  " + "\n  ".join(comfy.models()))
+    else:
+        args.model = pick_model(comfy.models(), args.model)
+        print(f"Modèle : {args.model}")
     size = args.size or (1024 if "xl" in (args.model or "xl").lower() else 768)
     index, done = pt.load_index(root), 0
     for r in rows:

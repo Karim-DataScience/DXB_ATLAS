@@ -7,13 +7,15 @@ import math
 
 import mesh3d
 
-COURONNES = ("plat", "edicule", "biseau", "pointe", "dome", "fleche", "anneau")
+COURONNES = ("plat", "edicule", "biseau", "pointe", "dome", "fleche", "anneau", "lancette")
 MIN_HEIGHT = 30.0             # volumes plus bas : laissés en prisme (socles)
 FLOOR_M = 3.5
 SLAB_M = 0.3                  # épaisseur d'une dalle en saillie
 FIN_EVERY = 6.0               # écartement des ailettes (m)
 MAX_POINTS = 48
-COLUMNS = ["id", "nom", "fuselage", "torsion_deg", "retraits", "couronne", "dalle_m", "dalle_etages", "ailettes_m", "note"]
+WAVE_POINTS = 96              # points du contour quand les balcons ondulent
+COLUMNS = ["id", "nom", "fuselage", "torsion_deg", "retraits", "couronne", "dalle_m", "dalle_etages", "ailettes_m",
+           "profil", "arrondi_m", "onde_m", "onde_n", "onde_decalage", "description", "note"]
 # (saillie des dalles, une dalle tous les n étages, saillie des ailettes)
 BY_STYLE = {"balcons": (0.9, 1, 0.0), "bandeaux": (0.5, 1, 0.0), "lames": (0.0, 1, 0.7), "grille": (0.3, 1, 0.3),
             "pierre": (0.35, 3, 0.4), "mur_rideau": (0.2, 4, 0.0), None: (0.3, 2, 0.0)}
@@ -22,7 +24,8 @@ BY_STYLE = {"balcons": (0.9, 1, 0.0), "bandeaux": (0.5, 1, 0.0), "lames": (0.0, 
 def default(style, height):
     slab, every, fin = BY_STYLE.get(style, BY_STYLE[None])
     return {"fuselage": 1.0, "torsion": 0.0, "retraits": [], "couronne": "edicule" if height >= 100 else "plat",
-            "dalle": slab, "etages": every, "ailette": fin}
+            "dalle": slab, "etages": every, "ailette": fin,
+            "profil": [], "arrondi": 0.0, "onde": 0.0, "onde_n": 3.0, "decalage": 0.0}
 
 
 def _number(text, lo, hi):
@@ -38,7 +41,9 @@ def parse_row(row, base):
     p, warns = dict(base), []
     who = row.get("nom") or row.get("id")
     for col, key, lo, hi in (("fuselage", "fuselage", 0.3, 1.6), ("torsion_deg", "torsion", -360, 360),
-                             ("dalle_m", "dalle", 0, 3), ("dalle_etages", "etages", 1, 20), ("ailettes_m", "ailette", 0, 3)):
+                             ("dalle_m", "dalle", 0, 3), ("dalle_etages", "etages", 1, 20), ("ailettes_m", "ailette", 0, 3),
+                             ("arrondi_m", "arrondi", 0, 30), ("onde_m", "onde", 0, 4), ("onde_n", "onde_n", 1, 24),
+                             ("onde_decalage", "decalage", -0.5, 0.5)):
         raw = (row.get(col) or "").strip()
         if raw:
             v = _number(raw, lo, hi)
@@ -62,6 +67,17 @@ def parse_row(row, base):
             else:
                 steps.append((f, s))
         p["retraits"] = sorted(steps)
+    raw = (row.get("profil") or "").strip()
+    if raw:
+        points = []
+        for item in raw.split("/"):
+            bits = item.split(":")
+            f, s = (_number(bits[0], 0, 1), _number(bits[1], 0.2, 1.6)) if len(bits) == 2 else (None, None)
+            if f is None or s is None:
+                warns.append(f"{who} : point de profil « {item} » ignoré (forme 0:1/0.5:1.05/1:0.8)")
+            else:
+                points.append((f, s))
+        p["profil"] = sorted(points)
     return p, warns
 
 
@@ -77,6 +93,61 @@ def _ring(outer):
             return abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
         pts.pop(min(range(len(pts)), key=cost))
     return pts
+
+
+def profile(points, f):
+    """Échelle à la hauteur relative f : points (hauteur, échelle) reliés en douceur (cosinus)."""
+    if not points:
+        return 1.0
+    if f <= points[0][0]:
+        return points[0][1]
+    for (a, sa), (b, sb) in zip(points, points[1:]):
+        if f <= b:
+            t = (1 - math.cos(math.pi * (f - a) / ((b - a) or 1.0))) / 2
+            return sa + (sb - sa) * t
+    return points[-1][1]
+
+
+def round_corners(pts, radius, steps=5):
+    """Chaque angle devient un arc (Bézier quadratique) de rayon au plus `radius`, borné à la moitié du côté."""
+    if radius <= 0:
+        return pts
+    out = []
+    for i, b in enumerate(pts):
+        a, c = pts[i - 1], pts[(i + 1) % len(pts)]
+        u, v = (a[0] - b[0], a[1] - b[1]), (c[0] - b[0], c[1] - b[1])
+        lu, lv = math.hypot(*u) or 1.0, math.hypot(*v) or 1.0
+        if (u[0] * v[0] + u[1] * v[1]) / (lu * lv) < -0.94:          # presque aligné : pas un angle
+            out.append(b)
+            continue
+        k, m = min(radius, lu * 0.49) / lu, min(radius, lv * 0.49) / lv
+        p0, p2 = (b[0] + u[0] * k, b[1] + u[1] * k), (b[0] + v[0] * m, b[1] + v[1] * m)
+        for j in range(steps):
+            t = j / (steps - 1)
+            out.append(tuple((1 - t) ** 2 * p0[n] + 2 * (1 - t) * t * b[n] + t ** 2 * p2[n] for n in (0, 1)))
+    return out
+
+
+def resample(pts, count):
+    """`count` points à pas régulier le long du contour."""
+    sides = [math.dist(a, b) for a, b in zip(pts, pts[1:] + pts[:1])]
+    step, out, i, done = sum(sides) / count, [], 0, 0.0
+    for k in range(count):
+        while done + sides[i] < k * step and i < len(sides) - 1:
+            done += sides[i]
+            i += 1
+        t = (k * step - done) / (sides[i] or 1.0)
+        a, b = pts[i], pts[(i + 1) % len(pts)]
+        out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def major_axis(pts):
+    """Direction de la plus grande dimension du contour (axe principal des sommets)."""
+    cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+    xx, yy = sum((x - cx) ** 2 for x, _ in pts), sum((y - cy) ** 2 for _, y in pts)
+    a = 0.5 * math.atan2(2 * sum((x - cx) * (y - cy) for x, y in pts), xx - yy)
+    return math.cos(a), math.sin(a)
 
 
 class _Soup:
@@ -103,35 +174,53 @@ class _Soup:
         self.t += [(n + a, n + b, n + c) for a, b, c in tris]
 
 
+def formula(p, height):
+    """La formule d'une tour, avec ses nombres."""
+    scale = f"(1 {p['fuselage'] - 1:+.2f}·z/{height:.0f})"
+    if p["profil"]:
+        scale += " · profil[" + " ".join(f"{a:g}:{b:g}" for a, b in p["profil"]) + "]"
+    for level, k in p["retraits"]:
+        scale += f" · ({k:g} si z > {level * height:.0f})"
+    depth = f"{p['dalle']:g}"
+    if p["onde"]:
+        depth += f" + {p['onde']:g}·(1 + sin 2π({p['onde_n']:g}·s {p['decalage']:+g}·étage))/2"
+    return (f"étage(s, z) = Rot({p['torsion']:g}°·z/{height:.0f}) [ {scale} · Arrondi_{p['arrondi']:g}m(emprise)(s) + d(s, z)·normale(s) ] ; "
+            f"d(s, z) = {depth} m ; ailettes {p['ailette']:g} m ; couronne « {p['couronne']} »")
+
+
 def build(outer, z0, z1, p, crown=True):
     """Volume façonné entre z0 et z1. Retourne ((sommets, triangles) des façades et toits, (sommets, triangles) du relief)."""
-    base = _ring(outer)
+    base = round_corners(_ring(outer), p.get("arrondi", 0.0))
+    if p.get("onde", 0) > 0:
+        base = resample(base, WAVE_POINTS)
     cx, cy = sum(x for x, _ in base) / len(base), sum(y for _, y in base) / len(base)
     height = z1 - z0
 
     def at(z, extra=1.0, push=0.0, above=False):
         f = min(max((z - z0) / height, 0.0), 1.0)
-        s = (1 + (p["fuselage"] - 1) * f) * extra
+        smooth = (1 + (p["fuselage"] - 1) * f) * profile(p.get("profil"), f) * extra
+        s = smooth
         for level, scale in p["retraits"]:
             if f > level + 1e-9 or (above and abs(f - level) <= 1e-9):
-                s = (1 + (p["fuselage"] - 1) * f) * extra * scale
+                s = smooth * scale
         a = math.radians(p["torsion"] * f)
         ca, sa = math.cos(a), math.sin(a)
         ring = []
-        for x, y in base:
+        for i, (x, y) in enumerate(base):
             dx, dy = (x - cx) * s, (y - cy) * s
             d = math.hypot(dx, dy) or 1.0
-            dx, dy = dx * (1 + push / d), dy * (1 + push / d)
+            out = push[i] if isinstance(push, list) else push
+            dx, dy = dx * (1 + out / d), dy * (1 + out / d)
             ring.append((cx + dx * ca - dy * sa, cy + dx * sa + dy * ca, z))
         return ring
 
     kind = p["couronne"] if crown else "plat"
     crown_h = {"edicule": min(8.0, 0.05 * height), "fleche": min(8.0, 0.05 * height), "biseau": 0.08 * height,
-               "pointe": 0.14 * height, "dome": 0.10 * height}.get(kind, 0.0)
+               "pointe": 0.14 * height, "dome": 0.10 * height, "lancette": 0.35 * height}.get(kind, 0.0)
     top = z1 - crown_h
     walls, relief = _Soup(), _Soup()
     cuts = sorted({z0, top} | {z0 + f * height for f, _ in p["retraits"] if z0 + f * height < top})
-    curved = p["torsion"] != 0
+    curved = p["torsion"] != 0 or bool(p.get("profil"))
     for lo, hi in zip(cuts, cuts[1:]):
         n = max(1, math.ceil((hi - lo) / (7.0 if curved else 60.0)))
         levels = [lo + (hi - lo) * i / n for i in range(n + 1)]
@@ -139,16 +228,21 @@ def build(outer, z0, z1, p, crown=True):
         for a, b in zip(rings, rings[1:]):
             walls.loft(a, b)
         walls.cap(rings[-1])
-    if p["dalle"] > 0:
-        z = z0 + FLOOR_M * p["etages"]
+    if p["dalle"] > 0 or p.get("onde", 0) > 0:
+        z, floor = z0 + FLOOR_M * p["etages"], 1
+        sides = [math.dist(a, b) for a, b in zip(base, base[1:] + base[:1])]
+        along = [sum(sides[:i]) / (sum(sides) or 1.0) for i in range(len(base))]        # abscisse s de 0 à 1
         while z < top - 1.0:
-            inner_lo, outer_lo = at(z), at(z, push=p["dalle"])
+            wave = p.get("onde", 0.0)
+            depth = [p["dalle"] + wave * (1 + math.sin(2 * math.pi * (p["onde_n"] * s + p["decalage"] * floor))) / 2 for s in along] if wave else p["dalle"]
+            inner_lo, outer_lo = at(z), at(z, push=depth)
             inner_hi = [(x, y, z + SLAB_M) for x, y, _ in inner_lo]
             outer_hi = [(x, y, z + SLAB_M) for x, y, _ in outer_lo]
             relief.loft(outer_lo, outer_hi)
             relief.loft(inner_hi[::-1], outer_hi[::-1])          # dessus
             relief.loft(outer_lo[::-1], inner_lo[::-1])          # dessous
             z += FLOOR_M * p["etages"]
+            floor += 1
     if p["ailette"] > 0:
         _fins(relief, at, cuts, p["ailette"], curved)
     last = at(top)
@@ -174,6 +268,20 @@ def build(outer, z0, z1, p, crown=True):
             t = i / 6
             scale = 1 - 0.88 * t if kind == "pointe" else math.sqrt(max(1 - 0.93 * t * t, 0.02))
             ring = [(x, y, top + crown_h * t) for x, y, _ in at(top, extra=scale)]
+            walls.loft(previous, ring)
+            previous = ring
+        walls.cap(previous)
+    elif kind == "lancette":                                   # arc brisé : largeur(t) = sqrt(4 - 3 t²) - 1 le long du grand axe
+        ux, uy = major_axis(base)
+        previous = last
+        for i in range(1, 13):
+            t = i / 12
+            w = max(math.sqrt(4 - 3 * t * t) - 1, 0.03)
+            ring = []
+            for x, y, _ in last:
+                a, b = (x - cx) * ux + (y - cy) * uy, -(x - cx) * uy + (y - cy) * ux
+                a *= w
+                ring.append((cx + a * ux - b * uy, cy + a * uy + b * ux, top + crown_h * t))
             walls.loft(previous, ring)
             previous = ring
         walls.cap(previous)

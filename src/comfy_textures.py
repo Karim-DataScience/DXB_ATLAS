@@ -61,6 +61,9 @@ def pick_model(names, wanted=None):
 def prompt_for(row):
     """Texte d'après la fiche ; None si la fiche n'a pas de style."""
     style = (row.get("style") or "").strip()
+    own = (row.get("description") or "").strip()
+    if own:
+        return f"architectural photograph of a building facade, {own}, straight front view, orthographic, facade fills the whole frame, even daylight, sharp, photorealistic"
     if style not in STYLE_PROMPTS:
         return None
     wall = COLOR_WORDS.get((row.get("couleur_facade") or "").strip(), "")
@@ -223,7 +226,13 @@ class Comfy:
 def fiche_rows(root):
     import os
     with open(os.path.join(root, "labels", "fiches_tours.csv"), encoding="utf-8-sig") as f:
-        return sorted(csv.DictReader(f, delimiter=";"), key=lambda r: float(r.get("distance_m") or 1e9))
+        rows = sorted(csv.DictReader(f, delimiter=";"), key=lambda r: float(r.get("distance_m") or 1e9))
+    own = os.path.join(root, "labels", "formes.csv")          # description libre de la façade, tour par tour
+    if os.path.exists(own):
+        with open(own, encoding="utf-8-sig") as f:
+            text = {r["id"]: r.get("description", "") for r in csv.DictReader(f, delimiter=";")}
+        rows = [dict(r, description=text.get(r["id"], "")) for r in rows]
+    return rows
 
 
 def main(argv=None, root=None):

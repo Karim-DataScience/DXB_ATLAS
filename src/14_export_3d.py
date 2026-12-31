@@ -243,6 +243,11 @@ def main():
                         rec["warnings"].extend(f"formes : {w}" for w in warns)
             except Exception as e:              # noqa: BLE001
                 rec["warnings"].append(f"formes.csv non appliqué : {type(e).__name__}: {str(e)[:160]}")
+        if formes:
+            names = {r[0]: (r[5] if len(r) > 5 else None, r[2]) for r in rows}
+            with open(path("reports", "formules.md"), "w", encoding="utf-8") as f:      # la formule de chaque tour nommée
+                f.write("".join(f"- **{n}** ({float(h):.0f} m) : {forms.formula(formes[i], float(h))}\n"
+                                for i, (n, h) in sorted(names.items(), key=lambda kv: str(kv[1][0])) if i in formes and n and h))
         meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0),
                                  bool(ec.get("roof_details", False)) and not args.buildings_only,
                                  {**fiches.material_keys(fiche_data), **{i: photo_textures.material_key(i, v["width_m"], v["height_m"])

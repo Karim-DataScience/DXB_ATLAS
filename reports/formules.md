@@ -1,0 +1,337 @@
+- **15 Northside** (99 m) : étage(s, z) = Rot(0°·z/99) [ (1 +0.00·z/99) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **1B Pitches** (233 m) : étage(s, z) = Rot(0°·z/233) [ (1 +0.00·z/233) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **21st Century Tower** (269 m) : étage(s, z) = Rot(0°·z/269) [ (1 +0.00·z/269) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **21st Century Tower** (269 m) : étage(s, z) = Rot(0°·z/269) [ (1 +0.00·z/269) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **29 Boulevard** (185 m) : étage(s, z) = Rot(0°·z/185) [ (1 +0.00·z/185) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **29 Boulevard Tower 1** (185 m) : étage(s, z) = Rot(0°·z/185) [ (1 +0.00·z/185) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **29 Boulevard Tower 2** (185 m) : étage(s, z) = Rot(0°·z/185) [ (1 +0.00·z/185) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **8 Boulevard Walk** (144 m) : étage(s, z) = Rot(0°·z/144) [ (1 +0.00·z/144) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **8 Boulevard Walk** (144 m) : étage(s, z) = Rot(0°·z/144) [ (1 +0.00·z/144) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **AHS Tower** (330 m) : étage(s, z) = Rot(0°·z/330) [ (1 +0.00·z/330) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Address Residences** (329 m) : étage(s, z) = Rot(0°·z/329) [ (1 +0.00·z/329) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Address Residences Dubai Opera** (77 m) : étage(s, z) = Rot(0°·z/77) [ (1 +0.00·z/77) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Address Residences Dubai Opera Tower 1** (260 m) : étage(s, z) = Rot(0°·z/260) [ (1 +0.00·z/260) · Arrondi_8m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 + 0.7·(1 + sin 2π(3·s +0.04·étage))/2 m ; ailettes 0 m ; couronne « edicule »
+- **Address Residences Dubai Opera Tower 2** (230 m) : étage(s, z) = Rot(0°·z/230) [ (1 +0.00·z/230) · Arrondi_8m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 + 0.7·(1 + sin 2π(3·s +0.04·étage))/2 m ; ailettes 0 m ; couronne « edicule »
+- **Address Sky View** (264 m) : étage(s, z) = Rot(0°·z/264) [ (1 +0.00·z/264) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 m ; ailettes 0 m ; couronne « edicule »
+- **Al Attar Business Tower** (158 m) : étage(s, z) = Rot(0°·z/158) [ (1 +0.00·z/158) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Attar Tower** (130 m) : étage(s, z) = Rot(0°·z/130) [ (1 +0.00·z/130) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Durrah Tower** (74 m) : étage(s, z) = Rot(0°·z/74) [ (1 +0.00·z/74) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Al Fattan Currency House** (189 m) : étage(s, z) = Rot(0°·z/189) [ (1 +0.00·z/189) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Ghadeer Tower** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Al Habtoor Palace, Preferred Hotels & Resorts** (157 m) : étage(s, z) = Rot(0°·z/157) [ (1 +0.00·z/157) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Habtoor Tower** (345 m) : étage(s, z) = Rot(0°·z/345) [ (1 +0.00·z/345) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Hawai Tower** (127 m) : étage(s, z) = Rot(0°·z/127) [ (1 +0.00·z/127) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Hikma Tower** (282 m) : étage(s, z) = Rot(0°·z/282) [ (1 +0.00·z/282) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Kharbash Tower** (148 m) : étage(s, z) = Rot(0°·z/148) [ (1 +0.00·z/148) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Madar Scala Tower** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Al Manara Tower** (170 m) : étage(s, z) = Rot(0°·z/170) [ (1 +0.00·z/170) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Meraikhi Tower** (125 m) : étage(s, z) = Rot(0°·z/125) [ (1 +0.00·z/125) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Moosa Tower** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Al Moosa Tower 2** (123 m) : étage(s, z) = Rot(0°·z/123) [ (1 +0.00·z/123) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Noor Tower** (102 m) : étage(s, z) = Rot(0°·z/102) [ (1 +0.00·z/102) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Safa Tower** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Al Shafar Tower** (130 m) : étage(s, z) = Rot(0°·z/130) [ (1 +0.00·z/130) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Wasl Tower** (303 m) : étage(s, z) = Rot(0°·z/303) [ (1 +0.00·z/303) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Al Wasl Tower** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Anantara Downtown Dubai** (125 m) : étage(s, z) = Rot(0°·z/125) [ (1 +0.00·z/125) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Art 14 XIV** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Art XVIII** (73 m) : étage(s, z) = Rot(0°·z/73) [ (1 +0.00·z/73) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Aspect Tower** (135 m) : étage(s, z) = Rot(0°·z/135) [ (1 +0.00·z/135) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Aspin Tower** (205 m) : étage(s, z) = Rot(0°·z/205) [ (1 +0.00·z/205) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Aykon City** (248 m) : étage(s, z) = Rot(0°·z/248) [ (1 +0.00·z/248) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **B2B Tower** (117 m) : étage(s, z) = Rot(0°·z/117) [ (1 +0.00·z/117) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **BLVD Crescent** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **BLVD Heights** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **BLVD Heights Tower 1** (200 m) : étage(s, z) = Rot(0°·z/200) [ (1 +0.00·z/200) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.9 m ; ailettes 0 m ; couronne « edicule »
+- **BLVD Heights Tower 2** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Bahwan Tower** (102 m) : étage(s, z) = Rot(0°·z/102) [ (1 +0.00·z/102) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Barceló Business Bay** (65 m) : étage(s, z) = Rot(0°·z/65) [ (1 +0.00·z/65) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Bay's Edge Tower** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Bay's Edge Tower** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Binghatti Canal** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Blue Bay Tower** (101 m) : étage(s, z) = Rot(0°·z/101) [ (1 +0.00·z/101) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Boulevard Central** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Boulevard Central Tower 1** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Boulevard Central Tower 2** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Boulevard Plaza Tower 1** (168 m) : étage(s, z) = Rot(0°·z/168) [ (1 +0.00·z/168) · Arrondi_6m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.2 m ; ailettes 0 m ; couronne « lancette »
+- **Boulevard Plaza Tower 2** (141 m) : étage(s, z) = Rot(0°·z/141) [ (1 +0.00·z/141) · Arrondi_6m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.2 m ; ailettes 0 m ; couronne « lancette »
+- **Boulevard Point** (280 m) : étage(s, z) = Rot(0°·z/280) [ (1 +0.00·z/280) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Breeze** (74 m) : étage(s, z) = Rot(0°·z/74) [ (1 +0.00·z/74) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Bugatti Residences** (260 m) : étage(s, z) = Rot(0°·z/260) [ (1 +0.00·z/260) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Building 1** (81 m) : étage(s, z) = Rot(0°·z/81) [ (1 +0.00·z/81) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Building 2** (68 m) : étage(s, z) = Rot(0°·z/68) [ (1 +0.00·z/68) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Burj Al Nujoom** (110 m) : étage(s, z) = Rot(0°·z/110) [ (1 +0.00·z/110) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Burj Binghatti Jacob & Co Residences** (595 m) : étage(s, z) = Rot(0°·z/595) [ (1 +0.00·z/595) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Burj Daman** (235 m) : étage(s, z) = Rot(0°·z/235) [ (1 +0.00·z/235) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Burj Khalifa** (828 m) : étage(s, z) = Rot(0°·z/828) [ (1 +0.00·z/828) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Burj Pacific** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Burj Residences 1** (155 m) : étage(s, z) = Rot(0°·z/155) [ (1 +0.00·z/155) · (0.8 si z > 140) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « edicule »
+- **Burj Residences 3** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · (0.8 si z > 108) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « edicule »
+- **Burj Residences 4** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · (0.8 si z > 108) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « edicule »
+- **Burj Residences 5** (160 m) : étage(s, z) = Rot(0°·z/160) [ (1 +0.00·z/160) · (0.8 si z > 144) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « edicule »
+- **Burj Residences 6** (125 m) : étage(s, z) = Rot(0°·z/125) [ (1 +0.00·z/125) · (0.8 si z > 112) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « edicule »
+- **Burj Residences 7** (170 m) : étage(s, z) = Rot(0°·z/170) [ (1 +0.00·z/170) · (0.8 si z > 153) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « edicule »
+- **Burj Residences 8** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · (0.8 si z > 135) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « edicule »
+- **Burj Residences 9** (125 m) : étage(s, z) = Rot(0°·z/125) [ (1 +0.00·z/125) · (0.8 si z > 112) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « edicule »
+- **Burj Royale** (210 m) : étage(s, z) = Rot(0°·z/210) [ (1 +0.00·z/210) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Burj Views** (133 m) : étage(s, z) = Rot(0°·z/133) [ (1 +0.00·z/133) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Burj Vista Tower 1** (272 m) : étage(s, z) = Rot(0°·z/272) [ (1 +0.00·z/272) · (0.8 si z > 245) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.9 m ; ailettes 0 m ; couronne « edicule »
+- **Burj Vista Tower 2** (98 m) : étage(s, z) = Rot(0°·z/98) [ (1 +0.00·z/98) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Canal Central Hotel** (89 m) : étage(s, z) = Rot(0°·z/89) [ (1 +0.00·z/89) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Capital Business Courtyard** (73 m) : étage(s, z) = Rot(0°·z/73) [ (1 +0.00·z/73) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Capricorn Tower** (184 m) : étage(s, z) = Rot(0°·z/184) [ (1 +0.00·z/184) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Carlton Downtown Hotel** (221 m) : étage(s, z) = Rot(0°·z/221) [ (1 +0.00·z/221) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Cavo Dubai** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Central 1** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Central Park Office Tower** (219 m) : étage(s, z) = Rot(0°·z/219) [ (1 +0.00·z/219) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Central Park Residential Tower** (216 m) : étage(s, z) = Rot(0°·z/216) [ (1 +0.00·z/216) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Century Tower** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Chelsea Tower** (198 m) : étage(s, z) = Rot(0°·z/198) [ (1 +0.00·z/198) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Chic Tower** (137 m) : étage(s, z) = Rot(0°·z/137) [ (1 +0.00·z/137) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Churchill Towers** (234 m) : étage(s, z) = Rot(0°·z/234) [ (1 +0.00·z/234) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **City Premiere Hotel Apartment** (140 m) : étage(s, z) = Rot(0°·z/140) [ (1 +0.00·z/140) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **City Tower 1** (363 m) : étage(s, z) = Rot(0°·z/363) [ (1 +0.00·z/363) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **City Tower 2** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Claren Tower 1** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Claren Tower 2** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Clayton Residency** (89 m) : étage(s, z) = Rot(0°·z/89) [ (1 +0.00·z/89) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **DAMAC Maison Cour Jardin** (82 m) : étage(s, z) = Rot(0°·z/82) [ (1 +0.00·z/82) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **DAMAC Paramount Hotel & Residence Towers** (270 m) : étage(s, z) = Rot(0°·z/270) [ (1 +0.00·z/270) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **DIFC Living and Innovation Two** (186 m) : étage(s, z) = Rot(0°·z/186) [ (1 +0.00·z/186) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **DT1** (72 m) : étage(s, z) = Rot(0°·z/72) [ (1 +0.00·z/72) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Damac Maison** (195 m) : étage(s, z) = Rot(0°·z/195) [ (1 +0.00·z/195) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Damac Maison Canal Views** (82 m) : étage(s, z) = Rot(0°·z/82) [ (1 +0.00·z/82) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Damac Maison Distinction** (193 m) : étage(s, z) = Rot(0°·z/193) [ (1 +0.00·z/193) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Damac Maison Distinction** (121 m) : étage(s, z) = Rot(0°·z/121) [ (1 +0.00·z/121) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Damac Maison Dubai Mall Street** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Damac Maison Majestine** (75 m) : étage(s, z) = Rot(0°·z/75) [ (1 +0.00·z/75) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Damac Maison Prive** (140 m) : étage(s, z) = Rot(0°·z/140) [ (1 +0.00·z/140) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Damac Maison Upper Crest Tower** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Damac Zada Tower** (110 m) : étage(s, z) = Rot(0°·z/110) [ (1 +0.00·z/110) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Dolphin Tower** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Downtown Views I** (64 m) : étage(s, z) = Rot(0°·z/64) [ (1 +0.00·z/64) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Downtown Views II** (259 m) : étage(s, z) = Rot(0°·z/259) [ (1 +0.00·z/259) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Dr. Khalifa Tower** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Dubai International Financial Centre** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Dubai Mall Zaabeel Parking Garage** (248 m) : étage(s, z) = Rot(0°·z/248) [ (1 +0.00·z/248) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Dunya Tower** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Dusit Thani** (153 m) : étage(s, z) = Rot(0°·z/153) [ (1 +0.00·z/153) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **EMKAAN Architectural + Engineering Consultancy** (203 m) : étage(s, z) = Rot(0°·z/203) [ (1 +0.00·z/203) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **ENI Coral Tower** (81 m) : étage(s, z) = Rot(0°·z/81) [ (1 +0.00·z/81) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **East South Ridge Tower 4** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **East South Ridge Tower 5** (125 m) : étage(s, z) = Rot(0°·z/125) [ (1 +0.00·z/125) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **East South Ridge Tower 6** (145 m) : étage(s, z) = Rot(0°·z/145) [ (1 +0.00·z/145) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Eden house** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Elite Business Bay Residences** (114 m) : étage(s, z) = Rot(0°·z/114) [ (1 +0.00·z/114) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Elite Downtown Residence 1** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Elite Downtown Residence 2** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Embassy Suites by Hilton Dubai Business Bay** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Emirates Financial Towers** (135 m) : étage(s, z) = Rot(0°·z/135) [ (1 +0.00·z/135) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Emirates Grand Hotel Apartments** (127 m) : étage(s, z) = Rot(0°·z/127) [ (1 +0.00·z/127) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Emirates Office Tower** (355 m) : étage(s, z) = Rot(0°·z/355) [ (1 +0.00·z/355) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Emirates Towers** (355 m) : étage(s, z) = Rot(0°·z/355) [ (1 +0.00·z/355) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Empire Heights** (72 m) : étage(s, z) = Rot(0°·z/72) [ (1 +0.00·z/72) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Erin** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Escape Tower** (172 m) : étage(s, z) = Rot(0°·z/172) [ (1 +0.00·z/172) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower B** (190 m) : étage(s, z) = Rot(0°·z/190) [ (1 +0.00·z/190) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower C** (114 m) : étage(s, z) = Rot(0°·z/114) [ (1 +0.00·z/114) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower E** (118 m) : étage(s, z) = Rot(0°·z/118) [ (1 +0.00·z/118) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower F** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower G** (170 m) : étage(s, z) = Rot(0°·z/170) [ (1 +0.00·z/170) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower H** (182 m) : étage(s, z) = Rot(0°·z/182) [ (1 +0.00·z/182) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower J** (170 m) : étage(s, z) = Rot(0°·z/170) [ (1 +0.00·z/170) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower K** (186 m) : étage(s, z) = Rot(0°·z/186) [ (1 +0.00·z/186) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower L** (182 m) : étage(s, z) = Rot(0°·z/182) [ (1 +0.00·z/182) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Executive Tower M** (210 m) : étage(s, z) = Rot(0°·z/210) [ (1 +0.00·z/210) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Falcon Tower** (163 m) : étage(s, z) = Rot(0°·z/163) [ (1 +0.00·z/163) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Fifty One Business Bay Tower** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Financial Centre** (250 m) : étage(s, z) = Rot(0°·z/250) [ (1 +0.00·z/250) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Five** (130 m) : étage(s, z) = Rot(0°·z/130) [ (1 +0.00·z/130) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Forte** (281 m) : étage(s, z) = Rot(0°·z/281) [ (1 +0.00·z/281) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Four** (180 m) : étage(s, z) = Rot(0°·z/180) [ (1 +0.00·z/180) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Four** (180 m) : étage(s, z) = Rot(0°·z/180) [ (1 +0.00·z/180) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Four Points by Sheraton** (166 m) : étage(s, z) = Rot(0°·z/166) [ (1 +0.00·z/166) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Free Room LLC** (125 m) : étage(s, z) = Rot(0°·z/125) [ (1 +0.00·z/125) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Gevora Hotel** (356 m) : étage(s, z) = Rot(0°·z/356) [ (1 +0.00·z/356) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Gevora Hotel** (342 m) : étage(s, z) = Rot(0°·z/342) [ (1 +0.00·z/342) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Ghaya Residence** (131 m) : étage(s, z) = Rot(0°·z/131) [ (1 +0.00·z/131) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Grand Mercure Business Bay** (70 m) : étage(s, z) = Rot(0°·z/70) [ (1 +0.00·z/70) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Grande Signature Residences** (325 m) : étage(s, z) = Rot(0°·z/325) [ (1 +0.00·z/325) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.9 m ; ailettes 0 m ; couronne « edicule »
+- **HSBC Tower** (73 m) : étage(s, z) = Rot(0°·z/73) [ (1 +0.00·z/73) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Hamilton Residency** (86 m) : étage(s, z) = Rot(0°·z/86) [ (1 +0.00·z/86) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Home Bakery** (77 m) : étage(s, z) = Rot(0°·z/77) [ (1 +0.00·z/77) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Hotel Indigo Dubai Downtown** (85 m) : étage(s, z) = Rot(0°·z/85) [ (1 +0.00·z/85) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **House of Tenet** (84 m) : étage(s, z) = Rot(0°·z/84) [ (1 +0.00·z/84) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Hyde Walk by Imtiaz** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **ICD Brookfield Place** (279 m) : étage(s, z) = Rot(0°·z/279) [ (1 +0.00·z/279) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Il Primo** (356 m) : étage(s, z) = Rot(0°·z/356) [ (1 +0.00·z/356) · Arrondi_8m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.9 m ; ailettes 0 m ; couronne « edicule »
+- **Immersive Tower** (180 m) : étage(s, z) = Rot(0°·z/180) [ (1 +0.00·z/180) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Imperial Avenue** (192 m) : étage(s, z) = Rot(0°·z/192) [ (1 +0.00·z/192) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Index Tower** (326 m) : étage(s, z) = Rot(0°·z/326) [ (1 +0.00·z/326) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Infinity Building** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **InterContinental Residences** (89 m) : étage(s, z) = Rot(0°·z/89) [ (1 +0.00·z/89) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **J ONE** (85 m) : étage(s, z) = Rot(0°·z/85) [ (1 +0.00·z/85) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **JAM Tower** (171 m) : étage(s, z) = Rot(0°·z/171) [ (1 +0.00·z/171) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **JW Marriott Marquis Hotel** (355 m) : étage(s, z) = Rot(0°·z/355) [ (1 +0.00·z/355) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **JW Marriott Marquis Hotel Tower 1** (330 m) : étage(s, z) = Rot(0°·z/330) [ (1 +0.00·z/330) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **JW Marriott Marquis Hotel Tower 2** (330 m) : étage(s, z) = Rot(0°·z/330) [ (1 +0.00·z/330) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Jumeirah Emirates Towers Hotel** (355 m) : étage(s, z) = Rot(0°·z/355) [ (1 +0.00·z/355) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Jumera Tower** (82 m) : étage(s, z) = Rot(0°·z/82) [ (1 +0.00·z/82) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Kempinski The Boulevard Dubai** (370 m) : étage(s, z) = Rot(0°·z/370) [ (1 +0.00·z/370) · (0.86 si z > 266) · (0.68 si z > 318) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.35 m ; ailettes 0.4 m ; couronne « fleche »
+- **Lake Central Tower** (107 m) : étage(s, z) = Rot(0°·z/107) [ (1 +0.00·z/107) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Lake Central Tower** (107 m) : étage(s, z) = Rot(0°·z/107) [ (1 +0.00·z/107) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Laurel** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Liberty House** (166 m) : étage(s, z) = Rot(0°·z/166) [ (1 +0.00·z/166) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **MAG 318** (105 m) : étage(s, z) = Rot(0°·z/105) [ (1 +0.00·z/105) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **MBK Tower** (200 m) : étage(s, z) = Rot(0°·z/200) [ (1 +0.00·z/200) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **ME Dubai by Meliá** (99 m) : étage(s, z) = Rot(0°·z/99) [ (1 +0.00·z/99) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **MR Brisket** (77 m) : étage(s, z) = Rot(0°·z/77) [ (1 +0.00·z/77) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Mable Arch Tower** (191 m) : étage(s, z) = Rot(0°·z/191) [ (1 +0.00·z/191) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Mada Residences** (140 m) : étage(s, z) = Rot(0°·z/140) [ (1 +0.00·z/140) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Mama Shelter** (106 m) : étage(s, z) = Rot(0°·z/106) [ (1 +0.00·z/106) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Manazel Al Safa Tower** (248 m) : étage(s, z) = Rot(0°·z/248) [ (1 +0.00·z/248) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Marquise Square Tower** (130 m) : étage(s, z) = Rot(0°·z/130) [ (1 +0.00·z/130) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Mattar** (77 m) : étage(s, z) = Rot(0°·z/77) [ (1 +0.00·z/77) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Mayfair Residency** (87 m) : étage(s, z) = Rot(0°·z/87) [ (1 +0.00·z/87) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Mercedes Benz Places by Binghatti** (341 m) : étage(s, z) = Rot(0°·z/341) [ (1 +0.00·z/341) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Millenium Executive Tower** (116 m) : étage(s, z) = Rot(0°·z/116) [ (1 +0.00·z/116) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Millennium Atria Business Bay** (122 m) : étage(s, z) = Rot(0°·z/122) [ (1 +0.00·z/122) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Millennium Binghatti Residence** (98 m) : étage(s, z) = Rot(0°·z/98) [ (1 +0.00·z/98) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Millennium Central** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Millennium Tower** (285 m) : étage(s, z) = Rot(0°·z/285) [ (1 +0.00·z/285) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Mon Reve** (63 m) : étage(s, z) = Rot(0°·z/63) [ (1 +0.00·z/63) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Moon Tower** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Mr. C Residences Downtown** (323 m) : étage(s, z) = Rot(0°·z/323) [ (1 +0.00·z/323) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Museum Of The Future** (77 m) : étage(s, z) = Rot(0°·z/77) [ (1 +0.00·z/77) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Mövenpick Hotel Apartments Downtown Dubai** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Network Lounge** (79 m) : étage(s, z) = Rot(0°·z/79) [ (1 +0.00·z/79) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Network Lounge** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Nobles Tower** (165 m) : étage(s, z) = Rot(0°·z/165) [ (1 +0.00·z/165) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Number One Tower Suites** (98 m) : étage(s, z) = Rot(0°·z/98) [ (1 +0.00·z/98) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **O-14** (99 m) : étage(s, z) = Rot(0°·z/99) [ (1 +0.00·z/99) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **OYO 788 Home AG TOWER- 1009A & 1011B, Business Bay** (102 m) : étage(s, z) = Rot(0°·z/102) [ (1 +0.00·z/102) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **OYO 833 Home bayz by danube** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Oasis Tower** (121 m) : étage(s, z) = Rot(0°·z/121) [ (1 +0.00·z/121) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Onda** (92 m) : étage(s, z) = Rot(0°·z/92) [ (1 +0.00·z/92) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **One Canal** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **One by Omniyat** (135 m) : étage(s, z) = Rot(0°·z/135) [ (1 +0.00·z/135) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Ontario Tower** (111 m) : étage(s, z) = Rot(0°·z/111) [ (1 +0.00·z/111) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Opal Tower** (97 m) : étage(s, z) = Rot(0°·z/97) [ (1 +0.00·z/97) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Opera Grand** (288 m) : étage(s, z) = Rot(0°·z/288) [ (1 +0.00·z/288) · Arrondi_6m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 m ; ailettes 0 m ; couronne « dome »
+- **Oxford Tower** (68 m) : étage(s, z) = Rot(0°·z/68) [ (1 +0.00·z/68) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Paragon** (76 m) : étage(s, z) = Rot(0°·z/76) [ (1 +0.00·z/76) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Paramount Hotel Midtown** (270 m) : étage(s, z) = Rot(0°·z/270) [ (1 +0.00·z/270) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Park Central** (65 m) : étage(s, z) = Rot(0°·z/65) [ (1 +0.00·z/65) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Park Lane Tower** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Park Towers** (158 m) : étage(s, z) = Rot(0°·z/158) [ (1 +0.00·z/158) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Peninsula One** (130 m) : étage(s, z) = Rot(0°·z/130) [ (1 +0.00·z/130) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Prime Tower** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Pullman Dubai Downtown** (91 m) : étage(s, z) = Rot(0°·z/91) [ (1 +0.00·z/91) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Pullman Dubai Downtown** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **RBC Tower** (84 m) : étage(s, z) = Rot(0°·z/84) [ (1 +0.00·z/84) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **RP Heights** (204 m) : étage(s, z) = Rot(0°·z/204) [ (1 +0.00·z/204) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Radisson Blu Hotel, Dubai Canal View** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Radisson Blu Hotel, Dubai Canal View** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Ramada Downtown Dubai** (134 m) : étage(s, z) = Rot(0°·z/134) [ (1 +0.00·z/134) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Regalia By Deyaar** (331 m) : étage(s, z) = Rot(0°·z/331) [ (1 +0.00·z/331) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Renaissance Business Bay Hotel, Dubai** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Residence 110** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Residence 22** (131 m) : étage(s, z) = Rot(0°·z/131) [ (1 +0.00·z/131) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Residence Inn** (221 m) : étage(s, z) = Rot(0°·z/221) [ (1 +0.00·z/221) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Reva Residences** (110 m) : étage(s, z) = Rot(0°·z/110) [ (1 +0.00·z/110) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Ritz Carlton and Limestone House** (65 m) : étage(s, z) = Rot(0°·z/65) [ (1 +0.00·z/65) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Rolex Tower** (231 m) : étage(s, z) = Rot(0°·z/231) [ (1 +0.00·z/231) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Rose Rayhaan by Rotana** (333 m) : étage(s, z) = Rot(0°·z/333) [ (1 +0.00·z/333) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Rotana Towers** (115 m) : étage(s, z) = Rot(0°·z/115) [ (1 +0.00·z/115) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Rove Downtown Hotel** (70 m) : étage(s, z) = Rot(0°·z/70) [ (1 +0.00·z/70) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Rove Home** (72 m) : étage(s, z) = Rot(0°·z/72) [ (1 +0.00·z/72) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Royal Continental Suites** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **SLS Dubai Hotel & Residences** (336 m) : étage(s, z) = Rot(0°·z/336) [ (1 +0.00·z/336) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Saeed Tower - II** (155 m) : étage(s, z) = Rot(0°·z/155) [ (1 +0.00·z/155) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Safa Two** (348 m) : étage(s, z) = Rot(0°·z/348) [ (1 +0.00·z/348) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Safeer Tower 2** (70 m) : étage(s, z) = Rot(0°·z/70) [ (1 +0.00·z/70) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Sahara Tower** (127 m) : étage(s, z) = Rot(0°·z/127) [ (1 +0.00·z/127) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Selfie Corner** (77 m) : étage(s, z) = Rot(0°·z/77) [ (1 +0.00·z/77) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Shangri La** (200 m) : étage(s, z) = Rot(0°·z/200) [ (1 +0.00·z/200) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Sheikh Ahmed Tower** (82 m) : étage(s, z) = Rot(0°·z/82) [ (1 +0.00·z/82) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Sheikh Marwan Tower** (82 m) : étage(s, z) = Rot(0°·z/82) [ (1 +0.00·z/82) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Single Business Tower** (160 m) : étage(s, z) = Rot(0°·z/160) [ (1 +0.00·z/160) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Sky Gardens** (160 m) : étage(s, z) = Rot(0°·z/160) [ (1 +0.00·z/160) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Sky Tower** (99 m) : étage(s, z) = Rot(0°·z/99) [ (1 +0.00·z/99) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Skyline Residence Tower** (98 m) : étage(s, z) = Rot(0°·z/98) [ (1 +0.00·z/98) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Skyrise** (200 m) : étage(s, z) = Rot(0°·z/200) [ (1 +0.00·z/200) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Sobha Saphire** (81 m) : étage(s, z) = Rot(0°·z/81) [ (1 +0.00·z/81) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Sonder Business Bay** (135 m) : étage(s, z) = Rot(0°·z/135) [ (1 +0.00·z/135) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **St. Regis** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **St. Regis** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **St. Regis Residences Downtown** (270 m) : étage(s, z) = Rot(0°·z/270) [ (1 +0.00·z/270) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Stand Point Tower A** (115 m) : étage(s, z) = Rot(0°·z/115) [ (1 +0.00·z/115) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Stand Point Tower B** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Standard Chartered Bank Tower - Middle East HQ** (72 m) : étage(s, z) = Rot(0°·z/72) [ (1 +0.00·z/72) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Standpoint Residences - Downtown - Emaar** (115 m) : étage(s, z) = Rot(0°·z/115) [ (1 +0.00·z/115) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Swissotel Al Murooj** (64 m) : étage(s, z) = Rot(0°·z/64) [ (1 +0.00·z/64) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Symphony Tower** (70 m) : étage(s, z) = Rot(0°·z/70) [ (1 +0.00·z/70) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Taj Dubai Hotel** (120 m) : étage(s, z) = Rot(0°·z/120) [ (1 +0.00·z/120) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Tamani Art Offices Tower** (75 m) : étage(s, z) = Rot(0°·z/75) [ (1 +0.00·z/75) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **The 118** (188 m) : étage(s, z) = Rot(0°·z/188) [ (1 +0.00·z/188) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The 9 Tower** (100 m) : étage(s, z) = Rot(0°·z/100) [ (1 +0.00·z/100) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The A-Tower** (334 m) : étage(s, z) = Rot(0°·z/334) [ (1 +0.00·z/334) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Address - Downtown Dubai** (302 m) : étage(s, z) = Rot(0°·z/302) [ (1 +0.00·z/302) · (0.84 si z > 236) · (0.62 si z > 272) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « fleche »
+- **The Address - Dubai Mall** (192 m) : étage(s, z) = Rot(0°·z/192) [ (1 +0.00·z/192) · (0.86 si z > 134) · (0.7 si z > 165) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.35 m ; ailettes 0.4 m ; couronne « fleche »
+- **The Address - Sky View Tower 1** (264 m) : étage(s, z) = Rot(0°·z/264) [ (1 +0.00·z/264) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Address - Sky View Tower 2** (236 m) : étage(s, z) = Rot(0°·z/236) [ (1 +0.00·z/236) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Binary Tower by Omniyat** (117 m) : étage(s, z) = Rot(0°·z/117) [ (1 +0.00·z/117) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Burlington** (170 m) : étage(s, z) = Rot(0°·z/170) [ (1 +0.00·z/170) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Citadel** (206 m) : étage(s, z) = Rot(0°·z/206) [ (1 +0.00·z/206) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Court** (151 m) : étage(s, z) = Rot(0°·z/151) [ (1 +0.00·z/151) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Crestmark** (88 m) : étage(s, z) = Rot(0°·z/88) [ (1 +0.00·z/88) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **The DXB Night Club** (307 m) : étage(s, z) = Rot(0°·z/307) [ (1 +0.00·z/307) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Dubai EDITION** (220 m) : étage(s, z) = Rot(0°·z/220) [ (1 +0.00·z/220) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The First Collection Business Bay, Dubai, a Tribute Portfolio Hotel** (75 m) : étage(s, z) = Rot(0°·z/75) [ (1 +0.00·z/75) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **The Index** (328 m) : étage(s, z) = Rot(0°·z/328) [ (1 +0.00·z/328) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Lofts - Emaar** (134 m) : étage(s, z) = Rot(0°·z/134) [ (1 +0.00·z/134) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Lofts Central Tower** (134 m) : étage(s, z) = Rot(0°·z/134) [ (1 +0.00·z/134) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Lofts East Tower** (134 m) : étage(s, z) = Rot(0°·z/134) [ (1 +0.00·z/134) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Lofts West Tower** (134 m) : étage(s, z) = Rot(0°·z/134) [ (1 +0.00·z/134) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Maze Tower** (210 m) : étage(s, z) = Rot(0°·z/210) [ (1 +0.00·z/210) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Metropolis** (110 m) : étage(s, z) = Rot(0°·z/110) [ (1 +0.00·z/110) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Oval Tower** (98 m) : étage(s, z) = Rot(0°·z/98) [ (1 +0.00·z/98) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **The Pad by Omniyat** (102 m) : étage(s, z) = Rot(0°·z/102) [ (1 +0.00·z/102) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Prism** (133 m) : étage(s, z) = Rot(0°·z/133) [ (1 +0.00·z/133) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Residences, Dorchester Collection;The Lana, Dorchester Collection** (136 m) : étage(s, z) = Rot(0°·z/136) [ (1 +0.00·z/136) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Society House** (190 m) : étage(s, z) = Rot(0°·z/190) [ (1 +0.00·z/190) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Sterling** (95 m) : étage(s, z) = Rot(0°·z/95) [ (1 +0.00·z/95) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **The Sterling** (95 m) : étage(s, z) = Rot(0°·z/95) [ (1 +0.00·z/95) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **The Tower** (242 m) : étage(s, z) = Rot(0°·z/242) [ (1 +0.00·z/242) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Tower Plaza Hotel Dubai** (294 m) : étage(s, z) = Rot(0°·z/294) [ (1 +0.00·z/294) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Three** (180 m) : étage(s, z) = Rot(0°·z/180) [ (1 +0.00·z/180) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Tiara United Tower 1** (193 m) : étage(s, z) = Rot(0°·z/193) [ (1 +0.00·z/193) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Tiara United Tower 2** (193 m) : étage(s, z) = Rot(0°·z/193) [ (1 +0.00·z/193) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Tiara United Towers** (62 m) : étage(s, z) = Rot(0°·z/62) [ (1 +0.00·z/62) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Tower 1** (262 m) : étage(s, z) = Rot(0°·z/262) [ (1 +0.00·z/262) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Tower 2** (171 m) : étage(s, z) = Rot(0°·z/171) [ (1 +0.00·z/171) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Tower-A Rostamani** (66 m) : étage(s, z) = Rot(0°·z/66) [ (1 +0.00·z/66) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Tower-B Rostamani** (66 m) : étage(s, z) = Rot(0°·z/66) [ (1 +0.00·z/66) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Trillionaire Residences** (80 m) : étage(s, z) = Rot(0°·z/80) [ (1 +0.00·z/80) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Two** (130 m) : étage(s, z) = Rot(0°·z/130) [ (1 +0.00·z/130) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **UFC Gym** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **UPSIDE Living by SRG** (110 m) : étage(s, z) = Rot(0°·z/110) [ (1 +0.00·z/110) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Ubora Towers** (263 m) : étage(s, z) = Rot(0°·z/263) [ (1 +0.00·z/263) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **VYB** (84 m) : étage(s, z) = Rot(0°·z/84) [ (1 +0.00·z/84) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Vera Residences** (110 m) : étage(s, z) = Rot(0°·z/110) [ (1 +0.00·z/110) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Vida Dubai Mall** (238 m) : étage(s, z) = Rot(0°·z/238) [ (1 +0.00·z/238) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Vida Residence** (238 m) : étage(s, z) = Rot(0°·z/238) [ (1 +0.00·z/238) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Visa Lounge** (76 m) : étage(s, z) = Rot(0°·z/76) [ (1 +0.00·z/76) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Vision Tower** (230 m) : étage(s, z) = Rot(0°·z/230) [ (1 +0.00·z/230) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Volante 3** (149 m) : étage(s, z) = Rot(0°·z/149) [ (1 +0.00·z/149) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Voleo** (87 m) : étage(s, z) = Rot(0°·z/87) [ (1 +0.00·z/87) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Waterfall Tower** (93 m) : étage(s, z) = Rot(0°·z/93) [ (1 +0.00·z/93) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **West Bay Tower** (130 m) : étage(s, z) = Rot(0°·z/130) [ (1 +0.00·z/130) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **West South Ridge Tower 1** (145 m) : étage(s, z) = Rot(0°·z/145) [ (1 +0.00·z/145) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **West South Ridge Tower 2** (125 m) : étage(s, z) = Rot(0°·z/125) [ (1 +0.00·z/125) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **West South Ridge Tower 3** (90 m) : étage(s, z) = Rot(0°·z/90) [ (1 +0.00·z/90) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
+- **Westburry Tower 1** (135 m) : étage(s, z) = Rot(0°·z/135) [ (1 +0.00·z/135) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Westburry Tower 2** (150 m) : étage(s, z) = Rot(0°·z/150) [ (1 +0.00·z/150) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Youtube** (330 m) : étage(s, z) = Rot(0°·z/330) [ (1 +0.00·z/330) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **Zabeel Tower** (114 m) : étage(s, z) = Rot(0°·z/114) [ (1 +0.00·z/114) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **dxb Tower** (123 m) : étage(s, z) = Rot(0°·z/123) [ (1 +0.00·z/123) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »

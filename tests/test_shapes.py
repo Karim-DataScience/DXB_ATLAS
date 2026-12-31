@@ -49,3 +49,16 @@ def test_export_shapes_listed_towers_only():
     rows = [("a", "tour", 100.0, "dewa", geo, "A"), ("b", "tour", 100.0, "dewa", geo, "B")]
     meshes, m = mod.build_meshes(rows, 55.27, 25.19, 6.0, 3.0, 850.0, "class", formes={"a": shapes.default("balcons", 100)})
     assert m["volumes_shaped"] == 1 and meshes["toiture"].n_tris > 0
+
+
+def test_rounding_waves_profile_and_lancet():
+    assert max(x + y for x, y in shapes.round_corners(SQUARE, 5)) < 38          # le coin (20, 20) est arrondi
+    assert shapes.profile([(0, 1), (0.5, 1.2), (1, 0.8)], 0.5) == 1.2
+    p = dict(shapes.default("balcons", 100), arrondi=4.0, onde=1.5, couronne="plat")
+    _, relief = shapes.build(SQUARE, 0, 100, p)
+    radii = {round(((x - 10) ** 2 + (y - 10) ** 2) ** 0.5) for x, y, z in relief[0] if 3.4 < z < 3.6}
+    assert len(radii) >= 4                                                       # la saillie varie le long du contour
+    walls, _ = shapes.build([(0, 0), (40, 0), (40, 10), (0, 10)], 0, 100, dict(shapes.default(None, 100), dalle=0, couronne="lancette"))
+    top = [v for v in walls[0] if v[2] > 99.9]
+    assert max(v[0] for v in top) - min(v[0] for v in top) < 3 and max(v[1] for v in top) - min(v[1] for v in top) > 9
+    assert "sin" in shapes.formula(p, 100) and "Arrondi_4m" in shapes.formula(p, 100)

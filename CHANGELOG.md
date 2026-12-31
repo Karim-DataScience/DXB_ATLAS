@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.0
+- Formes : angles arrondis, balcons ondulés, profil libre, couronne en arc brisé (`lancette`) ; `reports/formules.md` donne la formule de chaque tour nommée.
+- Façades texturées : relief et brillance tirés de l'image. Description libre par tour (`formes.csv`) pour sa texture.
+
 ## 0.31.0
 - **Formes des tours** (`src/shapes.py`, `labels/formes.csv`, `docs/FORMES.md`) : dalles en saillie, ailettes, retraits, fuselage, torsion, 7 couronnements. Relief par défaut pour toute tour de 60 m et plus.
 - `formes.csv` prérempli pour quelques tours, de mémoire, non vérifié.

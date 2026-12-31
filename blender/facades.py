@@ -177,7 +177,15 @@ def build_photo(nt, bsdf, bid, width_m, height_m):
     nt.links.new(uv.outputs[0], tex.inputs["Vector"])
     color = _mix(nt, _math(nt, "GREATER_THAN", sn.outputs[2], 0.9), tex.outputs["Color"], (0.30, 0.28, 0.25))
     nt.links.new(color, bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.35
+    # Relief tiré de l'image : clair = mur en avant, sombre = vitrage en retrait et plus lisse. Une approximation, pas une mesure.
+    grey = nt.nodes.new("ShaderNodeRGBToBW")
+    nt.links.new(tex.outputs["Color"], grey.inputs[0])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.7
+    bump.inputs["Distance"].default_value = 0.4
+    nt.links.new(grey.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    nt.links.new(_math(nt, "ADD", _math(nt, "MULTIPLY", grey.outputs[0], 0.6), 0.08), bsdf.inputs["Roughness"])
 
 
 def apply(palette="realistic", gloss=False, vary=False):

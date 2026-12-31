@@ -9,7 +9,6 @@
 - **8 Boulevard Walk** (144 m) : étage(s, z) = Rot(0°·z/144) [ (1 +0.00·z/144) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **AHS Tower** (330 m) : étage(s, z) = Rot(0°·z/330) [ (1 +0.00·z/330) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **Address Residences** (329 m) : étage(s, z) = Rot(0°·z/329) [ (1 +0.00·z/329) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
-- **Address Residences Dubai Opera** (77 m) : étage(s, z) = Rot(0°·z/77) [ (1 +0.00·z/77) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
 - **Address Residences Dubai Opera Tower 1** (260 m) : étage(s, z) = Rot(0°·z/260) [ (1 +0.00·z/260) · Arrondi_8m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 + 0.7·(1 + sin 2π(3·s +0.04·étage))/2 m ; ailettes 0 m ; couronne « edicule »
 - **Address Residences Dubai Opera Tower 2** (230 m) : étage(s, z) = Rot(0°·z/230) [ (1 +0.00·z/230) · Arrondi_8m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 + 0.7·(1 + sin 2π(3·s +0.04·étage))/2 m ; ailettes 0 m ; couronne « edicule »
 - **Address Sky View** (264 m) : étage(s, z) = Rot(0°·z/264) [ (1 +0.00·z/264) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 m ; ailettes 0 m ; couronne « edicule »

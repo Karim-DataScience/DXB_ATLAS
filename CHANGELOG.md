@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33.0
+- Socles trop hauts : une grande emprise à hauteur estimée (GBA, DEWA) portant une tour d'au moins 100 m est ramenée à 24 m (valeur choisie, pas mesurée).
+
 ## 0.32.0
 - Formes : angles arrondis, balcons ondulés, profil libre, couronne en arc brisé (`lancette`) ; `reports/formules.md` donne la formule de chaque tour nommée.
 - Façades texturées : relief et brillance tirés de l'image. Description libre par tour (`formes.csv`) pour sa texture.

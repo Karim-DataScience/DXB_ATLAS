@@ -421,6 +421,16 @@ def known_heights_digest(con):
     return int(n), (d or "")[:12]
 
 
+def estimated_podiums(con, min_area=3000.0, min_height=40.0):
+    """Socles trop hauts : grande emprise à hauteur seulement estimée (GBA, DEWA) qui contient une tour d'au moins 100 m
+    nettement plus haute qu'elle. L'estimation mélange alors socle et tours. Retourne les identifiants."""
+    return [r[0] for r in con.execute("""
+        WITH t AS (SELECT id, height, height_source, geom, ST_Area(geom) * 100700 * 111000 AS a FROM buildings WHERE geom IS NOT NULL)
+        SELECT DISTINCT o.id FROM t o JOIN t i ON i.id <> o.id AND ST_Intersects(o.geom, i.geom)
+        WHERE o.a > ? AND o.height > ? AND o.height_source IN ('gba', 'dewa') AND i.height >= 100 AND i.height > o.height * 1.3
+              AND i.a < 0.4 * o.a AND ST_Area(ST_Intersection(o.geom, i.geom)) >= 0.8 * ST_Area(i.geom)""", [min_area, min_height]).fetchall()]
+
+
 def scene_roads(con):
     from common import table_exists
     """Routes pour l'export 3D : (id, classe, GeoJSON). Rail et ferries (subtype != road) exclus."""

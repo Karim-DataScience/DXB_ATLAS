@@ -151,6 +151,13 @@ def main():
                 rows, podium = parts.raise_towers(rows, parts_by)
             except Exception as e:                  # noqa: BLE001
                 rec["warnings"].append(f"parties de bâtiment indisponibles : {type(e).__name__}: {str(e)[:120]}")
+        low = ec.get("podium_height_m", 24.0)
+        if low:
+            try:                                    # avant les fiches : une hauteur vérifiée reste prioritaire
+                wrong = set(logic.estimated_podiums(con))
+                rows = [(r[0], r[1], float(low), "socle", *r[4:]) if r[0] in wrong else r for r in rows]
+            except Exception as e:                  # noqa: BLE001
+                rec["warnings"].append(f"socles non corrigés : {type(e).__name__}: {str(e)[:120]}")
         fiche_data = {}
         try:
             fiche_data, warns = fiches.parse(fiches.read_csv(path(ec.get("fiches", "labels/fiches_tours.csv"))),

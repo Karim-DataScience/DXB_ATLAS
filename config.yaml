@@ -106,6 +106,7 @@ export:
   fiches: labels/fiches_tours.csv   # hauteur / façade saisies bâtiment par bâtiment (src/fiches.py)
   shapes: true         # silhouettes et relief des tours (src/shapes.py, labels/formes.csv)
   shapes_min_height: 60
+  podium_height_m: 24   # socle à hauteur estimée qui porte une tour bien plus haute (0 = désactivé)
   style_blocks: true   # grands socles et centres commerciaux : façade « socle » en 3 teintes
   color_by: class          # class | source (origine de la hauteur : osm_overture / dewa / gba / defaut)
   obj: true                # écrire aussi .obj + .mtl

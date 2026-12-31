@@ -1,14 +1,18 @@
-# Fidélité des formes des tours (étude, rien n'est codé)
+# Formes des tours
 
-Mesuré sur les 58 tours nommées des fiches : 10 ont au moins 2 parties OSM ; 28 montrent au moins 2 niveaux de toit dans les données DEWA
-(non vérifiés, DEWA sous-estime les tours de 41 m en moyenne).
+    étage(z) = centre + échelle(z) x rotation(z) x (emprise - centre)
+    échelle(z) = [1 + (fuselage - 1) z/H] x retraits(z)        rotation(z) = torsion x z/H
 
-| Voie | Fidélité attendue | Travail | Réserve |
-|---|---|---|---|
-| Modèle 3D existant (`models.json`, déjà géré) | la meilleure | trouver le modèle, vérifier la licence | tour par tour |
-| Image -> 3D dans ComfyUI (TRELLIS.2, licence MIT) | inconnue, à essayer sur 1 tour | une photo détourée de la tour entière | Hunyuan3D exclu : sa licence ne couvre pas l'UE |
-| Profil paramétrique (retraits, fuselage, torsion, couronne) | silhouette reconnaissable | une ligne de fiche par tour | approximation saisie à la main |
-| Niveaux DEWA | retraits réels grossiers | code d'export | données bruitées |
+Toute tour de 60 m et plus reçoit un relief selon son style de façade (dalles de balcon, ailettes, édicule). `labels\formes.csv` affine tour par tour :
 
-Proposition : essayer TRELLIS.2 sur une tour (échelle calée sur l'emprise et la hauteur par `model_fit.py`). Si le maillage est propre,
-l'étendre aux 10 tours les plus visibles ; sinon, profils paramétriques.
+| Colonne | Valeurs | Exemple |
+|---|---|---|
+| fuselage | 0,3 à 1,6 (largeur en haut / en bas) | 0,85 |
+| torsion_deg | rotation totale | 90 |
+| retraits | hauteur relative:échelle, séparés par / | 0.7:0.85/0.88:0.65 |
+| couronne | plat, edicule, biseau, pointe, dome, fleche, anneau | pointe |
+| dalle_m, dalle_etages | saillie, une dalle tous les n étages | 0,9 ; 1 |
+| ailettes_m | saillie des lames verticales | 0,6 |
+
+L'emprise reste celle des données : la formule ne crée pas de plan courbe ou en trèfle qui n'y serait pas, et ne fait ni pont ni percement.
+Pour cela il faut un modèle 3D (`models.json`).

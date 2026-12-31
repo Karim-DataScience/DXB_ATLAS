@@ -19,6 +19,7 @@ import mesh3d
 import models
 import parts
 import photo_textures
+import shapes as forms
 import rooftops
 import scatter
 import scene_layers
@@ -30,7 +31,7 @@ from logic import export_rows, overlap_pairs, scene_land, scene_roads, scene_tre
 log = get_logger("14_export_3d")
 
 
-def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False, fiche_keys=None, podium=None, style_blocks=False):
+def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), parts_by=None, skip_ids=(), chantier_tower_m=None, roof_details=False, fiche_keys=None, podium=None, style_blocks=False, formes=None):
     """rows : (id, classe, hauteur, source, GeoJSON) ; hidden : identifiants non dessinés. Retourne (maillages par clé, métriques)."""
     meshes, src_count = {}, Counter()
     m = {"buildings": 0, "polygons": 0, "no_geometry": 0, "triangulation_failures": 0, "default_height_used": 0, "max_height_m": 0.0, "hidden_pruned": 0, "tallest": None,
@@ -97,11 +98,20 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
                 m["parts_rejected"][why] += 1
         for outer, holes, z0, z1 in shapes:
             dest = meshes.setdefault("fleche", mesh3d.Mesh()) if len(shapes) > 1 and parts.is_spire(outer, z1) else mesh
-            v, t, ok = mesh3d.extrude(outer, holes, z1, z0)
+            shaped = (formes and _id in formes and mode == "class" and dest is mesh and not holes and z1 - z0 >= forms.MIN_HEIGHT
+                      and not key.startswith("fiche~socle"))
+            if shaped:                                          # silhouette et relief (src/shapes.py)
+                (v, t), (rv, rt) = forms.build(outer, z0, z1, formes[_id], crown=z1 >= max(sh[3] for sh in shapes) - 0.5)
+                ok = True
+                if rt:
+                    meshes.setdefault("toiture", mesh3d.Mesh()).add(rv, rt)
+                m["volumes_shaped"] = m.get("volumes_shaped", 0) + 1
+            else:
+                v, t, ok = mesh3d.extrude(outer, holes, z1, z0)
             m["polygons"] += 1
             m["triangulation_failures"] += int(not ok)
             dest.add(v, t)
-            if roof_details and dest is mesh:
+            if roof_details and dest is mesh and not shaped:
                 rv, rt = rooftops.details(outer, holes, z1)
                 if rt:
                     meshes.setdefault("toiture", mesh3d.Mesh()).add(rv, rt)
@@ -220,10 +230,23 @@ def main():
             rec["warnings"].extend(f"models.json : {x}" for x in man_errs)
             rec["warnings"].extend(f"models.json : « {e['building']} » absent des bâtiments nommés, boîte conservée" for e in manifest
                                    if not any(len(r) > 5 and r[5] and r[0] in skip_ids and models.buildings_index.normalize(r[5]) == models.buildings_index.normalize(e["building"]) for r in rows))
+        formes = {}
+        if ec.get("shapes", True):
+            for r in rows:                              # relief par défaut pour les tours, puis lignes de labels/formes.csv
+                h = mesh3d.resolve_height(r[2], dflt, mn, mx)[0]
+                if h >= ec.get("shapes_min_height", 60.0):
+                    formes[r[0]] = forms.default(fiche_data.get(r[0], {}).get("style"), h)
+            try:
+                for row in fiches.read_csv(path("labels", "formes.csv")):
+                    if row.get("id") in formes:
+                        formes[row["id"]], warns = forms.parse_row(row, formes[row["id"]])
+                        rec["warnings"].extend(f"formes : {w}" for w in warns)
+            except Exception as e:              # noqa: BLE001
+                rec["warnings"].append(f"formes.csv non appliqué : {type(e).__name__}: {str(e)[:160]}")
         meshes, m = build_meshes(rows, lon0, lat0, dflt, mn, mx, mode, hidden, parts_by, skip_ids, ec.get("chantier_as_tower_m", 100.0),
                                  bool(ec.get("roof_details", False)) and not args.buildings_only,
                                  {**fiches.material_keys(fiche_data), **{i: photo_textures.material_key(i, v["width_m"], v["height_m"])
-                                                                        for i, v in photo_textures.load_index(path()).items()}}, podium, bool(ec.get("style_blocks", True)))
+                                                                        for i, v in photo_textures.load_index(path()).items()}}, podium, bool(ec.get("style_blocks", True)), formes)
         with open(path("reports", "big_blocks.csv"), "w", encoding="utf-8") as f:       # grands blocs de 40 m et plus : hauteur à contrôler
             f.write("id,name,area_m2,height_m,height_source\n" + "".join(
                 f'{i},"{(n or "").replace(chr(34), "")}",{a},{h},{s}\n' for i, n, a, h, s in sorted(m.pop("_big_blocks", []), key=lambda b: -b[2] * b[3])))

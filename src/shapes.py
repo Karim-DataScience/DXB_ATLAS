@@ -1,0 +1,228 @@
+"""Formes paramétriques des tours : étage(z) = centre + échelle(z) x rotation(z) x (emprise - centre), plus relief et couronnement.
+
+échelle(z) = [1 + (fuselage - 1) z/H] x retraits(z)      rotation(z) = torsion x z/H
+Les paramètres par bâtiment sont dans labels/formes.csv ; sans ligne, un relief par défaut dépend du style de façade. Décor, pas un relevé.
+"""
+import math
+
+import mesh3d
+
+COURONNES = ("plat", "edicule", "biseau", "pointe", "dome", "fleche", "anneau")
+MIN_HEIGHT = 30.0             # volumes plus bas : laissés en prisme (socles)
+FLOOR_M = 3.5
+SLAB_M = 0.3                  # épaisseur d'une dalle en saillie
+FIN_EVERY = 6.0               # écartement des ailettes (m)
+MAX_POINTS = 48
+COLUMNS = ["id", "nom", "fuselage", "torsion_deg", "retraits", "couronne", "dalle_m", "dalle_etages", "ailettes_m", "note"]
+# (saillie des dalles, une dalle tous les n étages, saillie des ailettes)
+BY_STYLE = {"balcons": (0.9, 1, 0.0), "bandeaux": (0.5, 1, 0.0), "lames": (0.0, 1, 0.7), "grille": (0.3, 1, 0.3),
+            "pierre": (0.35, 3, 0.4), "mur_rideau": (0.2, 4, 0.0), None: (0.3, 2, 0.0)}
+
+
+def default(style, height):
+    slab, every, fin = BY_STYLE.get(style, BY_STYLE[None])
+    return {"fuselage": 1.0, "torsion": 0.0, "retraits": [], "couronne": "edicule" if height >= 100 else "plat",
+            "dalle": slab, "etages": every, "ailette": fin}
+
+
+def _number(text, lo, hi):
+    try:
+        v = float(str(text).strip().replace(",", "."))
+    except ValueError:
+        return None
+    return v if lo <= v <= hi else None
+
+
+def parse_row(row, base):
+    """Ligne de formes.csv appliquée sur `base` -> (paramètres, avertissements). Champ vide = valeur par défaut."""
+    p, warns = dict(base), []
+    who = row.get("nom") or row.get("id")
+    for col, key, lo, hi in (("fuselage", "fuselage", 0.3, 1.6), ("torsion_deg", "torsion", -360, 360),
+                             ("dalle_m", "dalle", 0, 3), ("dalle_etages", "etages", 1, 20), ("ailettes_m", "ailette", 0, 3)):
+        raw = (row.get(col) or "").strip()
+        if raw:
+            v = _number(raw, lo, hi)
+            if v is None:
+                warns.append(f"{who} : {col} « {raw} » ignoré (attendu {lo} à {hi})")
+            else:
+                p[key] = int(v) if key == "etages" else v
+    crown = (row.get("couronne") or "").strip().lower()
+    if crown in COURONNES:
+        p["couronne"] = crown
+    elif crown:
+        warns.append(f"{who} : couronne « {crown} » inconnue (choix : {', '.join(COURONNES)})")
+    raw = (row.get("retraits") or "").strip()
+    if raw:
+        steps = []
+        for item in raw.split("/"):
+            bits = item.split(":")
+            f, s = (_number(bits[0], 0.05, 0.98), _number(bits[1], 0.2, 1.3)) if len(bits) == 2 else (None, None)
+            if f is None or s is None:
+                warns.append(f"{who} : retrait « {item} » ignoré (forme 0.7:0.85/0.9:0.6)")
+            else:
+                steps.append((f, s))
+        p["retraits"] = sorted(steps)
+    return p, warns
+
+
+def _ring(outer):
+    pts = [tuple(q[:2]) for q in outer]
+    if len(pts) > 1 and pts[0] == pts[-1]:
+        pts = pts[:-1]
+    if mesh3d.signed_area(pts) < 0:
+        pts.reverse()
+    while len(pts) > MAX_POINTS:          # retire le sommet qui déforme le moins
+        def cost(i):
+            a, b, c = pts[i - 1], pts[i], pts[(i + 1) % len(pts)]
+            return abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+        pts.pop(min(range(len(pts)), key=cost))
+    return pts
+
+
+class _Soup:
+    def __init__(self):
+        self.v, self.t = [], []
+
+    def quad(self, a, b, c, d):
+        n = len(self.v)
+        self.v += [a, b, c, d]
+        self.t += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+
+    def loft(self, low, high):
+        for i in range(len(low)):
+            j = (i + 1) % len(low)
+            self.quad(low[i], low[j], high[j], high[i])
+
+    def cap(self, ring):
+        """Toit sur un contour 3D (z pouvant varier)."""
+        flat = [(x, y) for x, y, _ in ring]
+        poly, tris, _ = mesh3d.triangulate(flat, [])
+        z = {(round(x, 6), round(y, 6)): h for x, y, h in ring}
+        n = len(self.v)
+        self.v += [(x, y, z.get((round(x, 6), round(y, 6)), ring[0][2])) for x, y in poly]
+        self.t += [(n + a, n + b, n + c) for a, b, c in tris]
+
+
+def build(outer, z0, z1, p, crown=True):
+    """Volume façonné entre z0 et z1. Retourne ((sommets, triangles) des façades et toits, (sommets, triangles) du relief)."""
+    base = _ring(outer)
+    cx, cy = sum(x for x, _ in base) / len(base), sum(y for _, y in base) / len(base)
+    height = z1 - z0
+
+    def at(z, extra=1.0, push=0.0, above=False):
+        f = min(max((z - z0) / height, 0.0), 1.0)
+        s = (1 + (p["fuselage"] - 1) * f) * extra
+        for level, scale in p["retraits"]:
+            if f > level + 1e-9 or (above and abs(f - level) <= 1e-9):
+                s = (1 + (p["fuselage"] - 1) * f) * extra * scale
+        a = math.radians(p["torsion"] * f)
+        ca, sa = math.cos(a), math.sin(a)
+        ring = []
+        for x, y in base:
+            dx, dy = (x - cx) * s, (y - cy) * s
+            d = math.hypot(dx, dy) or 1.0
+            dx, dy = dx * (1 + push / d), dy * (1 + push / d)
+            ring.append((cx + dx * ca - dy * sa, cy + dx * sa + dy * ca, z))
+        return ring
+
+    kind = p["couronne"] if crown else "plat"
+    crown_h = {"edicule": min(8.0, 0.05 * height), "fleche": min(8.0, 0.05 * height), "biseau": 0.08 * height,
+               "pointe": 0.14 * height, "dome": 0.10 * height}.get(kind, 0.0)
+    top = z1 - crown_h
+    walls, relief = _Soup(), _Soup()
+    cuts = sorted({z0, top} | {z0 + f * height for f, _ in p["retraits"] if z0 + f * height < top})
+    curved = p["torsion"] != 0
+    for lo, hi in zip(cuts, cuts[1:]):
+        n = max(1, math.ceil((hi - lo) / (7.0 if curved else 60.0)))
+        levels = [lo + (hi - lo) * i / n for i in range(n + 1)]
+        rings = [at(z, above=(z == lo)) for z in levels]
+        for a, b in zip(rings, rings[1:]):
+            walls.loft(a, b)
+        walls.cap(rings[-1])
+    if p["dalle"] > 0:
+        z = z0 + FLOOR_M * p["etages"]
+        while z < top - 1.0:
+            inner_lo, outer_lo = at(z), at(z, push=p["dalle"])
+            inner_hi = [(x, y, z + SLAB_M) for x, y, _ in inner_lo]
+            outer_hi = [(x, y, z + SLAB_M) for x, y, _ in outer_lo]
+            relief.loft(outer_lo, outer_hi)
+            relief.loft(inner_hi[::-1], outer_hi[::-1])          # dessus
+            relief.loft(outer_lo[::-1], inner_lo[::-1])          # dessous
+            z += FLOOR_M * p["etages"]
+    if p["ailette"] > 0:
+        _fins(relief, at, cuts, p["ailette"], curved)
+    last = at(top)
+    if kind == "plat":
+        relief.loft(last, [(x, y, top + 1.2) for x, y, _ in last])
+    elif kind in ("edicule", "fleche"):
+        relief.loft(last, [(x, y, top + 1.2) for x, y, _ in last])
+        low = at(top, extra=0.72)
+        high = [(x, y, z1) for x, y, _ in low]
+        walls.loft(low, high)
+        walls.cap(high)
+        if kind == "fleche":
+            _post(relief, cx, cy, z1, z1 + min(30.0, 0.09 * height), 0.7)
+    elif kind == "biseau":
+        xs = [x for x, _, _ in last]
+        span = (max(xs) - min(xs)) or 1.0
+        high = [(x, y, top + crown_h * (x - min(xs)) / span) for x, y, _ in last]
+        walls.loft(last, high)
+        walls.cap(high)
+    elif kind in ("pointe", "dome"):
+        previous = last
+        for i in range(1, 7):
+            t = i / 6
+            scale = 1 - 0.88 * t if kind == "pointe" else math.sqrt(max(1 - 0.93 * t * t, 0.02))
+            ring = [(x, y, top + crown_h * t) for x, y, _ in at(top, extra=scale)]
+            walls.loft(previous, ring)
+            previous = ring
+        walls.cap(previous)
+    elif kind == "anneau":
+        for i in range(0, len(last), max(1, len(last) // 8)):
+            _post(relief, last[i][0], last[i][1], top, top + 6.0, 0.6)
+        out, inn = at(top, push=0.8), at(top, extra=0.9)
+        a, b = [(x, y, top + 5.0) for x, y, _ in out], [(x, y, top + 6.5) for x, y, _ in out]
+        c, d = [(x, y, top + 5.0) for x, y, _ in inn], [(x, y, top + 6.5) for x, y, _ in inn]
+        relief.loft(a, b)
+        relief.loft(d[::-1], b[::-1])
+        relief.loft(a[::-1], c[::-1])
+    return (walls.v, walls.t), (relief.v, relief.t)
+
+
+def _post(soup, x, y, z0, z1, side):
+    low = [(x - side / 2, y - side / 2, z0), (x + side / 2, y - side / 2, z0), (x + side / 2, y + side / 2, z0), (x - side / 2, y + side / 2, z0)]
+    high = [(a, b, z1) for a, b, _ in low]
+    soup.loft(low, high)
+    soup.quad(*high)
+
+
+def _fins(soup, at, cuts, depth, curved):
+    """Lames verticales tous les FIN_EVERY m le long de chaque côté ; elles suivent retraits, fuselage et torsion."""
+    for lo, hi in zip(cuts, cuts[1:]):
+        n = max(1, math.ceil((hi - lo) / (7.0 if curved else 60.0)))
+        levels = [lo + (hi - lo) * i / n for i in range(n + 1)]
+        rings = [at(z, above=(z == lo)) for z in levels]
+        for i in range(len(rings[0])):
+            j = (i + 1) % len(rings[0])
+            ax, ay, _ = rings[0][i]
+            bx, by, _ = rings[0][j]
+            length = math.hypot(bx - ax, by - ay)
+            if length < 1.0:
+                continue
+            count = max(1, int(length // FIN_EVERY))
+            for k in range(count):
+                t = (k + 0.5) / count
+                prev = None
+                for ring, z in zip(rings, levels):
+                    (px, py, _), (qx, qy, _) = ring[i], ring[j]
+                    ux, uy = (qx - px), (qy - py)
+                    d = math.hypot(ux, uy) or 1.0
+                    ux, uy = ux / d, uy / d
+                    mx, my = px + (qx - px) * t, py + (qy - py) * t
+                    nx, ny = uy, -ux                      # normale extérieure d'un contour antihoraire
+                    section = [(mx - ux * 0.15, my - uy * 0.15, z), (mx - ux * 0.15 + nx * depth, my - uy * 0.15 + ny * depth, z),
+                               (mx + ux * 0.15 + nx * depth, my + uy * 0.15 + ny * depth, z), (mx + ux * 0.15, my + uy * 0.15, z)]
+                    if prev:
+                        for e in range(3):
+                            soup.quad(prev[e], prev[e + 1], section[e + 1], section[e])
+                    prev = section

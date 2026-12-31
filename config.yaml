@@ -104,6 +104,8 @@ export:
   min_height: 3.0          # m, plancher (les hauteurs plus basses sont relevées)
   max_height: 850.0        # m, plafond de sécurité (Burj Khalifa : 828 m ; une hauteur plus grande est une erreur)
   fiches: labels/fiches_tours.csv   # hauteur / façade saisies bâtiment par bâtiment (src/fiches.py)
+  shapes: true         # silhouettes et relief des tours (src/shapes.py, labels/formes.csv)
+  shapes_min_height: 60
   style_blocks: true   # grands socles et centres commerciaux : façade « socle » en 3 teintes
   color_by: class          # class | source (origine de la hauteur : osm_overture / dewa / gba / defaut)
   obj: true                # écrire aussi .obj + .mtl

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0
+- **Formes des tours** (`src/shapes.py`, `labels/formes.csv`, `docs/FORMES.md`) : dalles en saillie, ailettes, retraits, fuselage, torsion, 7 couronnements. Relief par défaut pour toute tour de 60 m et plus.
+- `formes.csv` prérempli pour quelques tours, de mémoire, non vérifié.
+
 ## 0.30.0
 - Textures : Z-Image Turbo utilisé s'il est installé (sinon SDXL) ; étages mesurés dans l'image pour fixer l'échelle ; raccord sans miroir.
 - NON TESTÉ : Z-Image sur un vrai ComfyUI.

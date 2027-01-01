@@ -4,6 +4,7 @@
 Les paramètres par bâtiment sont dans labels/formes.csv ; sans ligne, un relief par défaut dépend du style de façade. Décor, pas un relevé.
 """
 import math
+import re
 
 import mesh3d
 
@@ -15,7 +16,8 @@ FIN_EVERY = 6.0               # écartement des ailettes (m)
 MAX_POINTS = 48
 WAVE_POINTS = 96              # points du contour quand les balcons ondulent
 COLUMNS = ["id", "nom", "fuselage", "torsion_deg", "retraits", "couronne", "dalle_m", "dalle_etages", "ailettes_m",
-           "profil", "arrondi_m", "onde_m", "onde_n", "onde_decalage", "description", "note"]
+           "profil", "arrondi_m", "onde_m", "onde_n", "onde_decalage", "ailettes_pas", "fente_m", "fente_prof", "fente_azimut",
+           "relief_couleur", "description", "note"]
 # (saillie des dalles, une dalle tous les n étages, saillie des ailettes)
 BY_STYLE = {"balcons": (0.9, 1, 0.0), "bandeaux": (0.5, 1, 0.0), "lames": (0.0, 1, 0.7), "grille": (0.3, 1, 0.3),
             "pierre": (0.35, 3, 0.4), "mur_rideau": (0.2, 4, 0.0), None: (0.3, 2, 0.0)}
@@ -25,7 +27,8 @@ def default(style, height):
     slab, every, fin = BY_STYLE.get(style, BY_STYLE[None])
     return {"fuselage": 1.0, "torsion": 0.0, "retraits": [], "couronne": "edicule" if height >= 100 else "plat",
             "dalle": slab, "etages": every, "ailette": fin,
-            "profil": [], "arrondi": 0.0, "onde": 0.0, "onde_n": 3.0, "decalage": 0.0}
+            "profil": [], "arrondi": 0.0, "onde": 0.0, "onde_n": 3.0, "decalage": 0.0,
+            "pas": FIN_EVERY, "fente": 0.0, "fente_prof": 2.5, "azimuts": [], "couleur": "", "propre": False}
 
 
 def _number(text, lo, hi):
@@ -43,7 +46,8 @@ def parse_row(row, base):
     for col, key, lo, hi in (("fuselage", "fuselage", 0.3, 1.6), ("torsion_deg", "torsion", -360, 360),
                              ("dalle_m", "dalle", 0, 3), ("dalle_etages", "etages", 1, 20), ("ailettes_m", "ailette", 0, 3),
                              ("arrondi_m", "arrondi", 0, 30), ("onde_m", "onde", 0, 4), ("onde_n", "onde_n", 1, 24),
-                             ("onde_decalage", "decalage", -0.5, 0.5)):
+                             ("onde_decalage", "decalage", -0.5, 0.5),
+                             ("ailettes_pas", "pas", 2, 20), ("fente_m", "fente", 0, 25), ("fente_prof", "fente_prof", -4, 8)):
         raw = (row.get(col) or "").strip()
         if raw:
             v = _number(raw, lo, hi)
@@ -56,6 +60,19 @@ def parse_row(row, base):
         p["couronne"] = crown
     elif crown:
         warns.append(f"{who} : couronne « {crown} » inconnue (choix : {', '.join(COURONNES)})")
+    raw = (row.get("fente_azimut") or "").strip()
+    if raw:
+        angles = [_number(a, -360, 360) for a in raw.split("/")]
+        if None in angles:
+            warns.append(f"{who} : fente_azimut « {raw} » ignoré (forme 90 ou 90/270)")
+        else:
+            p["azimuts"] = angles
+    color = (row.get("relief_couleur") or "").strip()
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        p["couleur"] = color[1:].lower()
+    elif color:
+        warns.append(f"{who} : relief_couleur « {color} » ignorée (forme #RRGGBB)")
+    p["propre"] = any((row.get(k) or "").strip() for k in ("dalle_m", "ailettes_m", "fente_m"))     # formes saisies : passerelles comprises
     raw = (row.get("retraits") or "").strip()
     if raw:
         steps = []
@@ -142,6 +159,26 @@ def resample(pts, count):
     return out
 
 
+def slot(pts, width, depth, azimuths):
+    """Fente (profondeur positive) ou arête en saillie (négative) au milieu de la façade tournée vers chaque azimut
+    (0 = est, 90 = nord). `pts` doit être à pas régulier. -> (contour, [indices de chaque fente])."""
+    n = len(pts)
+    cx, cy = sum(x for x, _ in pts) / n, sum(y for _, y in pts) / n
+    step = sum(math.dist(a, b) for a, b in zip(pts, pts[1:] + pts[:1])) / n
+    half = max(1, round(width / 2 / step))
+    out, groups = list(pts), []
+    for az in azimuths:
+        ux, uy = math.cos(math.radians(az)), math.sin(math.radians(az))
+        mid = max(range(n), key=lambda i: ((pts[i][0] - cx) * ux + (pts[i][1] - cy) * uy) / (math.hypot(pts[i][0] - cx, pts[i][1] - cy) or 1.0))
+        idx = [(mid + k) % n for k in range(-half, half + 1)]
+        for i in idx[1:-1]:
+            x, y = pts[i]
+            d = math.hypot(x - cx, y - cy) or 1.0
+            out[i] = (x - (x - cx) / d * depth, y - (y - cy) / d * depth)
+        groups.append(idx)
+    return out, groups
+
+
 def major_axis(pts):
     """Direction de la plus grande dimension du contour (axe principal des sommets)."""
     cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
@@ -191,8 +228,11 @@ def formula(p, height):
 def build(outer, z0, z1, p, crown=True):
     """Volume façonné entre z0 et z1. Retourne ((sommets, triangles) des façades et toits, (sommets, triangles) du relief)."""
     base = round_corners(_ring(outer), p.get("arrondi", 0.0))
-    if p.get("onde", 0) > 0:
+    slots = []
+    if p.get("onde", 0) > 0 or (p.get("fente", 0) > 0 and p.get("azimuts")):
         base = resample(base, WAVE_POINTS)
+        if p.get("fente", 0) > 0 and p.get("azimuts"):
+            base, slots = slot(base, p["fente"], p["fente_prof"], p["azimuts"])
     cx, cy = sum(x for x, _ in base) / len(base), sum(y for _, y in base) / len(base)
     height = z1 - z0
 
@@ -244,7 +284,23 @@ def build(outer, z0, z1, p, crown=True):
             z += FLOOR_M * p["etages"]
             floor += 1
     if p["ailette"] > 0:
-        _fins(relief, at, cuts, p["ailette"], curved)
+        _fins(relief, at, cuts, p["ailette"], curved, p.get("pas", FIN_EVERY))
+    if slots and p["fente_prof"] > 0:                          # balcons courbes au fond de chaque fente, un par étage
+        z = z0 + FLOOR_M
+        while z < top - 1.0:
+            ring = at(z)
+            for idx in slots:
+                depth = [0.0] * len(base)
+                for j, i in enumerate(idx):
+                    depth[i] = 0.8 * p["fente_prof"] * math.sin(math.pi * j / (len(idx) - 1))
+                out = at(z, push=depth)
+                for i, j in zip(idx, idx[1:]):
+                    a, b, c, d = ring[i], ring[j], out[j], out[i]
+                    high = [(x, y, z + SLAB_M) for x, y, _ in (a, b, c, d)]
+                    relief.quad(d, c, high[2], high[3])
+                    relief.quad(high[0], high[1], high[2], high[3])
+                    relief.quad(d, c, b, a)
+            z += FLOOR_M
     last = at(top)
     if kind == "plat":
         relief.loft(last, [(x, y, top + 1.2) for x, y, _ in last])
@@ -304,7 +360,7 @@ def _post(soup, x, y, z0, z1, side):
     soup.quad(*high)
 
 
-def _fins(soup, at, cuts, depth, curved):
+def _fins(soup, at, cuts, depth, curved, every=FIN_EVERY):
     """Lames verticales tous les FIN_EVERY m le long de chaque côté ; elles suivent retraits, fuselage et torsion."""
     for lo, hi in zip(cuts, cuts[1:]):
         n = max(1, math.ceil((hi - lo) / (7.0 if curved else 60.0)))
@@ -317,7 +373,7 @@ def _fins(soup, at, cuts, depth, curved):
             length = math.hypot(bx - ax, by - ay)
             if length < 1.0:
                 continue
-            count = max(1, int(length // FIN_EVERY))
+            count = max(1, int(length // every))
             for k in range(count):
                 t = (k + 0.5) / count
                 prev = None

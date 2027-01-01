@@ -198,6 +198,8 @@ def apply(palette="realistic", gloss=False, vary=False):
             bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
             if bsdf is None:
                 continue
+            if mat.name.startswith("relief~"):
+                continue                                      # relief coloré : garde sa couleur unie, sans fenêtres
             photo = photo_textures.parse_key(mat.name)
             if photo:
                 build_photo(mat.node_tree, bsdf, *photo)

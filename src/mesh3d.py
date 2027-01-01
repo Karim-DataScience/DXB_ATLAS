@@ -233,6 +233,8 @@ LAYER_COLORS = {"ground": (0.80, 0.73, 0.58), "water": (0.10, 0.36, 0.56), "road
 
 
 def key_color(key, mode):
+    if key.startswith("relief~"):
+        return tuple((int(key[i:i + 2], 16) / 255) ** 2.2 for i in (7, 9, 11))
     if key.startswith("photo~"):
         return (0.45, 0.45, 0.45)                    # la photo est appliquée par Blender
     if key.startswith(fiches.PREFIX):

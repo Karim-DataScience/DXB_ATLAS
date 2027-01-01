@@ -1,8 +1,8 @@
 {
  "455718ff-01b9-4da9-8125-a6492453c3b7": {
-  "width_m": 32.5,
-  "height_m": 27.9,
-  "photo_id": "comfyui/284351858"
+  "width_m": 20.0,
+  "height_m": 28.0,
+  "photo_id": "comfyui/motif"
  },
  "e062549a-4427-43ac-9083-1c0552a278a3": {
   "width_m": 42.4,
@@ -80,9 +80,9 @@
   "photo_id": "comfyui/1882389743"
  },
  "cb581c8a-b0d3-4d2c-bf10-fd1b97ec81b2": {
-  "width_m": 26.9,
-  "height_m": 22.7,
-  "photo_id": "comfyui/1117881272"
+  "width_m": 24.0,
+  "height_m": 28.0,
+  "photo_id": "comfyui/motif"
  },
  "6c0ef2fa-dc0f-4cdc-835e-60c0fe9c6fc6": {
   "width_m": 23.8,
@@ -103,5 +103,15 @@
   "width_m": 27.5,
   "height_m": 28.0,
   "photo_id": "comfyui/353542728"
+ },
+ "cf7270cf-a20f-435e-a481-5c5949957b22": {
+  "width_m": 24.0,
+  "height_m": 28.0,
+  "photo_id": "comfyui/motif"
+ },
+ "caa02536-2217-4474-81e3-a5c3182319c8": {
+  "width_m": 24.0,
+  "height_m": 28.0,
+  "photo_id": "comfyui/motif"
  }
 }

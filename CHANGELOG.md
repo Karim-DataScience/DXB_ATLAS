@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.0
+- **Tours sur socle large** : quand une partie montant à 90 % de la hauteur couvre 30 à 70 % de l'emprise, on dessine un socle de 24 m puis la tour (avant : l'emprise entière jusqu'au sommet).
+- Il Primo et Address Sky View repris d'après photos : forme, couleur du relief, texture (motif dessiné, remplaçable par ComfyUI).
+- Formes : fente ou arête centrale (`fente_m`, `fente_prof`, `fente_azimut`), écartement des ailettes, couleur du relief, anneaux sur les passerelles.
+
 ## 0.33.0
 - Socles trop hauts : une grande emprise à hauteur estimée (GBA, DEWA) portant une tour d'au moins 100 m est ramenée à 24 m (valeur choisie, pas mesurée).
 

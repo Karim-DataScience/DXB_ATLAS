@@ -62,3 +62,17 @@ def test_rounding_waves_profile_and_lancet():
     top = [v for v in walls[0] if v[2] > 99.9]
     assert max(v[0] for v in top) - min(v[0] for v in top) < 3 and max(v[1] for v in top) - min(v[1] for v in top) > 9
     assert "sin" in shapes.formula(p, 100) and "Arrondi_4m" in shapes.formula(p, 100)
+
+
+def test_slot_fins_spacing_and_oversized_footprint():
+    import parts
+    ring = shapes.resample(SQUARE, 96)
+    out, groups = shapes.slot(ring, 6, 3, [0])
+    assert min(out[i][0] for i in groups[0][1:-1]) < 17.5 and out[groups[0][0]] == ring[groups[0][0]]
+    p, warns = shapes.parse_row({"fente_m": "6", "fente_azimut": "0/180", "relief_couleur": "#CDBB95", "ailettes_pas": "4"}, shapes.default(None, 100))
+    assert not warns and p["azimuts"] == [0, 180] and p["couleur"] == "cdbb95" and p["propre"]
+    walls, relief = shapes.build(SQUARE, 0, 100, p)
+    assert len(relief[1]) > 500
+    by = {"a": (0.5, [("p", 356.0, None, "{}")]), "b": (0.5, [("q", 356.0, 300.0, "{}")])}
+    rows, podium = parts.raise_towers([("a", "tour", 356.0, "osm", "{}", "A"), ("b", "tour", 356.0, "osm", "{}", "B")], by)
+    assert podium == {"a": 24.0} and rows[0][2] == 356.0                        # b : partie haute flottante, pas un fût

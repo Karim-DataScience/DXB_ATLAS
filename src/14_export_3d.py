@@ -56,7 +56,7 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
         if mode == "class" and fiche_keys and _id in fiche_keys and _id not in skip_ids:
             key = fiche_keys[_id]                           # façade saisie dans la fiche : maillage et matériau propres
             m["fiches_facade"] = m.get("fiches_facade", 0) + 1
-        elif mode == "class" and style_blocks and _id not in skip_ids:
+        elif mode == "class" and style_blocks and _id not in skip_ids and not (podium and _id in podium):
             area = fiches.area_m2(polys)
             base_h = mesh3d.resolve_height(podium[_id], default_h, min_h, max_h)[0] if podium and _id in podium else hv
             block = fiches.block_key(_id, cls, area, base_h)
@@ -98,13 +98,19 @@ def build_meshes(rows, lon0, lat0, default_h, min_h, max_h, mode, hidden=(), par
                 m["parts_rejected"][why] += 1
         for outer, holes, z0, z1 in shapes:
             dest = meshes.setdefault("fleche", mesh3d.Mesh()) if len(shapes) > 1 and parts.is_spire(outer, z1) else mesh
-            shaped = (formes and _id in formes and mode == "class" and dest is mesh and not holes and z1 - z0 >= forms.MIN_HEIGHT
-                      and not key.startswith("fiche~socle"))
+            if podium and _id in podium and z0 == 0.0 and style_blocks and mode == "class" and _id not in (fiche_keys or {}):
+                block = fiches.block_key(_id, cls, fiches.area_m2([(outer, holes)]), z1)        # le socle seul prend la façade « socle »
+                if block:
+                    dest = meshes.setdefault(block, mesh3d.Mesh())
+            bridge = bool(formes and _id in formes and formes[_id].get("propre") and z0 >= 100 and z1 - z0 >= 6)     # passerelle, couronne
+            shaped = (formes and _id in formes and mode == "class" and (dest is mesh or bridge) and not holes
+                      and (z1 - z0 >= forms.MIN_HEIGHT or bridge) and not key.startswith("fiche~socle"))
             if shaped:                                          # silhouette et relief (src/shapes.py)
                 (v, t), (rv, rt) = forms.build(outer, z0, z1, formes[_id], crown=z1 >= max(sh[3] for sh in shapes) - 0.5)
                 ok = True
                 if rt:
-                    meshes.setdefault("toiture", mesh3d.Mesh()).add(rv, rt)
+                    colour = formes[_id].get("couleur")
+                    meshes.setdefault(f"relief~{colour}" if colour else "toiture", mesh3d.Mesh()).add(rv, rt)
                 m["volumes_shaped"] = m.get("volumes_shaped", 0) + 1
             else:
                 v, t, ok = mesh3d.extrude(outer, holes, z1, z0)

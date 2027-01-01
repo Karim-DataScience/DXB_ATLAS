@@ -11,7 +11,7 @@
 - **Address Residences** (329 m) : étage(s, z) = Rot(0°·z/329) [ (1 +0.00·z/329) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **Address Residences Dubai Opera Tower 1** (260 m) : étage(s, z) = Rot(0°·z/260) [ (1 +0.00·z/260) · Arrondi_8m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 + 0.7·(1 + sin 2π(3·s +0.04·étage))/2 m ; ailettes 0 m ; couronne « edicule »
 - **Address Residences Dubai Opera Tower 2** (230 m) : étage(s, z) = Rot(0°·z/230) [ (1 +0.00·z/230) · Arrondi_8m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 + 0.7·(1 + sin 2π(3·s +0.04·étage))/2 m ; ailettes 0 m ; couronne « edicule »
-- **Address Sky View** (264 m) : étage(s, z) = Rot(0°·z/264) [ (1 +0.00·z/264) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.5 m ; ailettes 0 m ; couronne « edicule »
+- **Address Sky View** (264 m) : étage(s, z) = Rot(0°·z/264) [ (1 +0.00·z/264) · Arrondi_12m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 1.1 m ; ailettes 0 m ; couronne « plat »
 - **Al Attar Business Tower** (158 m) : étage(s, z) = Rot(0°·z/158) [ (1 +0.00·z/158) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **Al Attar Tower** (130 m) : étage(s, z) = Rot(0°·z/130) [ (1 +0.00·z/130) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **Al Durrah Tower** (74 m) : étage(s, z) = Rot(0°·z/74) [ (1 +0.00·z/74) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
@@ -163,7 +163,7 @@
 - **House of Tenet** (84 m) : étage(s, z) = Rot(0°·z/84) [ (1 +0.00·z/84) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
 - **Hyde Walk by Imtiaz** (60 m) : étage(s, z) = Rot(0°·z/60) [ (1 +0.00·z/60) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « plat »
 - **ICD Brookfield Place** (279 m) : étage(s, z) = Rot(0°·z/279) [ (1 +0.00·z/279) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
-- **Il Primo** (356 m) : étage(s, z) = Rot(0°·z/356) [ (1 +0.00·z/356) · Arrondi_8m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.9 m ; ailettes 0 m ; couronne « edicule »
+- **Il Primo** (356 m) : étage(s, z) = Rot(0°·z/356) [ (1 +0.00·z/356) · (0.93 si z > 306) · (0.83 si z > 331) · Arrondi_16m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0 m ; ailettes 0.7 m ; couronne « edicule »
 - **Immersive Tower** (180 m) : étage(s, z) = Rot(0°·z/180) [ (1 +0.00·z/180) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **Imperial Avenue** (192 m) : étage(s, z) = Rot(0°·z/192) [ (1 +0.00·z/192) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **Index Tower** (326 m) : étage(s, z) = Rot(0°·z/326) [ (1 +0.00·z/326) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
@@ -277,8 +277,8 @@
 - **The A-Tower** (334 m) : étage(s, z) = Rot(0°·z/334) [ (1 +0.00·z/334) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **The Address - Downtown Dubai** (302 m) : étage(s, z) = Rot(0°·z/302) [ (1 +0.00·z/302) · (0.84 si z > 236) · (0.62 si z > 272) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0.3 m ; couronne « fleche »
 - **The Address - Dubai Mall** (192 m) : étage(s, z) = Rot(0°·z/192) [ (1 +0.00·z/192) · (0.86 si z > 134) · (0.7 si z > 165) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.35 m ; ailettes 0.4 m ; couronne « fleche »
-- **The Address - Sky View Tower 1** (264 m) : étage(s, z) = Rot(0°·z/264) [ (1 +0.00·z/264) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
-- **The Address - Sky View Tower 2** (236 m) : étage(s, z) = Rot(0°·z/236) [ (1 +0.00·z/236) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
+- **The Address - Sky View Tower 1** (264 m) : étage(s, z) = Rot(0°·z/264) [ (1 +0.00·z/264) · Arrondi_12m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 1.1 m ; ailettes 0 m ; couronne « plat »
+- **The Address - Sky View Tower 2** (236 m) : étage(s, z) = Rot(0°·z/236) [ (1 +0.00·z/236) · Arrondi_12m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 1.1 m ; ailettes 0 m ; couronne « plat »
 - **The Binary Tower by Omniyat** (117 m) : étage(s, z) = Rot(0°·z/117) [ (1 +0.00·z/117) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **The Burlington** (170 m) : étage(s, z) = Rot(0°·z/170) [ (1 +0.00·z/170) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »
 - **The Citadel** (206 m) : étage(s, z) = Rot(0°·z/206) [ (1 +0.00·z/206) · Arrondi_0m(emprise)(s) + d(s, z)·normale(s) ] ; d(s, z) = 0.3 m ; ailettes 0 m ; couronne « edicule »

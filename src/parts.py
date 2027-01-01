@@ -25,6 +25,7 @@ def prepare(rows, lon0, lat0, max_h=600.0):
 TOWER_MIN_TOP = 60.0      # m : en dessous, une partie haute à couverture faible est ignorée
 TOWER_RATIO = 1.3         # la partie la plus haute doit dépasser la hauteur du bâtiment d'au moins 30 %
 TOWER_MIN_COVERAGE = 0.05
+SHAFT_MIN_H, SHAFT_MIN_COVERAGE, SHAFT_PODIUM = 150.0, 0.3, 24.0      # tour entière mappée en partie d'un socle plus large
 
 
 def raise_towers(rows, parts_by):
@@ -40,6 +41,9 @@ def raise_towers(rows, parts_by):
                 and max(tops) > TOWER_RATIO * (base or 0)):
             podium[r[0]] = base
             r = (r[0], r[1], max(tops), "parties", *r[4:])
+        elif (base and base >= SHAFT_MIN_H and cov is not None and SHAFT_MIN_COVERAGE <= cov < MIN_COVERAGE
+              and any(isinstance(p[1], (int, float)) and p[1] >= 0.9 * base and not (p[2] and p[2] > 30) for p in prow)):
+            podium[r[0]] = SHAFT_PODIUM          # l'emprise du bâtiment est celle du socle ; la monter à `base` donnait une tour obèse
         out.append(r)
     return out, podium
 

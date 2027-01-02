@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.35.0
+- Contours de résidence (ex. BLVD Heights, The Lofts, 29 Boulevard) : ils étaient montés en bloc plein à la hauteur de leurs tours. Ramenés à un socle de 24 m (valeur choisie).
+
 ## 0.34.0
 - **Tours sur socle large** : quand une partie montant à 90 % de la hauteur couvre 30 à 70 % de l'emprise, on dessine un socle de 24 m puis la tour (avant : l'emprise entière jusqu'au sommet).
 - Il Primo et Address Sky View repris d'après photos : forme, couleur du relief, texture (motif dessiné, remplaçable par ComfyUI).

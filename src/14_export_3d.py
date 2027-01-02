@@ -160,7 +160,7 @@ def main():
         low = ec.get("podium_height_m", 24.0)
         if low:
             try:                                    # avant les fiches : une hauteur vérifiée reste prioritaire
-                wrong = set(logic.estimated_podiums(con))
+                wrong = set(logic.estimated_podiums(con)) | set(logic.complex_outlines(con))
                 rows = [(r[0], r[1], float(low), "socle", *r[4:]) if r[0] in wrong else r for r in rows]
             except Exception as e:                  # noqa: BLE001
                 rec["warnings"].append(f"socles non corrigés : {type(e).__name__}: {str(e)[:120]}")

@@ -431,6 +431,32 @@ def estimated_podiums(con, min_area=3000.0, min_height=40.0):
               AND i.a < 0.4 * o.a AND ST_Area(ST_Intersection(o.geom, i.geom)) >= 0.8 * ST_Area(i.geom)""", [min_area, min_height]).fetchall()]
 
 
+def complex_outlines(con, min_area=3000.0, min_height=100.0):
+    """Contours de résidence : grande emprise dessinée à la hauteur de ses propres tours, qui sont aussi des bâtiments à part.
+    Retenu si des tours intérieures atteignent 90 % de sa hauteur et qu'elles sont au moins deux ou portent son nom
+    (« BLVD Heights » contient « BLVD Heights Tower 1 »). Retourne les identifiants."""
+    rows = con.execute("""
+        WITH t AS (SELECT id, name, height, height_source, geom, ST_Area(geom) * 100700 * 111000 AS a FROM buildings WHERE geom IS NOT NULL)
+        SELECT o.id, o.name, o.height, i.name, i.height FROM t o JOIN t i ON i.id <> o.id AND ST_Intersects(o.geom, i.geom)
+        WHERE o.a > ? AND o.height >= ? AND coalesce(o.height_source, '') <> 'manual' AND i.height >= 60
+              AND i.a < 0.4 * o.a AND ST_Area(ST_Intersection(o.geom, i.geom)) >= 0.8 * ST_Area(i.geom)""", [min_area, min_height]).fetchall()
+    from common import table_exists
+    detailed = set()          # les contours qui ont des parties (passerelles, volumes) sont déjà dessinés d'après elles
+    if table_exists(con, "building_parts"):
+        detailed = {r[0] for r in con.execute("SELECT DISTINCT building_id FROM building_parts WHERE height > 0").fetchall()}
+    rows = [r for r in rows if r[0] not in detailed]
+    inner = {}
+    for oid, oname, oh, iname, ih in rows:
+        inner.setdefault((oid, oname, oh), []).append((iname, ih))
+    out = []
+    for (oid, oname, oh), towers in inner.items():
+        base = (oname or "").lower().split(" - ")[0].strip()
+        named = len(base) >= 4 and any((n or "").lower().startswith(base) for n, _ in towers)
+        if max(h for _, h in towers) >= 0.9 * oh and (len(towers) >= 2 or named):
+            out.append(oid)
+    return sorted(out)
+
+
 def scene_roads(con):
     from common import table_exists
     """Routes pour l'export 3D : (id, classe, GeoJSON). Rail et ferries (subtype != road) exclus."""
